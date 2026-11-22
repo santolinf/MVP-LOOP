@@ -44,7 +44,7 @@ updating the VM to a new build (the V33 contractor journey, issue #18). Section 
 - Re-scan at agency download (no agency download path exists yet).
 - Google Cloud **production** architecture is not decided. The remaining CDK stacks (data, storage, service, secrets,
   monitoring) are stubs and describe AWS.
-- Real LLM extraction is not wired: the provider is a mock, so every CV lands in "enter your details manually".
+- CV text extraction is real (PDF, DOCX and DOC, in a worker thread), but the LLM is still a mock, so every CV lands in "enter your details manually". Real LLM extraction is not wired (Phase 4A.2).
 - Real STARTTLS/AUTH and real-provider behaviour are untested.
 
 ---

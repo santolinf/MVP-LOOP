@@ -78,3 +78,4 @@ export function isReadableCvText(text: string, minChars: number): boolean {
   const letters = text.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
   return letters >= minChars;
 }
+export * from "./text.js";

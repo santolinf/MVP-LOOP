@@ -4,6 +4,8 @@ import { isReadableCvText, verifyExtraction } from "@loop/domain";
 import { LlmOutputSchema, type LlmOutput } from "@loop/contracts";
 import { loadEnv } from "../config/index.js";
 import { proposeCvChanges } from "../modules/cv/cv-changes.js";
+import { StorageService } from "../modules/cv/storage.service.js";
+import { DocumentTextExtractor, TextExtractionError } from "../modules/extraction/text/document-text-extractor.js";
 
 export const CV_EXTRACT_JOB = "cv.extract";
 
@@ -34,16 +36,6 @@ export class MockLlmProvider implements LlmProvider {
   }
 }
 
-/**
- * TODO(spec): no PDF/DOC/DOCX text-extraction library is installed in apps/api, and adding a
- * runtime dependency needs sign-off. Until then this returns empty text, which maps to COULD_NOT_READ.
- */
-export class UnavailableTextExtractor implements TextExtractor {
-  async extract(): Promise<string> {
-    return "";
-  }
-}
-
 export interface CvExtractDeps {
   text: TextExtractor;
   llm: LlmProvider;
@@ -51,6 +43,9 @@ export interface CvExtractDeps {
   minChars: number;
   maxTextChars: number;
 }
+
+/** Job-level reason: text was read but the LLM produced no verified fields (distinct from a text-extraction failure). */
+export const NO_FIELDS = "NO_FIELDS";
 
 const TERMINAL = new Set(["READY", "COULD_NOT_READ"]);
 
@@ -76,16 +71,28 @@ export async function runCvExtract(data: CvExtractJobData, deps: CvExtractDeps):
     update: { status: "PENDING", error: null },
   });
 
-  const finish = (status: string, fields: unknown[] = []) =>
+  // `error` is only ever a reason code (never CV content); success clears it.
+  const finish = (status: string, fields: unknown[] = [], error: string | null = null) =>
     prisma.extractionRun.update({
       where: { cvUploadId: upload.id },
-      data: { status, fields: fields as never, completedAt: new Date() },
+      data: { status, fields: fields as never, error, completedAt: new Date() },
     });
 
-  const raw = await deps.text.extract(upload.objectKey, upload.detectedType);
+  let raw: string;
+  try {
+    raw = await deps.text.extract(upload.objectKey, upload.detectedType);
+  } catch (err) {
+    // A file we cannot read will never become readable, so do not retry. Anything else (storage, network) rethrows:
+    // the run stays PENDING and pg-boss retries.
+    if (err instanceof TextExtractionError) {
+      await finish("COULD_NOT_READ", [], err.reason);
+      return "COULD_NOT_READ";
+    }
+    throw err;
+  }
   const cvText = raw.slice(0, deps.maxTextChars);
   if (!isReadableCvText(cvText, deps.minChars)) {
-    await finish("COULD_NOT_READ");
+    await finish("COULD_NOT_READ", [], "NO_TEXT");
     return "COULD_NOT_READ";
   }
 
@@ -93,7 +100,7 @@ export async function runCvExtract(data: CvExtractJobData, deps: CvExtractDeps):
   const candidates = parsed.success ? parsed.data.fields : [];
   const verified = verifyExtraction(candidates, cvText, deps.minConfidence);
   if (verified.fields.length === 0) {
-    await finish("COULD_NOT_READ");
+    await finish("COULD_NOT_READ", [], NO_FIELDS);
     return "COULD_NOT_READ";
   }
 
@@ -105,10 +112,26 @@ export async function runCvExtract(data: CvExtractJobData, deps: CvExtractDeps):
   return "READY";
 }
 
+/**
+ * Called when the final retry fails: a run left PENDING would make the UI poll for ever, so close it. Only touches
+ * PENDING runs (never a terminal one) and records a reason code, never the error message.
+ */
+export async function failExhaustedRun(uploadId: string): Promise<void> {
+  await prisma.extractionRun.updateMany({
+    where: { cvUploadId: uploadId, status: "PENDING" },
+    data: { status: "COULD_NOT_READ", error: "RETRIES_EXHAUSTED", completedAt: new Date() },
+  });
+}
+
 export async function registerCvExtract(boss: PgBoss): Promise<void> {
   const env = loadEnv();
   const deps: CvExtractDeps = {
-    text: new UnavailableTextExtractor(),
+    text: new DocumentTextExtractor(new StorageService(env), {
+      maxFileBytes: env.EXTRACTION_MAX_FILE_BYTES,
+      maxPages: env.EXTRACTION_MAX_PAGES,
+      timeoutMs: env.EXTRACTION_TIMEOUT_MS,
+      maxMemoryMb: env.EXTRACTION_MAX_MEMORY_MB,
+    }),
     llm: new MockLlmProvider(),
     minConfidence: env.EXTRACTION_MIN_CONFIDENCE,
     minChars: env.EXTRACTION_MIN_CHARS,
@@ -116,6 +139,13 @@ export async function registerCvExtract(boss: PgBoss): Promise<void> {
   };
   await boss.createQueue(CV_EXTRACT_JOB);
   await boss.work<CvExtractJobData>(CV_EXTRACT_JOB, async (jobs) => {
-    for (const job of jobs) await runCvExtract(job.data, deps);
+    for (const job of jobs) {
+      try {
+        await runCvExtract(job.data, deps);
+      } catch (err) {
+        if (job.retryCount >= CV_EXTRACT_SEND_OPTIONS.retryLimit) await failExhaustedRun(job.data.uploadId);
+        throw err; // pg-boss records the failure and retries while attempts remain
+      }
+    }
   });
 }

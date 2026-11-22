@@ -126,6 +126,15 @@ const EnvSchema = z
     EXTRACTION_MIN_CHARS: z.coerce.number().int().min(1).default(200),
     /** Cap on CV text handed to the LLM provider (data minimisation). */
     EXTRACTION_MAX_TEXT_CHARS: z.coerce.number().int().min(1000).default(60000),
+    // TODO(spec): the four text-extraction limits below are placeholders until OQ2 (upload limits) and OQ4 are settled.
+    /** Hard cap on bytes read from storage for parsing; larger files fail as TOO_LARGE. */
+    EXTRACTION_MAX_FILE_BYTES: z.coerce.number().int().min(1).default(10 * 1024 * 1024),
+    /** PDF pages read for text; later pages are ignored, not an error. */
+    EXTRACTION_MAX_PAGES: z.coerce.number().int().min(1).default(30),
+    /** Wall-clock limit per file in the parser worker thread; exceeded means TIMEOUT. */
+    EXTRACTION_TIMEOUT_MS: z.coerce.number().int().min(100).default(20000),
+    /** Old-generation heap limit for the parser worker thread; exceeded means RESOURCE_LIMIT. */
+    EXTRACTION_MAX_MEMORY_MB: z.coerce.number().int().min(32).default(256),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "production") return;
