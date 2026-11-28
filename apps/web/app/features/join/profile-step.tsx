@@ -48,7 +48,7 @@ export function useServerProfileDraft(): { draft: ProfileDraft | null; ready: bo
  * account is created; a contractor who is already signed in has them saved straight away.
  * The CV step passes its upload id in `?upload=`; the AI suggestions for it fill only the fields still empty (A5).
  */
-const PREFILL_WAIT_MS = 3 * 60_000;
+const PREFILL_WAIT_MS = 5 * 60_000;
 const POLL_MS = 3000;
 
 type PrefillState = "none" | "reading" | "filled" | "unavailable";
@@ -145,7 +145,7 @@ export function ProfileStep() {
           <Note>
             {prefill === "reading" && (
               <span role="status">
-                <strong>Reading your CV…</strong> This can take a minute. You can start typing; we only fill fields you leave empty.
+                <strong>Reading your CV…</strong> This can take a few minutes. You can start typing; we only fill fields you leave empty.
               </span>
             )}
             {prefill === "filled" && (

@@ -8,6 +8,7 @@
     "start": "node dist/main.js",
     "openapi": "tsx src/openapi.ts",
     "totp": "tsx src/scripts/totp-code.ts",
+    "eval:extraction": "tsx src/scripts/eval-extraction.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

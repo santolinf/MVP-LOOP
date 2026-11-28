@@ -5,8 +5,7 @@ import { LlmOutputSchema, type LlmOutput } from "@loop/contracts";
 import { loadEnv } from "../config/index.js";
 import { proposeCvChanges } from "../modules/cv/cv-changes.js";
 import { StorageService } from "../modules/cv/storage.service.js";
-import { LocalLlmProvider } from "../modules/extraction/llm/local-llm.provider.js";
-import { VertexGeminiProvider } from "../modules/extraction/llm/vertex-gemini.provider.js";
+import { buildRealLlmProvider } from "../modules/extraction/llm/build-llm-provider.js";
 import { DocumentTextExtractor, TextExtractionError } from "../modules/extraction/text/document-text-extractor.js";
 
 export const CV_EXTRACT_JOB = "cv.extract";
@@ -125,19 +124,6 @@ export async function failExhaustedRun(uploadId: string): Promise<void> {
   });
 }
 
-/** mock unless LLM_PROVIDER is vertex or local_llm (config validation guarantees their settings are then set). */
-function buildLlmProvider(env: ReturnType<typeof loadEnv>): LlmProvider {
-  if (env.LLM_PROVIDER === "local_llm" && env.LOCAL_LLM_URL)
-    return new LocalLlmProvider({ baseUrl: env.LOCAL_LLM_URL, model: env.LOCAL_LLM_MODEL, timeoutMs: env.LOCAL_LLM_TIMEOUT_MS });
-  if (env.LLM_PROVIDER !== "vertex" || !env.VERTEX_PROJECT) return new MockLlmProvider();
-  return new VertexGeminiProvider({
-    project: env.VERTEX_PROJECT,
-    location: env.VERTEX_LOCATION,
-    model: env.VERTEX_MODEL,
-    timeoutMs: env.VERTEX_TIMEOUT_MS,
-  });
-}
-
 export async function registerCvExtract(boss: PgBoss): Promise<void> {
   const env = loadEnv();
   const deps: CvExtractDeps = {
@@ -147,7 +133,7 @@ export async function registerCvExtract(boss: PgBoss): Promise<void> {
       timeoutMs: env.EXTRACTION_TIMEOUT_MS,
       maxMemoryMb: env.EXTRACTION_MAX_MEMORY_MB,
     }),
-    llm: buildLlmProvider(env),
+    llm: buildRealLlmProvider(env) ?? new MockLlmProvider(),
     minConfidence: env.EXTRACTION_MIN_CONFIDENCE,
     minChars: env.EXTRACTION_MIN_CHARS,
     maxTextChars: env.EXTRACTION_MAX_TEXT_CHARS,

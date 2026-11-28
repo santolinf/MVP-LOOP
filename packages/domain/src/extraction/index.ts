@@ -79,3 +79,4 @@ export function isReadableCvText(text: string, minChars: number): boolean {
   return letters >= minChars;
 }
 export * from "./text.js";
+export * from "./evaluation.js";
