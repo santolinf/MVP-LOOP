@@ -1,8 +1,12 @@
 import { z } from "zod";
 
+// "headline" is no longer requested from the model (the title is `currentRole`) but stays valid so that runs stored
+// before the field list changed still parse.
 export const ExtractionFieldKeySchema = z.enum([
   "headline",
+  "fullName",
   "currentRole",
+  "previousRole",
   "skill",
   "location",
   "yearsExperience",

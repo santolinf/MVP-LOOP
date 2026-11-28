@@ -13,7 +13,9 @@ import { PreferencesService } from "./preferences.service.js";
 
 const FIELD_LABELS: Record<string, string> = {
   headline: "Headline",
+  fullName: "Name",
   currentRole: "Current role",
+  previousRole: "Previous role",
   skill: "Skill",
   location: "Location",
   yearsExperience: "Years of experience",

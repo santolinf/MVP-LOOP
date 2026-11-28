@@ -1,17 +1,20 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetJoinProfileQueryKey,
   getGetManualProfileQueryKey,
   getGetMeQueryKey,
+  useGetExtractionReview,
   useGetJoinProfile,
   useGetManualProfile,
 } from "@loop/api-client";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
 import { useMe } from "../my-loop/use-me";
 import { Note } from "./form-bits";
+import { readDraft } from "./draft-store";
 import { readProfileDraft, writeProfileDraft, type ProfileDraft } from "./join-draft";
+import { applyExtraction } from "./prefill";
 import { ProfileForm, profileProblems, saveProfileDraft } from "./profile-form";
 import { StepBar } from "./step-bar";
 
@@ -43,8 +46,13 @@ export function useServerProfileDraft(): { draft: ProfileDraft | null; ready: bo
 /**
  * Join step 2 (V33 "Profile review"). Before an account exists the answers are held in the browser and sent when the
  * account is created; a contractor who is already signed in has them saved straight away.
- * TODO(spec): CV auto-population is deferred (issue #18); the fields start empty until extraction can fill them.
+ * The CV step passes its upload id in `?upload=`; the AI suggestions for it fill only the fields still empty (A5).
  */
+const PREFILL_WAIT_MS = 3 * 60_000;
+const POLL_MS = 3000;
+
+type PrefillState = "none" | "reading" | "filled" | "unavailable";
+
 export function ProfileStep() {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -56,12 +64,45 @@ export function ProfileStep() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const uploadId = useSearchParams()[0].get("upload");
+  const [startedAt] = useState(() => Date.now());
+  const [applied, setApplied] = useState<boolean | null>(null);
+  const token = readDraft()?.draftToken;
+  const review = useGetExtractionReview(uploadId ?? "", {
+    query: {
+      enabled: !!uploadId,
+      retry: false,
+      refetchInterval: (q) => (q.state.data?.status === 200 && q.state.data.data.status === "PENDING" && Date.now() - startedAt < PREFILL_WAIT_MS ? POLL_MS : false),
+    },
+    request: token ? { headers: { "x-draft-token": token } } : undefined,
+  });
+  const extraction = review.data?.status === 200 ? review.data.data : null;
+
   // A signed-in contractor edits what is stored, not an old browser draft. Applied once.
   useEffect(() => {
     if (loaded || !server.draft) return;
     setLoaded(true);
     setValue(server.draft);
   }, [server.draft, loaded]);
+
+  // Pre-populate once, after the stored profile (if any) has loaded, so suggestions never replace stored or typed answers.
+  const serverSettled = !isPending && (!me || loaded);
+  useEffect(() => {
+    if (applied !== null || !serverSettled || extraction?.status !== "READY") return;
+    const before = value;
+    const next = applyExtraction(before, extraction.fields);
+    setValue((current) => (current === before ? next : applyExtraction(current, extraction.fields)));
+    setApplied(next !== before);
+  }, [applied, serverSettled, extraction, value]);
+
+  const timedOut = extraction?.status === "PENDING" && Date.now() - startedAt >= PREFILL_WAIT_MS;
+  const prefill: PrefillState = !uploadId
+    ? "none"
+    : applied
+      ? "filled"
+      : review.isError || extraction?.status === "COULD_NOT_READ" || applied === false || timedOut || (review.data && !extraction)
+        ? "unavailable"
+        : "reading";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -102,8 +143,22 @@ export function ProfileStep() {
         </Muted>
         <div className="mb-6">
           <Note>
-            <strong>Not switched on yet:</strong> automatic pre-population from your CV is coming. For now, please enter your details yourself; you
-            always confirm them.
+            {prefill === "reading" && (
+              <span role="status">
+                <strong>Reading your CV…</strong> This can take a minute. You can start typing; we only fill fields you leave empty.
+              </span>
+            )}
+            {prefill === "filled" && (
+              <span role="status">
+                <strong>We&apos;ve pre-filled what we found in your CV.</strong> Check every field, correct anything wrong and add what&apos;s missing. You
+                always confirm your details.
+              </span>
+            )}
+            {(prefill === "unavailable" || prefill === "none") && (
+              <span>
+                <strong>We couldn&apos;t pre-fill your details from your CV.</strong> Please enter them yourself; you always confirm them.
+              </span>
+            )}
           </Note>
         </div>
         {isPending ? (

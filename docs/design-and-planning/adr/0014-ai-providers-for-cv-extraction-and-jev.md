@@ -178,10 +178,10 @@ sequenceDiagram
 
 - **Scanned CVs** still land in "enter your details manually" until an OCR step is added (Document AI OCR in
   `europe-west2` is the likely candidate; separate decision).
-- **Field list:** the V33 AI profile review lists name, professional title, up to three preferred roles, at least five
-  key skills, additional roles, town/city and evidenced work history; `ExtractionFieldKey` today is `headline`,
-  `currentRole`, `skill`, `location`, `yearsExperience`, `summary`, `roleDates`, `clearance`.
-  **TODO(spec):** confirm the field list.
+- **Field list (agreed 28 Nov 2026):** `fullName`, `currentRole` (the title), `previousRole` (up to 3, feeds preferred
+  roles), `skill` (free text, not mapped to a fixed list), `location` (town or city), `roleDates`, `yearsExperience`,
+  `summary`, `clearance`. `headline` is no longer requested but still parses in older runs. The join Profile review
+  pre-fills only empty fields from these; the contractor confirms everything, including the location.
 - **Stage 3 (Jev, 4A.3)** needs its own approval (data location, DPA, sub-processor register) before it is switched on.
 - The production Google Cloud architecture is still undecided (gcp-dev-environment.md); this ADR only assumes a
   workload with a service account that can call Vertex AI.

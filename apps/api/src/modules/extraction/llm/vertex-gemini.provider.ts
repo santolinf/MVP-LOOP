@@ -30,7 +30,9 @@ export const SYSTEM_INSTRUCTION = [
   "Only return facts that are stated in the CV. Never guess, infer or invent a value.",
   "For every field, sourceExcerpt must be copied verbatim from the CV text (a short phrase, exact characters) and must support the value.",
   "If the CV does not state a field, omit it. Return an empty fields array if nothing can be evidenced.",
-  `Allowed keys: ${EXTRACTION_FIELD_KEYS.join(", ")}. skill may appear many times, once per skill.`,
+  `Allowed keys: ${EXTRACTION_FIELD_KEYS.join(", ")}.`,
+  "fullName is the candidate's name. currentRole is their most recent job title. previousRole is an earlier job title, once per title, most recent first, at most 3.",
+  "skill may appear many times, once per skill. location is the town or city only.",
   "confidence is your 0 to 1 estimate that the value is correct and supported by the excerpt.",
 ].join("\n");
 

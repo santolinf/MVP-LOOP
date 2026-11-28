@@ -1,6 +1,6 @@
 // Phase 4 AI extraction evidence rules (A4). Pure: no I/O.
 
-export const EXTRACTION_FIELD_KEYS = ["headline", "currentRole", "skill", "location", "yearsExperience", "summary", "roleDates", "clearance"] as const;
+export const EXTRACTION_FIELD_KEYS = ["fullName", "currentRole", "previousRole", "skill", "location", "yearsExperience", "summary", "roleDates", "clearance"] as const;
 export type ExtractionFieldKey = (typeof EXTRACTION_FIELD_KEYS)[number];
 
 export interface CandidateField {

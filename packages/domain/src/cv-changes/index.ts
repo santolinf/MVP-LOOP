@@ -7,7 +7,7 @@ export const MATERIAL_CV_KEYS = ["currentRole", "roleDates", "skill", "clearance
 export const isMaterialCvKey = (key: string): boolean => (MATERIAL_CV_KEYS as readonly string[]).includes(key);
 
 /** Keys that hold many values; the rest hold one. */
-const MULTI_VALUED = new Set(["skill"]);
+const MULTI_VALUED = new Set(["skill", "previousRole"]);
 
 export interface FieldValue {
   id: string;

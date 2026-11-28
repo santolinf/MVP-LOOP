@@ -10,7 +10,9 @@ export type ExtractionReviewDtoFieldsItemKey = typeof ExtractionReviewDtoFieldsI
 
 export const ExtractionReviewDtoFieldsItemKey = {
   headline: 'headline',
+  fullName: 'fullName',
   currentRole: 'currentRole',
+  previousRole: 'previousRole',
   skill: 'skill',
   location: 'location',
   yearsExperience: 'yearsExperience',
