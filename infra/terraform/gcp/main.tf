@@ -6,7 +6,7 @@
 
 locals {
   services = concat(
-    ["compute.googleapis.com", "iap.googleapis.com", "oslogin.googleapis.com"],
+    ["compute.googleapis.com", "iap.googleapis.com", "oslogin.googleapis.com", "aiplatform.googleapis.com"],
     var.billing_account_id != "" ? ["billingbudgets.googleapis.com"] : [],
   )
 }
@@ -69,10 +69,11 @@ resource "google_compute_firewall" "direct" {
 
 # --- Step 4: the VM ------------------------------------------------------------------------------------------------
 
-# Dedicated service account with no roles (better practice than the default Compute account, plan section 6.4).
+# Dedicated service account (better practice than the default Compute account, plan section 6.4). Its only role is
+# Vertex AI user, below, for Gemini CV extraction (ADR 0014).
 resource "google_service_account" "vm" {
   account_id   = "${var.name}-vm"
-  display_name = "LOOP DEV VM (no roles)"
+  display_name = "LOOP DEV VM"
 
   depends_on = [google_project_service.this]
 }
@@ -117,7 +118,7 @@ resource "google_compute_instance" "dev" {
 
   service_account {
     email  = google_service_account.vm.email
-    scopes = ["cloud-platform"] # the account has no roles, so this grants nothing by itself
+    scopes = ["cloud-platform"] # grants nothing by itself: only the roles bound to the account count
   }
 }
 

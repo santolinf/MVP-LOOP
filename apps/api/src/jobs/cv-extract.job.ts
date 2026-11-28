@@ -5,6 +5,7 @@ import { LlmOutputSchema, type LlmOutput } from "@loop/contracts";
 import { loadEnv } from "../config/index.js";
 import { proposeCvChanges } from "../modules/cv/cv-changes.js";
 import { StorageService } from "../modules/cv/storage.service.js";
+import { VertexGeminiProvider } from "../modules/extraction/llm/vertex-gemini.provider.js";
 import { DocumentTextExtractor, TextExtractionError } from "../modules/extraction/text/document-text-extractor.js";
 
 export const CV_EXTRACT_JOB = "cv.extract";
@@ -123,6 +124,17 @@ export async function failExhaustedRun(uploadId: string): Promise<void> {
   });
 }
 
+/** mock unless LLM_PROVIDER=vertex (config validation guarantees VERTEX_PROJECT is then set). */
+function buildLlmProvider(env: ReturnType<typeof loadEnv>): LlmProvider {
+  if (env.LLM_PROVIDER !== "vertex" || !env.VERTEX_PROJECT) return new MockLlmProvider();
+  return new VertexGeminiProvider({
+    project: env.VERTEX_PROJECT,
+    location: env.VERTEX_LOCATION,
+    model: env.VERTEX_MODEL,
+    timeoutMs: env.VERTEX_TIMEOUT_MS,
+  });
+}
+
 export async function registerCvExtract(boss: PgBoss): Promise<void> {
   const env = loadEnv();
   const deps: CvExtractDeps = {
@@ -132,7 +144,7 @@ export async function registerCvExtract(boss: PgBoss): Promise<void> {
       timeoutMs: env.EXTRACTION_TIMEOUT_MS,
       maxMemoryMb: env.EXTRACTION_MAX_MEMORY_MB,
     }),
-    llm: new MockLlmProvider(),
+    llm: buildLlmProvider(env),
     minConfidence: env.EXTRACTION_MIN_CONFIDENCE,
     minChars: env.EXTRACTION_MIN_CHARS,
     maxTextChars: env.EXTRACTION_MAX_TEXT_CHARS,

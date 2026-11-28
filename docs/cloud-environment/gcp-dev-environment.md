@@ -44,7 +44,7 @@ updating the VM to a new build (the V33 contractor journey, issue #18). Section 
 - Re-scan at agency download (no agency download path exists yet).
 - Google Cloud **production** architecture is not decided. The remaining CDK stacks (data, storage, service, secrets,
   monitoring) are stubs and describe AWS.
-- CV text extraction is real (PDF, DOCX and DOC, in a worker thread), but the LLM is still a mock, so every CV lands in "enter your details manually". Real LLM extraction is not wired (Phase 4A.2).
+- CV text extraction is real (PDF, DOCX and DOC, in a worker thread), but the LLM is still a mock, so every CV lands in "enter your details manually". Gemini extraction is built (Phase 4A.2) but off: `LLM_PROVIDER` defaults to `mock`, and it must stay that way until the 4A.0 sign-off for Vertex AI `europe-west2`. To switch it on, apply the Terraform (enables the Vertex AI API and gives the VM service account `roles/aiplatform.user`), then set `LLM_PROVIDER=vertex` and `VERTEX_PROJECT` in `.env.vm-dev`.
 - Real STARTTLS/AUTH and real-provider behaviour are untested.
 
 ---

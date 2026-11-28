@@ -135,8 +135,20 @@ const EnvSchema = z
     EXTRACTION_TIMEOUT_MS: z.coerce.number().int().min(100).default(20000),
     /** Old-generation heap limit for the parser worker thread; exceeded means RESOURCE_LIMIT. */
     EXTRACTION_MAX_MEMORY_MB: z.coerce.number().int().min(32).default(256),
+    // CV field extraction (Phase 4A.2, ADR 0014). mock is the default: nothing leaves the app until vertex is chosen.
+    LLM_PROVIDER: z.enum(["mock", "vertex"]).default("mock"),
+    VERTEX_PROJECT: z.string().optional(),
+    /** CV text must stay in the UK (CLAUDE.md, OQ4); enforced in production below. */
+    VERTEX_LOCATION: z.string().default("europe-west2"),
+    // TODO(spec): placeholder model id. Pin an exact version once 4A.0 settles the model and accuracy target.
+    VERTEX_MODEL: z.string().default("gemini-2.5-flash"),
+    VERTEX_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
   })
   .superRefine((env, ctx) => {
+    if (env.LLM_PROVIDER === "vertex" && !env.VERTEX_PROJECT)
+      ctx.addIssue({ code: "custom", path: ["VERTEX_PROJECT"], message: "VERTEX_PROJECT is required when LLM_PROVIDER=vertex" });
+    if (env.NODE_ENV === "production" && env.LLM_PROVIDER === "vertex" && env.VERTEX_LOCATION !== "europe-west2")
+      ctx.addIssue({ code: "custom", path: ["VERTEX_LOCATION"], message: "VERTEX_LOCATION must be europe-west2 in production (UK residency)" });
     if (env.NODE_ENV !== "production") return;
     for (const key of ["SESSION_SECRET", "JWT_SECRET"] as const) {
       const value = env[key];
