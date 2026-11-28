@@ -12,7 +12,7 @@ exactly as today.
 ## 2. Scope decisions (made without waiting for 4A.0)
 
 - **Built, not switched on.** No real Vertex call is made by code or tests (tests inject a fake `fetch`). Switching it on
-  for real contractor CVs still needs the 4A.0 sign-off (OQ4: Vertex `europe-west2`).
+  for real contractor CVs is approved (ADR 0014, Vertex `europe-west2`, 28 Nov 2026).
 - **Field list unchanged.** `ExtractionFieldKey` stays as is. Aligning it with the V33 AI profile review is a
   `TODO(spec)` that needs the agreed list; the prompt reads its keys from `EXTRACTION_FIELD_KEYS`, so changing the list
   later changes the prompt automatically.

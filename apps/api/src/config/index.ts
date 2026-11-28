@@ -136,7 +136,12 @@ const EnvSchema = z
     /** Old-generation heap limit for the parser worker thread; exceeded means RESOURCE_LIMIT. */
     EXTRACTION_MAX_MEMORY_MB: z.coerce.number().int().min(32).default(256),
     // CV field extraction (Phase 4A.2, ADR 0014). mock is the default: nothing leaves the app until vertex is chosen.
-    LLM_PROVIDER: z.enum(["mock", "vertex"]).default("mock"),
+    LLM_PROVIDER: z.enum(["mock", "vertex", "local_llm"]).default("mock"),
+    /** local_llm (dev/test only): base URL of an OpenAI-compatible server such as Ollama, e.g. http://devdesktop:11434 */
+    LOCAL_LLM_URL: z.string().url().optional(),
+    LOCAL_LLM_MODEL: z.string().default("qwen2.5:7b-instruct"),
+    /** Small models on CPU are slow, so the default is generous. */
+    LOCAL_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
     VERTEX_PROJECT: z.string().optional(),
     /** CV text must stay in the UK (CLAUDE.md, OQ4); enforced in production below. */
     VERTEX_LOCATION: z.string().default("europe-west2"),
@@ -147,6 +152,10 @@ const EnvSchema = z
   .superRefine((env, ctx) => {
     if (env.LLM_PROVIDER === "vertex" && !env.VERTEX_PROJECT)
       ctx.addIssue({ code: "custom", path: ["VERTEX_PROJECT"], message: "VERTEX_PROJECT is required when LLM_PROVIDER=vertex" });
+    if (env.LLM_PROVIDER === "local_llm" && !env.LOCAL_LLM_URL)
+      ctx.addIssue({ code: "custom", path: ["LOCAL_LLM_URL"], message: "LOCAL_LLM_URL is required when LLM_PROVIDER=local_llm" });
+    if (env.NODE_ENV === "production" && env.LLM_PROVIDER === "local_llm")
+      ctx.addIssue({ code: "custom", path: ["LLM_PROVIDER"], message: "LLM_PROVIDER=local_llm is for development and test only" });
     if (env.NODE_ENV === "production" && env.LLM_PROVIDER === "vertex" && env.VERTEX_LOCATION !== "europe-west2")
       ctx.addIssue({ code: "custom", path: ["VERTEX_LOCATION"], message: "VERTEX_LOCATION must be europe-west2 in production (UK residency)" });
     if (env.NODE_ENV !== "production") return;

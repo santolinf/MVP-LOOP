@@ -6,10 +6,9 @@
 
 ## 0. Before you start (the gate)
 
-Do not set `LLM_PROVIDER=vertex` for **real contractor CVs** until the 4A.0 decision is signed off: Vertex AI Gemini in
-`europe-west2` for CV text (OQ4). Until then use only the synthetic fixtures in `apps/api/test/fixtures/cv/` ("Morgan
-Testcase"), which contain no personal data. The DEV VM is a shared test environment, so keep testers on mock too unless
-the sign-off covers it.
+Vertex AI Gemini in `europe-west2` for CV text is approved (ADR 0014, 28 Nov 2026), so `LLM_PROVIDER=vertex` may be used
+for real contractor CVs. For first checks use the synthetic fixtures in `apps/api/test/fixtures/cv/` ("Morgan
+Testcase"), which contain no personal data.
 
 You need: owner or editor on the GCP project (`join-loop-dev-513314`, region `europe-west2`), Terraform, and `gcloud`
 logged in with `gcloud auth application-default login`.

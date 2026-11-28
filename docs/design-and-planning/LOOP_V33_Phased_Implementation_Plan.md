@@ -319,7 +319,7 @@ Each phase's PR must answer: what personal data is new, who can read it, how is 
 1. **Cadence config:** confirm the 7/30/60 and 28/14/7 values are defaults editable in Admin, not fixed.
 2. **CV file limits and retention:** max size, allowed types, how long unregistered uploads and superseded versions are kept.
 3. **Mobile number:** required at registration? verified? unique? (Changes the `phone` constraint and the fraud model.)
-4. **Providers:** LLM extraction provider (the PDF names "Jev"), email (Postmark vs SES), push; UK/EU processing and no-training terms. *LLM part narrowed by [ADR 0014](adr/0014-ai-providers-for-cv-extraction-and-jev.md): Jev cannot extract on its own; proposed Gemini on Vertex AI `europe-west2` for extraction plus optional Jev (US-hosted) for checks and matching. Needs sign-off.*
+4. **Providers:** LLM extraction provider (the PDF names "Jev"), email (Postmark vs SES), push; UK/EU processing and no-training terms. *LLM part settled by [ADR 0014](adr/0014-ai-providers-for-cv-extraction-and-jev.md): Gemini on Vertex AI `europe-west2` for extraction, approved 28 Nov 2026. Jev stays optional and off until 4A.3.*
 5. ~~Go-live condition for QR/store links and app-download prompts~~ — **deferred** with the app.
 6. **Legal:** privacy notice, consent wording, retention periods, Founding terms, DPIA sign-off.
 7. ~~App team: token lifetimes, certificate pinning, biometric unlock, deep-link scheme~~ — **deferred** with the app.
