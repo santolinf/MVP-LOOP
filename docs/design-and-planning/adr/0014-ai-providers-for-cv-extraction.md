@@ -1,41 +1,34 @@
 # ADR 0014: AI providers for CV extraction
 
 Status: **Accepted** (proposed 20 Nov 2026; approved by Frank on 28 Nov 2026) for Vertex AI Gemini in `europe-west2`,
-which is cleared for real contractor CVs. Jev is not part of this approval and stays off (`JEV_PROVIDER=off`) until 4A.3.
-Delivery is tracked in [Phase 4A](../phases/phase-04a-ai-providers-gemini-jev.md).
+which is cleared for real contractor CVs. Delivery is tracked in [Phase 4A](../phases/phase-04a-ai-providers-gemini.md).
 
 Builds on [ADR 0005](0005-uploads-and-ai.md) (uploads quarantined, AI constrained) and the cloud-agnostic approach of
 [ADR 0012](0012-cloud-agnostic-storage-and-scanning.md) and [ADR 0013](0013-cloud-agnostic-email.md).
 
 ## Context
 
-- The pipeline in `apps/api/src/jobs/cv-extract.job.ts` has three seams: a document-to-text step, an LLM step that turns
-  text into evidenced fields, and (later) a decision step. Everything after them is real: `LlmOutputSchema`,
+- The pipeline in `apps/api/src/jobs/cv-extract.job.ts` has two seams: a document-to-text step and an LLM step that turns
+  text into evidenced fields. Everything after them is real: `LlmOutputSchema`,
   `verifyExtraction` (A4: every field needs a verbatim excerpt and a confidence), `ExtractionRun`, contractor
   confirmation (A5) and the Phase 7 CV change review.
 - QA item CF01 (replacement-CV comparison shows nothing to review) is blocked on real extraction.
-- Jev is a decision model, not a generative LLM: it returns scores, yes/no and choices with probabilities, never free
-  text or excerpts. It cannot be the extraction engine on its own (A4), so a generative model is needed for stage 2.
 
 ## Decision
 
-### 1. Three-stage pipeline behind three interfaces
+### 1. Two-stage pipeline behind two interfaces
 
 | Stage | Interface | Adapter | Runs where |
 | --- | --- | --- | --- |
 | 1. Document to text | `TextExtractor` | `DocumentTextExtractor`: PDF, DOCX and DOC parsed in a bounded worker thread | In the `app` container (worker role) |
 | 2. Text to evidenced fields | `LlmProvider` | `VertexGeminiProvider`; `MockLlmProvider` for dev/CI | Vertex AI, `europe-west2` (London) |
-| 3. Check, map, compare, match | `DecisionProvider` (4A.3) | `JevProvider` and `MockDecisionProvider` | Optional, off by default |
 
-Adapters are chosen by configuration (`LLM_PROVIDER=mock|vertex`, `JEV_PROVIDER=off|mock|http`). Stage 3 is optional: if
-it is off, times out or errors, the job falls back to Gemini's confidence and never blocks a CV.
+Adapters are chosen by configuration (`LLM_PROVIDER=mock|vertex|local_llm`; `local_llm` is for development and test only).
 
 ### 2. What each stage may receive (data minimisation)
 
 - **Gemini:** the CV text only (no email, phone, user or upload IDs), capped at `EXTRACTION_MAX_TEXT_CHARS`. Fixed
   output schema, no tools, no grounding or browsing. Processing stays in `europe-west2`.
-- **Stage 3:** never the raw CV; only extracted values and their short excerpts, or the confirmed profile without
-  contact details.
 - Nothing is sent to a provider for an upload that failed the malware scan (extraction only runs on promoted uploads).
 
 ### 3. Cloud-agnostic, no cloud SDK
@@ -62,14 +55,12 @@ flowchart TB
     subgraph ports["Provider interfaces"]
       TE["TextExtractor"]
       LLM["LlmProvider"]
-      DEC["DecisionProvider (4A.3)"]
     end
 
     subgraph adapters["Adapters, chosen by config"]
       PDF["DocumentTextExtractor<br/>PDF, DOCX, DOC"]
       GEM["VertexGeminiProvider"]
       MOCKL["MockLlmProvider"]
-      JEV["JevProvider (4A.3)"]
     end
   end
 
@@ -84,11 +75,9 @@ flowchart TB
   CVM -->|"enqueue cv.extract"| JOB
   JOB --> TE
   JOB --> LLM
-  JOB --> DEC
   TE -.-> PDF
   LLM -.-> GEM
   LLM -.-> MOCKL
-  DEC -.-> JEV
   JOB --> DOM
   JOB --> CON
   JOB --> DB
@@ -182,7 +171,6 @@ sequenceDiagram
   roles), `skill` (free text, not mapped to a fixed list), `location` (town or city), `roleDates`, `yearsExperience`,
   `summary`, `clearance`. `headline` is no longer requested but still parses in older runs. The join Profile review
   pre-fills only empty fields from these; the contractor confirms everything, including the location.
-- **Stage 3 (Jev, 4A.3)** needs its own approval (data location, DPA, sub-processor register) before it is switched on.
 - The production Google Cloud architecture is still undecided (gcp-dev-environment.md); this ADR only assumes a
   workload with a service account that can call Vertex AI.
 

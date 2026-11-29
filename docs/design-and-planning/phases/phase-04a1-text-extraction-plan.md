@@ -1,6 +1,6 @@
 # Phase 4A.1 — Document text extraction: execution plan for Claude Code
 
-> Part of [Phase 4A](phase-04a-ai-providers-gemini-jev.md). Design: [ADR 0014](../adr/0014-ai-providers-for-cv-extraction-and-jev.md).
+> Part of [Phase 4A](phase-04a-ai-providers-gemini.md). Design: [ADR 0014](../adr/0014-ai-providers-for-cv-extraction.md).
 > Written 20 Nov 2026 for a fresh Claude Code session. Self-contained: read `CLAUDE.md` first, then this file.
 
 **Kick-off prompt for the new session:**
@@ -36,7 +36,7 @@ record why. Gemini comes in step 4A.2.
 
 ## 2. Out of scope (do not do)
 
-- Any LLM or Jev call, Vertex AI config, or changes to `MockLlmProvider` behaviour.
+- Any LLM call, Vertex AI config, or changes to `MockLlmProvider` behaviour.
 - OCR for scanned PDFs (they stay `COULD_NOT_READ`, reason `NO_TEXT`).
 - UI changes, OpenAPI changes, Prisma schema changes or migrations (`ExtractionRun.error` already exists).
 - Changing upload limits, accepted types or the scan pipeline.
@@ -187,7 +187,7 @@ old `LLM_API_KEY` / `LLM_MODEL` lines alone (step 4A.2 replaces them).
 7. **Config and env examples** (section 4.5).
 8. **Docs:** in `docs/cloud-environment/gcp-dev-environment.md`, update the "Real LLM extraction is not wired" lines
    to say text extraction is real and the LLM is still a mock; tick 4A.1 as implemented (pending review) in
-   `docs/design-and-planning/phases/phase-04a-ai-providers-gemini-jev.md` **and** the matching section of
+   `docs/design-and-planning/phases/phase-04a-ai-providers-gemini.md` **and** the matching section of
    `docs/design-and-planning/LOOP_V33_Phased_Implementation_Plan.md` (the phase file is an extract of the master plan).
 
 ## 6. Verification

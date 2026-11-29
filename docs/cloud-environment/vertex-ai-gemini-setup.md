@@ -1,6 +1,6 @@
 # Switching on Gemini CV extraction (Vertex AI) on the DEV VM
 
-> Phase 4A.2, [ADR 0014](../design-and-planning/adr/0014-ai-providers-for-cv-extraction-and-jev.md). Written 22 Nov 2026.
+> Phase 4A.2, [ADR 0014](../design-and-planning/adr/0014-ai-providers-for-cv-extraction.md). Written 22 Nov 2026.
 > Nothing here has been run yet: the code, Terraform and compose changes are in the repo, but the Terraform has **not**
 > been applied and `LLM_PROVIDER` is still `mock` everywhere. Treat the checks in section 5 as the first real test.
 

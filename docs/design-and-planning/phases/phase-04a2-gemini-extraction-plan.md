@@ -1,7 +1,7 @@
 # Phase 4A.2 — Gemini extraction: execution plan
 
-> Part of [Phase 4A](phase-04a-ai-providers-gemini-jev.md). Design: [ADR 0014](../adr/0014-ai-providers-for-cv-extraction-and-jev.md).
-> Follows 4A.1 (real text extraction). Stops for review before 4A.3 (Jev).
+> Part of [Phase 4A](phase-04a-ai-providers-gemini.md). Design: [ADR 0014](../adr/0014-ai-providers-for-cv-extraction.md).
+> Follows 4A.1 (real text extraction). Stops for review.
 
 ## 1. Goal
 
