@@ -110,7 +110,7 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
       VERTEX_PROJECT: ${VERTEX_PROJECT:-}
       VERTEX_LOCATION: ${VERTEX_LOCATION:-europe-west2}
-      VERTEX_MODEL: ${VERTEX_MODEL:-gemini-2.5-flash}
+      VERTEX_MODEL: ${VERTEX_MODEL:-gemini-3.5-flash}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
     depends_on:

@@ -145,8 +145,9 @@ const EnvSchema = z
     VERTEX_PROJECT: z.string().optional(),
     /** CV text must stay in the UK (CLAUDE.md, OQ4); enforced in production below. */
     VERTEX_LOCATION: z.string().default("europe-west2"),
-    // TODO(spec): placeholder model id. Pin an exact version once 4A.0 settles the model and accuracy target.
-    VERTEX_MODEL: z.string().default("gemini-2.5-flash"),
+    // TODO(spec): verified callable in europe-west2 on 2 Dec 2026 (gemini-2.5-flash is listed there but returns 404). Confirm the
+    // model and pin an exact version once the accuracy target is settled.
+    VERTEX_MODEL: z.string().default("gemini-3.5-flash"),
     VERTEX_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
   })
   .superRefine((env, ctx) => {

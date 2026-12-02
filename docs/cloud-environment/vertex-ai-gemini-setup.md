@@ -65,7 +65,7 @@ On the VM, edit `.env.vm-dev` (the compose file already passes these through, de
 LLM_PROVIDER=vertex
 VERTEX_PROJECT=join-loop-dev-513314
 # VERTEX_LOCATION=europe-west2   # default; production refuses anything else
-# VERTEX_MODEL=gemini-2.5-flash  # placeholder, see section 6
+# VERTEX_MODEL=gemini-3.5-flash  # default; see section 6
 ```
 
 Restart only the app:
@@ -112,10 +112,13 @@ docker compose -f docker-compose.vm-dev.yml --env-file .env.vm-dev logs app | gr
 
 ## 6. Open items before this is more than a smoke test
 
-- **Pin the model.** `gemini-2.5-flash` is a placeholder. Confirm the model is available in `europe-west2`, then pin an
-  exact version (`TODO(spec)` in `apps/api/src/config/index.ts`).
-- **Verify the request against one real response.** The provider is unit-tested against a fake `fetch` only. Check the
-  structured-output call (`responseSchema` with an enum key) is accepted, and adjust if Vertex rejects it.
+- **Pin the model.** On 2 Dec 2026 `gemini-2.5-flash` was listed for `europe-west2` but returned 404 for this project;
+  `gemini-3.5-flash` and `gemini-4-argon` answered. The default is `gemini-3.5-flash`. Confirm that choice (cost, accuracy
+  from the evaluation set) and pin an exact version (`TODO(spec)` in `apps/api/src/config/index.ts`). To list what a
+  region offers: `GET https://europe-west2-aiplatform.googleapis.com/v1beta1/publishers/google/models` with
+  `Authorization: Bearer $(gcloud auth print-access-token)` and `x-goog-user-project: <project>`.
+- **Request shape verified once.** The provider's real request (structured output with an enum key) was accepted by
+  `gemini-3.5-flash` in `europe-west2` for the synthetic `cv-text.pdf`: 15 evidenced fields in about 6 s.
 - **Accuracy and `EXTRACTION_MIN_CONFIDENCE`.** Needs the 30-50 CV evaluation set from 4A.0; do not tune on guesses.
 - **Field list** still the Phase 4 one; align with the V33 AI profile review (`TODO(spec)`).
 - **Cost and quota.** Set a budget alert on the project (a budget exists if `billing_account_id` was set in Terraform).

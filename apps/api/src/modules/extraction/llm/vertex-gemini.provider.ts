@@ -136,13 +136,14 @@ export class VertexGeminiProvider implements LlmProvider {
 /** Pulls the first candidate's text and token counts from a generateContent response. Never logs the text. */
 function readCandidate(payload: unknown): { text: string | null; usage: { promptTokens?: number; outputTokens?: number } } {
   const p = payload as {
-    candidates?: { content?: { parts?: { text?: unknown }[] } }[];
+    candidates?: { content?: { parts?: { text?: unknown; thought?: unknown }[] } }[];
     usageMetadata?: { promptTokenCount?: unknown; candidatesTokenCount?: unknown };
   } | null;
-  const part = p?.candidates?.[0]?.content?.parts?.[0]?.text;
+  // Reasoning models may return thought parts before the answer: keep only the answer text, in order.
+  const parts = (p?.candidates?.[0]?.content?.parts ?? []).filter((x) => typeof x.text === "string" && x.thought !== true);
   const num = (v: unknown) => (typeof v === "number" ? v : undefined);
   return {
-    text: typeof part === "string" ? part : null,
+    text: parts.length > 0 ? parts.map((x) => x.text as string).join("") : null,
     usage: { promptTokens: num(p?.usageMetadata?.promptTokenCount), outputTokens: num(p?.usageMetadata?.candidatesTokenCount) },
   };
 }
