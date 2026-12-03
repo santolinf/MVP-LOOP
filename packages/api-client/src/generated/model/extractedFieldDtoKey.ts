@@ -10,7 +10,9 @@ export type ExtractedFieldDtoKey = typeof ExtractedFieldDtoKey[keyof typeof Extr
 
 export const ExtractedFieldDtoKey = {
   headline: 'headline',
+  fullName: 'fullName',
   currentRole: 'currentRole',
+  previousRole: 'previousRole',
   skill: 'skill',
   location: 'location',
   yearsExperience: 'yearsExperience',

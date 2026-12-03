@@ -5845,7 +5845,9 @@
                   "type": "string",
                   "enum": [
                     "headline",
+                    "fullName",
                     "currentRole",
+                    "previousRole",
                     "skill",
                     "location",
                     "yearsExperience",
@@ -5906,7 +5908,9 @@
             "type": "string",
             "enum": [
               "headline",
+              "fullName",
               "currentRole",
+              "previousRole",
               "skill",
               "location",
               "yearsExperience",

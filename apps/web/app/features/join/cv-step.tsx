@@ -6,7 +6,7 @@ import { Card, Muted } from "../marketing/primitives";
 import { Note } from "./form-bits";
 import { StepBar } from "./step-bar";
 import { isEligible, readEligibility } from "./eligibility-store";
-import { readDraft, writeDraft } from "./draft-store";
+import { clearDraft, readDraft, writeDraft, type DraftToken } from "./draft-store";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -22,6 +22,22 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 
 const UPLOAD_FAILED = "We couldn't upload your CV. Please try again.";
+
+/** Starts a server-side draft and records the gate answers against it. Stored only once both calls succeed. */
+async function startDraft(): Promise<DraftToken> {
+  const created = await createCvDraft();
+  if (created.status !== 200) throw new Error("draft failed");
+  const fresh = created.data;
+  // The gate’s answers are only stored in the browser; record them server-side so the account can adopt them.
+  // Stored only once recorded, so a failure here retries with a new draft. "v1" matches ELIGIBILITY_WORDING_VERSION.
+  const recorded = await recordEligibility(
+    { ukBased: true, rightToWork: true, wordingVersion: "v1" },
+    { headers: { "x-draft-token": fresh.draftToken } },
+  );
+  if (recorded.status !== 200) throw new Error("eligibility failed");
+  writeDraft(fresh);
+  return fresh;
+}
 
 export function CvStep() {
   const navigate = useNavigate();
@@ -46,26 +62,20 @@ export function CvStep() {
     setBusy(true);
     setError(null);
     try {
-      let draft = readDraft();
-      if (!draft) {
-        const created = await createCvDraft();
-        if (created.status !== 200) throw new Error("draft failed");
-        const fresh = created.data;
-        // The gate's answers are only stored in the browser; record them server-side so the account can adopt them.
-        // Stored only once recorded, so a failure here retries with a new draft. "v1" matches ELIGIBILITY_WORDING_VERSION.
-        const recorded = await recordEligibility(
-          { ukBased: true, rightToWork: true, wordingVersion: "v1" },
-          { headers: { "x-draft-token": fresh.draftToken } },
-        );
-        if (recorded.status !== 200) throw new Error("eligibility failed");
-        draft = fresh;
-        writeDraft(draft);
-      }
-      const options = { headers: { "x-draft-token": draft.draftToken } };
       const mimeType = MIME_BY_EXT[file.name.split(".").pop()?.toLowerCase() ?? ""];
       if (!mimeType) throw new Error("unsupported");
-      const presigned = await presignCvUpload({ mimeType, sizeBytes: file.size }, options);
+      const stored = readDraft();
+      let draft = stored ?? (await startDraft());
+      let presigned = await presignCvUpload({ mimeType, sizeBytes: file.size }, { headers: { "x-draft-token": draft.draftToken } });
+      // The generated client types only the documented 200, so widen to compare the real HTTP status.
+      if ((presigned.status as number) === 401 && stored) {
+        // The saved draft is no longer accepted (adopted by an account, expired or deleted server-side): start a new one once.
+        clearDraft();
+        draft = await startDraft();
+        presigned = await presignCvUpload({ mimeType, sizeBytes: file.size }, { headers: { "x-draft-token": draft.draftToken } });
+      }
       if (presigned.status !== 200) throw new Error("presign failed");
+      const options = { headers: { "x-draft-token": draft.draftToken } };
       const signed = presigned.data;
       const put = await fetch(signed.uploadUrl, { method: signed.method, headers: signed.headers, body: file });
       if (!put.ok) throw new Error("put failed");

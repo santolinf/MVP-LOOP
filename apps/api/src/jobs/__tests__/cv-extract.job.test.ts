@@ -14,6 +14,11 @@ vi.mock("@loop/db", () => ({
         h.run = h.run ? { ...h.run, ...update } : { ...create, status: "PENDING" };
         return h.run;
       }),
+      updateMany: vi.fn(async ({ where, data }: { where: { status: string }; data: object }) => {
+        if (!h.run || h.run.status !== where.status) return { count: 0 };
+        h.run = { ...h.run, ...data };
+        return { count: 1 };
+      }),
       update: vi.fn(async ({ data }: { data: object }) => {
         h.run = { ...(h.run as NonNullable<typeof h.run>), ...data };
         return h.run;
@@ -25,7 +30,8 @@ vi.mock("../../config/index.js", () => ({ loadEnv: vi.fn() }));
 const propose = vi.hoisted(() => vi.fn(async () => 0));
 vi.mock("../../modules/cv/cv-changes.js", () => ({ proposeCvChanges: propose }));
 
-const { runCvExtract, MockLlmProvider } = await import("../cv-extract.job.js");
+const { runCvExtract, failExhaustedRun, MockLlmProvider } = await import("../cv-extract.job.js");
+const { TextExtractionError } = await import("../../modules/extraction/text/document-text-extractor.js");
 
 const CV =
   "Jane Doe. Senior Platform Engineer with ten years of experience in London. Skills include Kubernetes, Terraform and TypeScript.";
@@ -68,17 +74,63 @@ describe("runCvExtract", () => {
     expect(await runCvExtract({ uploadId: "u1" }, d)).toBe("COULD_NOT_READ");
     expect(d.llm.extractFields).not.toHaveBeenCalled();
     expect(h.run?.status).toBe("COULD_NOT_READ");
+    expect(h.run?.error).toBe("NO_TEXT");
   });
 
-  it("MockLlmProvider yields COULD_NOT_READ", async () => {
+  it.each(["ENCRYPTED", "CORRUPT", "TOO_LARGE", "TIMEOUT", "RESOURCE_LIMIT", "UNSUPPORTED_TYPE"] as const)(
+    "a TextExtractionError(%s) finishes COULD_NOT_READ with the reason, no LLM call, no retry",
+    async (reason) => {
+      const d = deps(CV, {});
+      d.text.extract.mockRejectedValueOnce(new TextExtractionError(reason));
+      expect(await runCvExtract({ uploadId: "u1" }, d)).toBe("COULD_NOT_READ");
+      expect(h.run?.status).toBe("COULD_NOT_READ");
+      expect(h.run?.error).toBe(reason);
+      expect(d.llm.extractFields).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rethrows any other extraction error and leaves the run PENDING for pg-boss to retry", async () => {
+    const d = deps(CV, {});
+    d.text.extract.mockRejectedValueOnce(new Error("S3 unavailable"));
+    await expect(runCvExtract({ uploadId: "u1" }, d)).rejects.toThrow("S3 unavailable");
+    expect(h.run?.status).toBe("PENDING");
+    expect(h.run?.error ?? null).toBeNull();
+  });
+
+  it("a retry after a transient error completes normally and clears any earlier error", async () => {
+    h.run = { cvUploadId: "u1", status: "PENDING", error: "stale" };
+    const out = { fields: [{ key: "currentRole", value: "Senior Platform Engineer", sourceExcerpt: "Senior Platform Engineer", confidence: 0.9 }] };
+    expect(await runCvExtract({ uploadId: "u1" }, deps(CV, out))).toBe("READY");
+    expect(h.run?.error).toBeNull();
+  });
+
+  it("failExhaustedRun closes a PENDING run with RETRIES_EXHAUSTED", async () => {
+    h.run = { cvUploadId: "u1", status: "PENDING" };
+    await failExhaustedRun("u1");
+    expect(h.run?.status).toBe("COULD_NOT_READ");
+    expect(h.run?.error).toBe("RETRIES_EXHAUSTED");
+  });
+
+  it("failExhaustedRun never touches a terminal run or a missing one", async () => {
+    h.run = { cvUploadId: "u1", status: "READY" };
+    await failExhaustedRun("u1");
+    expect(h.run?.status).toBe("READY");
+    h.run = null;
+    await failExhaustedRun("u1");
+    expect(h.run).toBeNull();
+  });
+
+  it("MockLlmProvider yields COULD_NOT_READ with NO_FIELDS (text was read, nothing verified)", async () => {
     const d = { ...deps(CV, null), llm: new MockLlmProvider() };
     expect(await runCvExtract({ uploadId: "u1" }, d)).toBe("COULD_NOT_READ");
+    expect(h.run?.error).toBe("NO_FIELDS");
   });
 
   it("stores verified fields as READY", async () => {
     const out = { fields: [{ key: "currentRole", value: "Senior Platform Engineer", sourceExcerpt: "Senior Platform Engineer", confidence: 0.9 }] };
     expect(await runCvExtract({ uploadId: "u1" }, deps(CV, out))).toBe("READY");
     expect(h.run?.fields).toEqual([{ id: "f1", ...out.fields[0] }]);
+    expect(h.run?.error).toBeNull();
     expect(propose).toHaveBeenCalledWith("u1");
   });
 
@@ -97,5 +149,6 @@ describe("runCvExtract", () => {
 
   it("treats invalid LLM output as no fields", async () => {
     expect(await runCvExtract({ uploadId: "u1" }, deps(CV, { fields: "nope" }))).toBe("COULD_NOT_READ");
+    expect(h.run?.error).toBe("NO_FIELDS");
   });
 });

@@ -19,6 +19,9 @@ pnpm dev                      # api + web + admin in watch mode
 
 Run `pnpm lint && pnpm typecheck && pnpm test` before committing.
 
+To try real CV field extraction without Vertex, use a small local model: [local-llm.md](local-llm.md).
+To measure extraction accuracy on a folder of CVs, see [extraction-evaluation.md](extraction-evaluation.md).
+
 ## Local services
 
 `docker compose up -d` (from [docker-compose.yml](../../docker-compose.yml)) starts the same dependencies the app uses

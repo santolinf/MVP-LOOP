@@ -11,7 +11,7 @@ What we are building and why.
 | --- | --- |
 | [LOOP_V33_Phased_Implementation_Plan.md](design-and-planning/LOOP_V33_Phased_Implementation_Plan.md) | The current phased plan, security decisions (§4), reuse (§6) and open questions (§7). |
 | [phases/](design-and-planning/phases/README.md) | One page per phase of the plan. |
-| [adr/](design-and-planning/adr/) | Architecture decision records (0001–0013): one platform, auth, uploads and AI, privacy, cloud-agnostic storage/scanning/email, and more. |
+| [adr/](design-and-planning/adr/) | Architecture decision records (0001–0014): one platform, auth, uploads and AI, privacy, cloud-agnostic storage/scanning/email, AI providers (Gemini), and more. |
 | [backlog/](design-and-planning/backlog/) | Work set aside for later. |
 | [SESSION_CONTEXT.md](design-and-planning/SESSION_CONTEXT.md) | Hand-off notes for starting a new working session. |
 
@@ -27,6 +27,7 @@ Developing and testing in the cloud, and deploying.
 | --- | --- |
 | [gcp-dev-environment.md](cloud-environment/gcp-dev-environment.md) | Plan and provisioning guide for a shared DEV environment on one Google Cloud VM. |
 | [infra/terraform/](../infra/terraform/README.md) | Terraform for that DEV VM on Google Cloud (`gcp/`) and an Oracle Cloud equivalent (`oci/`). |
+| [vertex-ai-gemini-setup.md](cloud-environment/vertex-ai-gemini-setup.md) | Applying the Vertex AI Terraform and switching on Gemini CV extraction on the DEV VM (Phase 4A.2). |
 | [deploy-docker.md](cloud-environment/deploy-docker.md) | Deploying the production-style stack on any Docker host. |
 | [ci-cd-pipeline.md](cloud-environment/ci-cd-pipeline.md) | CI/CD design: build, deploy, smoke tests, rollback. |
 | [deploy-storage-and-scanning.md](cloud-environment/deploy-storage-and-scanning.md) | Object storage and malware-scanner recipes (Google Cloud, AWS, self-hosted). |

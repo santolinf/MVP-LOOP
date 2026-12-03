@@ -1,6 +1,6 @@
 // Phase 4 AI extraction evidence rules (A4). Pure: no I/O.
 
-export const EXTRACTION_FIELD_KEYS = ["headline", "currentRole", "skill", "location", "yearsExperience", "summary", "roleDates", "clearance"] as const;
+export const EXTRACTION_FIELD_KEYS = ["fullName", "currentRole", "previousRole", "skill", "location", "yearsExperience", "summary", "roleDates", "clearance"] as const;
 export type ExtractionFieldKey = (typeof EXTRACTION_FIELD_KEYS)[number];
 
 export interface CandidateField {
@@ -78,3 +78,5 @@ export function isReadableCvText(text: string, minChars: number): boolean {
   const letters = text.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
   return letters >= minChars;
 }
+export * from "./text.js";
+export * from "./evaluation.js";

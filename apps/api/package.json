@@ -8,6 +8,7 @@
     "start": "node dist/main.js",
     "openapi": "tsx src/openapi.ts",
     "totp": "tsx src/scripts/totp-code.ts",
+    "eval:extraction": "tsx src/scripts/eval-extraction.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
@@ -30,6 +31,8 @@
     "pino": "^10.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "unpdf": "^2.2.1",
+    "word-extractor": "^1.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

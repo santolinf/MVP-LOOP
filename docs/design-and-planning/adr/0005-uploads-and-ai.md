@@ -11,4 +11,4 @@ A CV is attacker-controlled input to parsers and an LLM; the worst a malicious C
 Storage (S3 API) and scanning (HTTP contract) are cloud-agnostic interfaces: see [ADR 0012](0012-cloud-agnostic-storage-and-scanning.md).
 
 ## Trade-offs / open items
-LLM provider region and retention: Open Question 4.
+LLM provider region and retention: Open Question 4. Provider choice: [ADR 0014](0014-ai-providers-for-cv-extraction.md) (accepted: Vertex AI `europe-west2`).
