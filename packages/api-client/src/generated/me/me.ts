@@ -62,6 +62,26 @@ import { customFetch } from '../../fetcher';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -166,7 +186,6 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unk
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -206,25 +225,11 @@ export const getConfirmAvailabilityUrl = () => {
 
 export const confirmAvailability = async (confirmAvailabilityDto: ConfirmAvailabilityDto, options?: Parameters<typeof customFetch>[1]): Promise<confirmAvailabilityResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<confirmAvailabilityResponse>(getConfirmAvailabilityUrl(),
+  return customFetch<confirmAvailabilityResponse>(getConfirmAvailabilityUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmAvailabilityDto)
   }
 );}
@@ -365,7 +370,6 @@ export function useGetPreferences<TData = Awaited<ReturnType<typeof getPreferenc
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPreferences>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useGetPreferences<TData = Awaited<ReturnType<typeof getPreferences>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPreferences>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -405,25 +409,11 @@ export const getUpdatePreferencesUrl = () => {
 
 export const updatePreferences = async (updatePreferencesDto: UpdatePreferencesDto, options?: Parameters<typeof customFetch>[1]): Promise<updatePreferencesResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<updatePreferencesResponse>(getUpdatePreferencesUrl(),
+  return customFetch<updatePreferencesResponse>(getUpdatePreferencesUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updatePreferencesDto)
   }
 );}
@@ -543,6 +533,7 @@ export type GetConsentsQueryResult = NonNullable<Awaited<ReturnType<typeof getCo
 export type GetConsentsQueryError = unknown
 
 
+/** @summary Current consent choices with the wording to show */
 export function useGetConsents<TData = Awaited<ReturnType<typeof getConsents>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsents>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -553,6 +544,7 @@ export function useGetConsents<TData = Awaited<ReturnType<typeof getConsents>>, 
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Current consent choices with the wording to show */
 export function useGetConsents<TData = Awaited<ReturnType<typeof getConsents>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsents>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -563,14 +555,12 @@ export function useGetConsents<TData = Awaited<ReturnType<typeof getConsents>>, 
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Current consent choices with the wording to show */
 export function useGetConsents<TData = Awaited<ReturnType<typeof getConsents>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Current consent choices with the wording to show
- */
-
+/** @summary Current consent choices with the wording to show */
 export function useGetConsents<TData = Awaited<ReturnType<typeof getConsents>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConsents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -613,25 +603,11 @@ export const getUpdateConsentsUrl = () => {
  */
 export const updateConsents = async (updateConsentsDto: UpdateConsentsDto, options?: Parameters<typeof customFetch>[1]): Promise<updateConsentsResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<updateConsentsResponse>(getUpdateConsentsUrl(),
+  return customFetch<updateConsentsResponse>(getUpdateConsentsUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateConsentsDto)
   }
 );}
@@ -674,9 +650,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateConsentsMutationError = unknown
     export type UpdateConsentsMutationVariables = {data: UpdateConsentsDto}
 
-    /**
- * @summary Grant or withdraw consents (nothing is ever granted by default)
- */
+    /** @summary Grant or withdraw consents (nothing is ever granted by default) */
 export const useUpdateConsents = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConsents>>, TError,UpdateConsentsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -754,6 +728,7 @@ export type GetManualProfileQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type GetManualProfileQueryError = unknown
 
 
+/** @summary Headline and skills the contractor typed themselves */
 export function useGetManualProfile<TData = Awaited<ReturnType<typeof getManualProfile>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManualProfile>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -764,6 +739,7 @@ export function useGetManualProfile<TData = Awaited<ReturnType<typeof getManualP
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Headline and skills the contractor typed themselves */
 export function useGetManualProfile<TData = Awaited<ReturnType<typeof getManualProfile>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManualProfile>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -774,14 +750,12 @@ export function useGetManualProfile<TData = Awaited<ReturnType<typeof getManualP
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Headline and skills the contractor typed themselves */
 export function useGetManualProfile<TData = Awaited<ReturnType<typeof getManualProfile>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManualProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Headline and skills the contractor typed themselves
- */
-
+/** @summary Headline and skills the contractor typed themselves */
 export function useGetManualProfile<TData = Awaited<ReturnType<typeof getManualProfile>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManualProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -821,25 +795,11 @@ export const getUpdateManualProfileUrl = () => {
 
 export const updateManualProfile = async (manualProfileDto: ManualProfileDto, options?: Parameters<typeof customFetch>[1]): Promise<updateManualProfileResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<updateManualProfileResponse>(getUpdateManualProfileUrl(),
+  return customFetch<updateManualProfileResponse>(getUpdateManualProfileUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(manualProfileDto)
   }
 );}
@@ -959,6 +919,7 @@ export type GetProfileDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type GetProfileDetailsQueryError = unknown
 
 
+/** @summary Security clearance, IR35 status and work pattern */
 export function useGetProfileDetails<TData = Awaited<ReturnType<typeof getProfileDetails>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfileDetails>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -969,6 +930,7 @@ export function useGetProfileDetails<TData = Awaited<ReturnType<typeof getProfil
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Security clearance, IR35 status and work pattern */
 export function useGetProfileDetails<TData = Awaited<ReturnType<typeof getProfileDetails>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfileDetails>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -979,14 +941,12 @@ export function useGetProfileDetails<TData = Awaited<ReturnType<typeof getProfil
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Security clearance, IR35 status and work pattern */
 export function useGetProfileDetails<TData = Awaited<ReturnType<typeof getProfileDetails>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfileDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Security clearance, IR35 status and work pattern
- */
-
+/** @summary Security clearance, IR35 status and work pattern */
 export function useGetProfileDetails<TData = Awaited<ReturnType<typeof getProfileDetails>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfileDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -1026,25 +986,11 @@ export const getUpdateProfileDetailsUrl = () => {
 
 export const updateProfileDetails = async (profileDetailsDto: ProfileDetailsDto, options?: Parameters<typeof customFetch>[1]): Promise<updateProfileDetailsResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<updateProfileDetailsResponse>(getUpdateProfileDetailsUrl(),
+  return customFetch<updateProfileDetailsResponse>(getUpdateProfileDetailsUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(profileDetailsDto)
   }
 );}
@@ -1164,6 +1110,7 @@ export type GetJoinProfileQueryResult = NonNullable<Awaited<ReturnType<typeof ge
 export type GetJoinProfileQueryError = unknown
 
 
+/** @summary Profile review and contract preference answers from registration */
 export function useGetJoinProfile<TData = Awaited<ReturnType<typeof getJoinProfile>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJoinProfile>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1174,6 +1121,7 @@ export function useGetJoinProfile<TData = Awaited<ReturnType<typeof getJoinProfi
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Profile review and contract preference answers from registration */
 export function useGetJoinProfile<TData = Awaited<ReturnType<typeof getJoinProfile>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJoinProfile>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1184,14 +1132,12 @@ export function useGetJoinProfile<TData = Awaited<ReturnType<typeof getJoinProfi
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Profile review and contract preference answers from registration */
 export function useGetJoinProfile<TData = Awaited<ReturnType<typeof getJoinProfile>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJoinProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Profile review and contract preference answers from registration
- */
-
+/** @summary Profile review and contract preference answers from registration */
 export function useGetJoinProfile<TData = Awaited<ReturnType<typeof getJoinProfile>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJoinProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -1231,25 +1177,11 @@ export const getUpdateJoinProfileUrl = () => {
 
 export const updateJoinProfile = async (joinProfileDto: JoinProfileDto, options?: Parameters<typeof customFetch>[1]): Promise<updateJoinProfileResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<updateJoinProfileResponse>(getUpdateJoinProfileUrl(),
+  return customFetch<updateJoinProfileResponse>(getUpdateJoinProfileUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(joinProfileDto)
   }
 );}
@@ -1324,25 +1256,11 @@ export const getUpdateNameUrl = () => {
 
 export const updateName = async (updateNameDto: UpdateNameDto, options?: Parameters<typeof customFetch>[1]): Promise<updateNameResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<updateNameResponse>(getUpdateNameUrl(),
+  return customFetch<updateNameResponse>(getUpdateNameUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateNameDto)
   }
 );}
@@ -1462,6 +1380,7 @@ export type GetMyPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getMyP
 export type GetMyPhotoQueryError = unknown
 
 
+/** @summary Your profile photograph as a short-lived URL, or null */
 export function useGetMyPhoto<TData = Awaited<ReturnType<typeof getMyPhoto>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPhoto>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1472,6 +1391,7 @@ export function useGetMyPhoto<TData = Awaited<ReturnType<typeof getMyPhoto>>, TE
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Your profile photograph as a short-lived URL, or null */
 export function useGetMyPhoto<TData = Awaited<ReturnType<typeof getMyPhoto>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPhoto>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1482,14 +1402,12 @@ export function useGetMyPhoto<TData = Awaited<ReturnType<typeof getMyPhoto>>, TE
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Your profile photograph as a short-lived URL, or null */
 export function useGetMyPhoto<TData = Awaited<ReturnType<typeof getMyPhoto>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Your profile photograph as a short-lived URL, or null
- */
-
+/** @summary Your profile photograph as a short-lived URL, or null */
 export function useGetMyPhoto<TData = Awaited<ReturnType<typeof getMyPhoto>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -1611,25 +1529,11 @@ export const getPresignMyPhotoUrl = () => {
  */
 export const presignMyPhoto = async (photoPresignRequestDto: PhotoPresignRequestDto, options?: Parameters<typeof customFetch>[1]): Promise<presignMyPhotoResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<presignMyPhotoResponse>(getPresignMyPhotoUrl(),
+  return customFetch<presignMyPhotoResponse>(getPresignMyPhotoUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(photoPresignRequestDto)
   }
 );}
@@ -1672,9 +1576,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PresignMyPhotoMutationError = unknown
     export type PresignMyPhotoMutationVariables = {data: PhotoPresignRequestDto}
 
-    /**
- * @summary Presigned URL to upload a JPG, PNG or WebP (max 3 MB) straight to storage
- */
+    /** @summary Presigned URL to upload a JPG, PNG or WebP (max 3 MB) straight to storage */
 export const usePresignMyPhoto = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof presignMyPhoto>>, TError,PresignMyPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1710,25 +1612,11 @@ export const getCompleteMyPhotoUrl = () => {
  */
 export const completeMyPhoto = async (photoCompleteRequestDto: PhotoCompleteRequestDto, options?: Parameters<typeof customFetch>[1]): Promise<completeMyPhotoResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<completeMyPhotoResponse>(getCompleteMyPhotoUrl(),
+  return customFetch<completeMyPhotoResponse>(getCompleteMyPhotoUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(photoCompleteRequestDto)
   }
 );}
@@ -1771,9 +1659,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CompleteMyPhotoMutationError = unknown
     export type CompleteMyPhotoMutationVariables = {data: PhotoCompleteRequestDto}
 
-    /**
- * @summary Verify, scan and attach the uploaded photograph
- */
+    /** @summary Verify, scan and attach the uploaded photograph */
 export const useCompleteMyPhoto = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeMyPhoto>>, TError,CompleteMyPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1851,6 +1737,7 @@ export type GetReviewQueryResult = NonNullable<Awaited<ReturnType<typeof getRevi
 export type GetReviewQueryError = unknown
 
 
+/** @summary Exactly what will be visible once LIVE, plus go-live readiness */
 export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1861,6 +1748,7 @@ export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TErr
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Exactly what will be visible once LIVE, plus go-live readiness */
 export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1871,14 +1759,12 @@ export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TErr
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Exactly what will be visible once LIVE, plus go-live readiness */
 export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Exactly what will be visible once LIVE, plus go-live readiness
- */
-
+/** @summary Exactly what will be visible once LIVE, plus go-live readiness */
 export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -1968,9 +1854,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type GoLiveMutationError = unknown
 
 
-    /**
- * @summary Go LIVE (422 with the blockers if requirements are not met)
- */
+    /** @summary Go LIVE (422 with the blockers if requirements are not met) */
 export const useGoLive = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof goLive>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -2048,6 +1932,7 @@ export type ListLoopMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type ListLoopMessagesQueryError = unknown
 
 
+/** @summary One-way messages from the LOOP team */
 export function useListLoopMessages<TData = Awaited<ReturnType<typeof listLoopMessages>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLoopMessages>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2058,6 +1943,7 @@ export function useListLoopMessages<TData = Awaited<ReturnType<typeof listLoopMe
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One-way messages from the LOOP team */
 export function useListLoopMessages<TData = Awaited<ReturnType<typeof listLoopMessages>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLoopMessages>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2068,14 +1954,12 @@ export function useListLoopMessages<TData = Awaited<ReturnType<typeof listLoopMe
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One-way messages from the LOOP team */
 export function useListLoopMessages<TData = Awaited<ReturnType<typeof listLoopMessages>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLoopMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One-way messages from the LOOP team
- */
-
+/** @summary One-way messages from the LOOP team */
 export function useListLoopMessages<TData = Awaited<ReturnType<typeof listLoopMessages>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLoopMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -2239,6 +2123,7 @@ export type ListNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type ListNotificationsQueryError = unknown
 
 
+/** @summary System notifications (reminders, confirmations, security) */
 export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2249,6 +2134,7 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary System notifications (reminders, confirmations, security) */
 export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2259,14 +2145,12 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary System notifications (reminders, confirmations, security) */
 export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary System notifications (reminders, confirmations, security)
- */
-
+/** @summary System notifications (reminders, confirmations, security) */
 export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -2451,7 +2335,6 @@ export function useListCvVersions<TData = Awaited<ReturnType<typeof listCvVersio
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCvVersions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useListCvVersions<TData = Awaited<ReturnType<typeof listCvVersions>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCvVersions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -2536,6 +2419,7 @@ export type ListCvChangesQueryResult = NonNullable<Awaited<ReturnType<typeof lis
 export type ListCvChangesQueryError = unknown
 
 
+/** @summary Differences between a newer CV and your confirmed profile, awaiting your review */
 export function useListCvChanges<TData = Awaited<ReturnType<typeof listCvChanges>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCvChanges>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2546,6 +2430,7 @@ export function useListCvChanges<TData = Awaited<ReturnType<typeof listCvChanges
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Differences between a newer CV and your confirmed profile, awaiting your review */
 export function useListCvChanges<TData = Awaited<ReturnType<typeof listCvChanges>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCvChanges>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2556,14 +2441,12 @@ export function useListCvChanges<TData = Awaited<ReturnType<typeof listCvChanges
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Differences between a newer CV and your confirmed profile, awaiting your review */
 export function useListCvChanges<TData = Awaited<ReturnType<typeof listCvChanges>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCvChanges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Differences between a newer CV and your confirmed profile, awaiting your review
- */
-
+/** @summary Differences between a newer CV and your confirmed profile, awaiting your review */
 export function useListCvChanges<TData = Awaited<ReturnType<typeof listCvChanges>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCvChanges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -2607,25 +2490,11 @@ export const getResolveCvChangeUrl = (changeId: string,) => {
 export const resolveCvChange = async (changeId: string,
     resolveCvChangeDto: ResolveCvChangeDto, options?: Parameters<typeof customFetch>[1]): Promise<resolveCvChangeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<resolveCvChangeResponse>(getResolveCvChangeUrl(changeId),
+  return customFetch<resolveCvChangeResponse>(getResolveCvChangeUrl(changeId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(resolveCvChangeDto)
   }
 );}
@@ -2668,9 +2537,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResolveCvChangeMutationError = unknown
     export type ResolveCvChangeMutationVariables = {changeId: string;data: ResolveCvChangeDto}
 
-    /**
- * @summary Accept or reject one change; nothing applies until accepted
- */
+    /** @summary Accept or reject one change; nothing applies until accepted */
 export const useResolveCvChange = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveCvChange>>, TError,ResolveCvChangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -2753,9 +2620,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteMyCvMutationError = unknown
 
 
-    /**
- * @summary Delete every CV file, version and suggestion
- */
+    /** @summary Delete every CV file, version and suggestion */
 export const useDeleteMyCv = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyCv>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -2854,7 +2719,6 @@ export function useListAssignments<TData = Awaited<ReturnType<typeof listAssignm
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssignments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useListAssignments<TData = Awaited<ReturnType<typeof listAssignments>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssignments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -2894,25 +2758,11 @@ export const getCreateAssignmentUrl = () => {
 
 export const createAssignment = async (assignmentInputDto: AssignmentInputDto, options?: Parameters<typeof customFetch>[1]): Promise<createAssignmentResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<createAssignmentResponse>(getCreateAssignmentUrl(),
+  return customFetch<createAssignmentResponse>(getCreateAssignmentUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(assignmentInputDto)
   }
 );}
@@ -2988,25 +2838,11 @@ export const getUpdateAssignmentUrl = (assignmentId: string,) => {
 export const updateAssignment = async (assignmentId: string,
     assignmentInputDto: AssignmentInputDto, options?: Parameters<typeof customFetch>[1]): Promise<updateAssignmentResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<updateAssignmentResponse>(getUpdateAssignmentUrl(assignmentId),
+  return customFetch<updateAssignmentResponse>(getUpdateAssignmentUrl(assignmentId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(assignmentInputDto)
   }
 );}
@@ -3210,9 +3046,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PauseProfileMutationError = unknown
 
 
-    /**
- * @summary Hide your profile from search without leaving LIVE
- */
+    /** @summary Hide your profile from search without leaving LIVE */
 export const usePauseProfile = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pauseProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -3374,9 +3208,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WithdrawProfileMutationError = unknown
 
 
-    /**
- * @summary Take your profile off LIVE and withdraw visibility consent; your data is kept
- */
+    /** @summary Take your profile off LIVE and withdraw visibility consent; your data is kept */
 export const useWithdrawProfile = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -3475,7 +3307,6 @@ export function useExportMyData<TData = Awaited<ReturnType<typeof exportMyData>>
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useExportMyData<TData = Awaited<ReturnType<typeof exportMyData>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -3518,25 +3349,11 @@ export const getDeleteMyAccountUrl = () => {
  */
 export const deleteMyAccount = async (deleteAccountDto: DeleteAccountDto, options?: Parameters<typeof customFetch>[1]): Promise<deleteMyAccountResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<deleteMyAccountResponse>(getDeleteMyAccountUrl(),
+  return customFetch<deleteMyAccountResponse>(getDeleteMyAccountUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(deleteAccountDto)
   }
 );}
@@ -3579,9 +3396,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteMyAccountMutationError = unknown
     export type DeleteMyAccountMutationVariables = {data: DeleteAccountDto}
 
-    /**
- * @summary Sign out everywhere and queue permanent erasure of your account
- */
+    /** @summary Sign out everywhere and queue permanent erasure of your account */
 export const useDeleteMyAccount = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,DeleteMyAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<

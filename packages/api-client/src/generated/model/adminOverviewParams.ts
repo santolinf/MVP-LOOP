@@ -7,5 +7,5 @@
 import type { AdminOverviewRange } from './adminOverviewRange';
 
 export type AdminOverviewParams = {
-range?: AdminOverviewRange;
+  range?: AdminOverviewRange;
 };

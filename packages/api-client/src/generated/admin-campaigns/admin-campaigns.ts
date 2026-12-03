@@ -43,6 +43,26 @@ import { customFetch } from '../../fetcher';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -154,7 +174,6 @@ export function useAdminListCampaigns<TData = Awaited<ReturnType<typeof adminLis
  params?: AdminListCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminListCampaigns<TData = Awaited<ReturnType<typeof adminListCampaigns>>, TError = unknown>(
  params?: AdminListCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -194,25 +213,11 @@ export const getAdminCreateCampaignUrl = () => {
 
 export const adminCreateCampaign = async (adminCreateCampaignDto: AdminCreateCampaignDto, options?: Parameters<typeof customFetch>[1]): Promise<adminCreateCampaignResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminCreateCampaignResponse>(getAdminCreateCampaignUrl(),
+  return customFetch<adminCreateCampaignResponse>(getAdminCreateCampaignUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminCreateCampaignDto)
   }
 );}
@@ -287,25 +292,11 @@ export const getAdminPreviewCampaignAudienceUrl = () => {
 
 export const adminPreviewCampaignAudience = async (adminCampaignPreviewDto: AdminCampaignPreviewDto, options?: Parameters<typeof customFetch>[1]): Promise<adminPreviewCampaignAudienceResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminPreviewCampaignAudienceResponse>(getAdminPreviewCampaignAudienceUrl(),
+  return customFetch<adminPreviewCampaignAudienceResponse>(getAdminPreviewCampaignAudienceUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminCampaignPreviewDto)
   }
 );}
@@ -446,7 +437,6 @@ export function useAdminGetCampaignSettings<TData = Awaited<ReturnType<typeof ad
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetCampaignSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminGetCampaignSettings<TData = Awaited<ReturnType<typeof adminGetCampaignSettings>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetCampaignSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -486,25 +476,11 @@ export const getAdminPublishCampaignSettingsUrl = () => {
 
 export const adminPublishCampaignSettings = async (adminPublishCampaignSettingsDto: AdminPublishCampaignSettingsDto, options?: Parameters<typeof customFetch>[1]): Promise<adminPublishCampaignSettingsResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminPublishCampaignSettingsResponse>(getAdminPublishCampaignSettingsUrl(),
+  return customFetch<adminPublishCampaignSettingsResponse>(getAdminPublishCampaignSettingsUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminPublishCampaignSettingsDto)
   }
 );}
@@ -645,7 +621,6 @@ export function useAdminGetCampaign<TData = Awaited<ReturnType<typeof adminGetCa
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminGetCampaign<TData = Awaited<ReturnType<typeof adminGetCampaign>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetCampaign>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -765,7 +740,6 @@ export function useAdminListCampaignDeliveries<TData = Awaited<ReturnType<typeof
     params?: AdminListCampaignDeliveriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListCampaignDeliveries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminListCampaignDeliveries<TData = Awaited<ReturnType<typeof adminListCampaignDeliveries>>, TError = unknown>(
  id: string,
     params?: AdminListCampaignDeliveriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListCampaignDeliveries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
@@ -807,25 +781,11 @@ export const getAdminApproveCampaignUrl = (id: string,) => {
 export const adminApproveCampaign = async (id: string,
     adminCampaignDecisionDto: AdminCampaignDecisionDto, options?: Parameters<typeof customFetch>[1]): Promise<adminApproveCampaignResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminApproveCampaignResponse>(getAdminApproveCampaignUrl(id),
+  return customFetch<adminApproveCampaignResponse>(getAdminApproveCampaignUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminCampaignDecisionDto)
   }
 );}
@@ -901,25 +861,11 @@ export const getAdminRejectCampaignUrl = (id: string,) => {
 export const adminRejectCampaign = async (id: string,
     adminCampaignDecisionDto: AdminCampaignDecisionDto, options?: Parameters<typeof customFetch>[1]): Promise<adminRejectCampaignResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminRejectCampaignResponse>(getAdminRejectCampaignUrl(id),
+  return customFetch<adminRejectCampaignResponse>(getAdminRejectCampaignUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminCampaignDecisionDto)
   }
 );}
@@ -995,25 +941,11 @@ export const getAdminCancelCampaignUrl = (id: string,) => {
 export const adminCancelCampaign = async (id: string,
     adminCampaignDecisionDto: AdminCampaignDecisionDto, options?: Parameters<typeof customFetch>[1]): Promise<adminCancelCampaignResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminCancelCampaignResponse>(getAdminCancelCampaignUrl(id),
+  return customFetch<adminCancelCampaignResponse>(getAdminCancelCampaignUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminCampaignDecisionDto)
   }
 );}

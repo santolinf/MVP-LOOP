@@ -7,8 +7,6 @@
 import type { DownloadCvUploadDisposition } from './downloadCvUploadDisposition';
 
 export type DownloadCvUploadParams = {
-/**
- * inline opens a PDF in the browser; anything else downloads
- */
-disposition?: DownloadCvUploadDisposition;
+  /** inline opens a PDF in the browser; anything else downloads */
+  disposition?: DownloadCvUploadDisposition;
 };

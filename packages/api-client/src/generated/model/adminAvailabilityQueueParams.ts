@@ -7,7 +7,7 @@
 import type { AdminAvailabilityQueueStage } from './adminAvailabilityQueueStage';
 
 export type AdminAvailabilityQueueParams = {
-stage?: AdminAvailabilityQueueStage;
-page?: number;
-pageSize?: number;
+  stage?: AdminAvailabilityQueueStage;
+  page?: number;
+  pageSize?: number;
 };

@@ -38,6 +38,26 @@ import { customFetch } from '../../fetcher';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -142,7 +162,6 @@ export function useAdminListTemplates<TData = Awaited<ReturnType<typeof adminLis
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminListTemplates<TData = Awaited<ReturnType<typeof adminListTemplates>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -182,25 +201,11 @@ export const getAdminCreateTemplateUrl = () => {
 
 export const adminCreateTemplate = async (adminCreateTemplateDto: AdminCreateTemplateDto, options?: Parameters<typeof customFetch>[1]): Promise<adminCreateTemplateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminCreateTemplateResponse>(getAdminCreateTemplateUrl(),
+  return customFetch<adminCreateTemplateResponse>(getAdminCreateTemplateUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminCreateTemplateDto)
   }
 );}
@@ -341,7 +346,6 @@ export function useAdminGetTemplate<TData = Awaited<ReturnType<typeof adminGetTe
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetTemplate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminGetTemplate<TData = Awaited<ReturnType<typeof adminGetTemplate>>, TError = unknown>(
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetTemplate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -382,25 +386,11 @@ export const getAdminPublishTemplateVersionUrl = (key: string,) => {
 export const adminPublishTemplateVersion = async (key: string,
     adminNewTemplateVersionDto: AdminNewTemplateVersionDto, options?: Parameters<typeof customFetch>[1]): Promise<adminPublishTemplateVersionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminPublishTemplateVersionResponse>(getAdminPublishTemplateVersionUrl(key),
+  return customFetch<adminPublishTemplateVersionResponse>(getAdminPublishTemplateVersionUrl(key),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminNewTemplateVersionDto)
   }
 );}
@@ -541,7 +531,6 @@ export function useAdminGetReminderSchedule<TData = Awaited<ReturnType<typeof ad
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetReminderSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminGetReminderSchedule<TData = Awaited<ReturnType<typeof adminGetReminderSchedule>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGetReminderSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -581,25 +570,11 @@ export const getAdminPublishReminderScheduleUrl = () => {
 
 export const adminPublishReminderSchedule = async (adminPublishReminderConfigDto: AdminPublishReminderConfigDto, options?: Parameters<typeof customFetch>[1]): Promise<adminPublishReminderScheduleResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<adminPublishReminderScheduleResponse>(getAdminPublishReminderScheduleUrl(),
+  return customFetch<adminPublishReminderScheduleResponse>(getAdminPublishReminderScheduleUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminPublishReminderConfigDto)
   }
 );}

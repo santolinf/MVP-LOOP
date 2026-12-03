@@ -7,7 +7,7 @@
 import type { AdminListProfileChangesMaterialOnly } from './adminListProfileChangesMaterialOnly';
 
 export type AdminListProfileChangesParams = {
-materialOnly?: AdminListProfileChangesMaterialOnly;
-page?: number;
-pageSize?: number;
+  materialOnly?: AdminListProfileChangesMaterialOnly;
+  page?: number;
+  pageSize?: number;
 };

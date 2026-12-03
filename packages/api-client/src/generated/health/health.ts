@@ -129,7 +129,6 @@ export function useHealthControllerGet<TData = Awaited<ReturnType<typeof healthC
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useHealthControllerGet<TData = Awaited<ReturnType<typeof healthControllerGet>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
