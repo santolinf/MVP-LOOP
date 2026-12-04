@@ -1,17 +1,13 @@
 import type { ExtractedField } from "@loop/contracts";
+import { cleanRole, selectPreferredRoles, selectSkills } from "@loop/domain";
 import type { ProfileDraft } from "./join-draft";
 
-const MAX_PREFERRED_ROLES = 3;
-const norm = (s: string) => s.trim().toLowerCase();
-
-/** Highest confidence first; a stable sort keeps CV order for ties. */
-const byConfidence = (a: ExtractedField, b: ExtractedField) => b.confidence - a.confidence;
-
+/**
+ * Values for one key in the order the extraction returned them. That order is meaningful: previous roles are most
+ * recent first and skills are in importance order, so confidence is not used to re-sort them.
+ */
 const valuesOf = (fields: ExtractedField[], key: ExtractedField["key"]) =>
-  fields
-    .filter((f) => f.key === key && f.suggestedValue.trim())
-    .sort(byConfidence)
-    .map((f) => f.suggestedValue.trim());
+  fields.filter((f) => f.key === key && f.suggestedValue.trim()).map((f) => f.suggestedValue.trim());
 
 /**
  * Pre-populates the Profile review from AI suggestions (A5). Only fields the contractor has left empty are filled, so
@@ -22,25 +18,16 @@ export function applyExtraction(draft: ProfileDraft, fields: ExtractedField[]): 
   const next: ProfileDraft = { ...draft, preferredRoles: [...draft.preferredRoles] };
 
   if (!next.fullName.trim()) next.fullName = valuesOf(fields, "fullName")[0] ?? "";
-  if (!next.title.trim()) next.title = valuesOf(fields, "currentRole")[0] ?? "";
+  if (!next.title.trim()) next.title = cleanRole(valuesOf(fields, "currentRole")[0] ?? "");
 
-  // Previous job titles suggest preferred roles; skip repeats of the title or of a role already chosen.
-  const taken = new Set([norm(next.title), ...next.preferredRoles.map(norm)].filter(Boolean));
-  for (const role of valuesOf(fields, "previousRole")) {
+  // Previous job titles suggest preferred roles: recent first, no near-duplicates of the title or each other.
+  const added = selectPreferredRoles({ title: next.title, existing: next.preferredRoles, candidates: valuesOf(fields, "previousRole") });
+  for (const role of added) {
     const slot = next.preferredRoles.findIndex((r) => !r.trim());
-    if (slot < 0 || next.preferredRoles.filter((r) => r.trim()).length >= MAX_PREFERRED_ROLES) break;
-    if (taken.has(norm(role))) continue;
-    taken.add(norm(role));
-    next.preferredRoles[slot] = role;
+    if (slot >= 0) next.preferredRoles[slot] = role;
   }
 
-  if (!next.skills.trim()) {
-    const seen = new Set<string>();
-    const skills = valuesOf(fields, "skill")
-      .map((s) => s.replace(/,/g, " ").replace(/\s+/g, " ").trim())
-      .filter((s) => s && !seen.has(norm(s)) && seen.add(norm(s)));
-    next.skills = skills.join(", ");
-  }
+  if (!next.skills.trim()) next.skills = selectSkills(valuesOf(fields, "skill")).join(", ");
 
   if (!next.location.trim() && !next.locationConfirmed) next.location = valuesOf(fields, "location")[0] ?? "";
 

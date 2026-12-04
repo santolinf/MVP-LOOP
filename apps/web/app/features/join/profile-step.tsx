@@ -11,10 +11,10 @@ import {
 } from "@loop/api-client";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
 import { useMe } from "../my-loop/use-me";
-import { Note } from "./form-bits";
 import { readDraft } from "./draft-store";
 import { readProfileDraft, writeProfileDraft, type ProfileDraft } from "./join-draft";
 import { applyExtraction } from "./prefill";
+import { PrefillNotice, type PrefillState } from "./prefill-notice";
 import { ProfileForm, profileProblems, saveProfileDraft } from "./profile-form";
 import { StepBar } from "./step-bar";
 
@@ -50,8 +50,6 @@ export function useServerProfileDraft(): { draft: ProfileDraft | null; ready: bo
  */
 const PREFILL_WAIT_MS = 5 * 60_000;
 const POLL_MS = 3000;
-
-type PrefillState = "none" | "reading" | "filled" | "unavailable";
 
 export function ProfileStep() {
   const navigate = useNavigate();
@@ -142,24 +140,7 @@ export function ProfileStep() {
           correct, confirm and add anything missing.
         </Muted>
         <div className="mb-6">
-          <Note>
-            {prefill === "reading" && (
-              <span role="status">
-                <strong>Reading your CV…</strong> This can take a few minutes. You can start typing; we only fill fields you leave empty.
-              </span>
-            )}
-            {prefill === "filled" && (
-              <span role="status">
-                <strong>We&apos;ve pre-filled what we found in your CV.</strong> Check every field, correct anything wrong and add what&apos;s missing. You
-                always confirm your details.
-              </span>
-            )}
-            {(prefill === "unavailable" || prefill === "none") && (
-              <span>
-                <strong>We couldn&apos;t pre-fill your details from your CV.</strong> Please enter them yourself; you always confirm them.
-              </span>
-            )}
-          </Note>
+          <PrefillNotice state={prefill} />
         </div>
         {isPending ? (
           <Muted>Loading…</Muted>

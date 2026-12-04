@@ -31,8 +31,12 @@ export const SYSTEM_INSTRUCTION = [
   "For every field, sourceExcerpt must be copied verbatim from the CV text (a short phrase, exact characters) and must support the value.",
   "If the CV does not state a field, omit it. Return an empty fields array if nothing can be evidenced.",
   `Allowed keys: ${EXTRACTION_FIELD_KEYS.join(", ")}.`,
-  "fullName is the candidate's name. currentRole is their most recent job title. previousRole is an earlier job title, once per title, most recent first, at most 3.",
-  "skill may appear many times, once per skill. location is the town or city only.",
+  "fullName is the candidate's name.",
+  "currentRole is the candidate's professional title. If the CV states a headline or profile title (for example the first line of the profile or summary), use that. Otherwise use the title of their most recent role. Keep every seniority and specialism word exactly as written (Lead, Senior, Principal, Head, Architect, Azure, Data, and so on); never shorten or downgrade it. Return the title only. Leave out how the person was employed, such as (Contract), (Permanent), (Fixed Term), (Interim), (Freelance), Full-time, Part-time or Outside IR35, even when the CV prints it in the same heading as the title. The same applies to previousRole.",
+  "previousRole is a job title the contractor would sensibly be found for, taken from their last 3 roles only, most recent first, at most 3. Return one title per distinct role: never return the same role twice in different wording (Senior and Sr., or Lead Data Engineer and Data Engineer Lead), and do not repeat currentRole. Do not return older roles or a different career from before them.",
+  "skill is one technology, platform, programming language, tool, framework or technical method per entry, most important first. Read the whole CV. If it has a skills, key skills or core competencies section, list those first, in the order the CV gives them. Then add technologies evidenced in the last 3 roles. Do not take skills from older roles, education or certification lists alone. Do not list a tool only because it is the system a project ran on or was mentioned in passing; list what the candidate used themselves. Return at most 20 skills.",
+  "Never return business, finance, compliance, regulatory or soft skills as a skill (for example FP&A, financial modelling, IFRS, SOX, GDPR, audit, stakeholder management, leadership, business partnering, Agile ceremonies), even when the CV lists them under core competencies.",
+  "location is the town or city only.",
   "confidence is your 0 to 1 estimate that the value is correct and supported by the excerpt.",
 ].join("\n");
 

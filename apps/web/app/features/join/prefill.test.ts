@@ -46,21 +46,54 @@ describe("applyExtraction", () => {
     expect(applyExtraction(draft({ locationConfirmed: true }), [f("location", "Leeds")]).location).toBe("");
   });
 
-  it("limits preferred roles to three, skipping repeats of the title and each other", () => {
+  it("limits preferred roles to three in extraction (recency) order, skipping repeats of the title and each other", () => {
     const out = applyExtraction(draft({ title: "Platform Engineer" }), [
-      f("previousRole", "platform engineer", 0.99),
-      f("previousRole", "A", 0.9),
-      f("previousRole", "a", 0.8),
+      f("previousRole", "platform engineer", 0.5),
+      f("previousRole", "A", 0.6),
+      f("previousRole", "a", 0.99),
       f("previousRole", "B", 0.7),
-      f("previousRole", "C", 0.6),
-      f("previousRole", "D", 0.5),
+      f("previousRole", "C", 0.8),
+      f("previousRole", "D", 0.9),
     ]);
     expect(out.preferredRoles).toEqual(["A", "B", "C"]);
   });
 
-  it("de-duplicates skills, strips commas and prefers higher confidence", () => {
+  it("collapses near-duplicate roles and the title's own variants (QA 2026-12-03)", () => {
+    const out = applyExtraction(draft(), [
+      f("currentRole", "Lead Azure Data Engineer"),
+      f("previousRole", "Azure Data Engineer Lead"),
+      f("previousRole", "Senior Data Engineer"),
+      f("previousRole", "Sr. Data Engineer"),
+      f("previousRole", "Lead Data Engineer"),
+      f("previousRole", "Data Engineer Lead"),
+    ]);
+    expect(out.title).toBe("Lead Azure Data Engineer");
+    expect(out.preferredRoles).toEqual(["Senior Data Engineer", "Lead Data Engineer", ""]);
+  });
+
+  it("keeps skills in extraction order, de-duplicates, strips commas and caps at 20", () => {
     const out = applyExtraction(draft(), [f("skill", "AWS (EC2, S3)", 0.6), f("skill", "Go", 0.95), f("skill", "go", 0.5)]);
-    expect(out.skills).toBe("Go, AWS (EC2 S3)");
+    expect(out.skills).toBe("AWS (EC2 S3), Go");
+    const many = Array.from({ length: 32 }, (_, i) => f("skill", `Skill${i + 1}`));
+    const capped = applyExtraction(draft(), many).skills.split(", ");
+    expect(capped).toHaveLength(20);
+    expect(capped[0]).toBe("Skill1");
+  });
+
+  it("drops the employment type from the title and roles (JohnPaul: Lead Data Architect (Contract))", () => {
+    const out = applyExtraction(draft(), [
+      f("currentRole", "Lead Data Architect (Contract)"),
+      f("previousRole", "Data Architect (Contract)"),
+      f("previousRole", "Data Architect (Fixed Term)"),
+    ]);
+    expect(out.title).toBe("Lead Data Architect");
+    expect(out.preferredRoles).toEqual(["Data Architect", "", ""]);
+  });
+
+  it("leaves a suggested location unconfirmed", () => {
+    const out = applyExtraction(draft(), [f("location", "Bloxwich")]);
+    expect(out.location).toBe("Bloxwich");
+    expect(out.locationConfirmed).toBe(false);
   });
 
   it("returns the same object when there is nothing to apply", () => {

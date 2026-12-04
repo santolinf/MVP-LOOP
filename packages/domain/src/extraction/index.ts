@@ -80,3 +80,4 @@ export function isReadableCvText(text: string, minChars: number): boolean {
 }
 export * from "./text.js";
 export * from "./evaluation.js";
+export * from "./profile-selection.js";
