@@ -5,7 +5,7 @@ shared cloud environment see [cloud-environment/](../cloud-environment/gcp-dev-e
 
 ## Prerequisites
 
-Node 24 (see `.nvmrc`), pnpm (version from `packageManager`), and Docker (local, or a remote Docker host, see below).
+Node 26 (see `.nvmrc`), pnpm (version from `packageManager`), and Docker (local, or a remote Docker host, see below).
 
 ## First run
 
