@@ -10,7 +10,7 @@ Source of truth for requirements: *LOOP Contractor MVP V2.0 Master Developer Han
 
 ## Stack
 
-- **Monorepo:** pnpm workspaces + Turborepo, TypeScript strict, Node 24 LTS (`.nvmrc`).
+- **Monorepo:** pnpm workspaces + Turborepo, TypeScript strict, Node 26 LTS (`.nvmrc`).
 - **API:** NestJS 11, REST + OpenAPI (`@nestjs/swagger`), validation with `nestjs-zod`. Single app serves the API (`/api/v1`), the prebuilt web and admin bundles, and runs background jobs.
 - **Jobs:** pg-boss (Postgres-backed). No Redis.
 - **Database:** PostgreSQL + Prisma. Raw SQL (TypedSQL / `$queryRaw`) only where locking is required.

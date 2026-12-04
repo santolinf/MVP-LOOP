@@ -43,6 +43,26 @@ import { customFetch } from '../../fetcher';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -131,9 +151,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCvDraftMutationError = unknown
 
 
-    /**
- * @summary Start an anonymous upload draft
- */
+    /** @summary Start an anonymous upload draft */
 export const useCreateCvDraft = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCvDraft>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -169,25 +187,11 @@ export const getRecordEligibilityUrl = () => {
  */
 export const recordEligibility = async (eligibilityRequestDto: EligibilityRequestDto, options?: Parameters<typeof customFetch>[1]): Promise<recordEligibilityResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<recordEligibilityResponse>(getRecordEligibilityUrl(),
+  return customFetch<recordEligibilityResponse>(getRecordEligibilityUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(eligibilityRequestDto)
   }
 );}
@@ -230,9 +234,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RecordEligibilityMutationError = unknown
     export type RecordEligibilityMutationVariables = {data: EligibilityRequestDto}
 
-    /**
- * @summary Record an immutable eligibility declaration
- */
+    /** @summary Record an immutable eligibility declaration */
 export const useRecordEligibility = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordEligibility>>, TError,RecordEligibilityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -268,25 +270,11 @@ export const getPresignCvUploadUrl = () => {
  */
 export const presignCvUpload = async (cvPresignRequestDto: CvPresignRequestDto, options?: Parameters<typeof customFetch>[1]): Promise<presignCvUploadResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<presignCvUploadResponse>(getPresignCvUploadUrl(),
+  return customFetch<presignCvUploadResponse>(getPresignCvUploadUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(cvPresignRequestDto)
   }
 );}
@@ -329,9 +317,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PresignCvUploadMutationError = unknown
     export type PresignCvUploadMutationVariables = {data: CvPresignRequestDto}
 
-    /**
- * @summary Get a presigned PUT URL into the quarantine area
- */
+    /** @summary Get a presigned PUT URL into the quarantine area */
 export const usePresignCvUpload = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof presignCvUpload>>, TError,PresignCvUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -414,9 +400,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CompleteCvUploadMutationError = unknown
     export type CompleteCvUploadMutationVariables = {id: string}
 
-    /**
- * @summary Verify, scan and promote an uploaded CV
- */
+    /** @summary Verify, scan and promote an uploaded CV */
 export const useCompleteCvUpload = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCvUpload>>, TError,CompleteCvUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -494,6 +478,7 @@ export type GetCvUploadQueryResult = NonNullable<Awaited<ReturnType<typeof getCv
 export type GetCvUploadQueryError = unknown
 
 
+/** @summary Upload processing status */
 export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, TError = unknown>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -504,6 +489,7 @@ export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, 
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Upload processing status */
 export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -514,14 +500,12 @@ export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, 
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Upload processing status */
 export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Upload processing status
- */
-
+/** @summary Upload processing status */
 export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -617,6 +601,7 @@ export type DownloadCvUploadQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type DownloadCvUploadQueryError = unknown
 
 
+/** @summary Short-lived presigned download URL */
 export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCvUpload>>, TError = unknown>(
  id: string,
     params: undefined |  DownloadCvUploadParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData>> & Pick<
@@ -628,6 +613,7 @@ export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCv
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Short-lived presigned download URL */
 export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCvUpload>>, TError = unknown>(
  id: string,
     params?: DownloadCvUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData>> & Pick<
@@ -639,15 +625,13 @@ export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCv
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Short-lived presigned download URL */
 export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCvUpload>>, TError = unknown>(
  id: string,
     params?: DownloadCvUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Short-lived presigned download URL
- */
-
+/** @summary Short-lived presigned download URL */
 export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCvUpload>>, TError = unknown>(
  id: string,
     params?: DownloadCvUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
@@ -733,6 +717,7 @@ export type GetExtractionReviewQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetExtractionReviewQueryError = unknown
 
 
+/** @summary AI profile suggestions for an uploaded CV */
 export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtractionReview>>, TError = unknown>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -743,6 +728,7 @@ export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtr
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary AI profile suggestions for an uploaded CV */
 export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtractionReview>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -753,14 +739,12 @@ export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtr
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary AI profile suggestions for an uploaded CV */
 export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtractionReview>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary AI profile suggestions for an uploaded CV
- */
-
+/** @summary AI profile suggestions for an uploaded CV */
 export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtractionReview>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -806,25 +790,11 @@ export const confirmExtractedField = async (id: string,
     fieldId: string,
     confirmExtractedFieldRequestDto: ConfirmExtractedFieldRequestDto, options?: Parameters<typeof customFetch>[1]): Promise<confirmExtractedFieldResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<confirmExtractedFieldResponse>(getConfirmExtractedFieldUrl(id,fieldId),
+  return customFetch<confirmExtractedFieldResponse>(getConfirmExtractedFieldUrl(id,fieldId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmExtractedFieldRequestDto)
   }
 );}
@@ -867,9 +837,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmExtractedFieldMutationError = unknown
     export type ConfirmExtractedFieldMutationVariables = {id: string;fieldId: string;data: ConfirmExtractedFieldRequestDto}
 
-    /**
- * @summary Confirm or edit one suggested profile field
- */
+    /** @summary Confirm or edit one suggested profile field */
 export const useConfirmExtractedField = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmExtractedField>>, TError,ConfirmExtractedFieldMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<

@@ -133,7 +133,6 @@ export function useListRewards<TData = Awaited<ReturnType<typeof listRewards>>, 
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useListRewards<TData = Awaited<ReturnType<typeof listRewards>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRewards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient

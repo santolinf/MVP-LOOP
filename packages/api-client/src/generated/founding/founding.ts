@@ -133,7 +133,6 @@ export function useGetFoundingStatus<TData = Awaited<ReturnType<typeof getFoundi
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFoundingStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useGetFoundingStatus<TData = Awaited<ReturnType<typeof getFoundingStatus>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFoundingStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient

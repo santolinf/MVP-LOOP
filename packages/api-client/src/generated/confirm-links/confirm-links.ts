@@ -97,9 +97,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RedeemConfirmLinkMutationError = unknown
 
 
-    /**
- * @summary Confirm availability is unchanged from an emailed link
- */
+    /** @summary Confirm availability is unchanged from an emailed link */
 export const useRedeemConfirmLink = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemConfirmLink>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<

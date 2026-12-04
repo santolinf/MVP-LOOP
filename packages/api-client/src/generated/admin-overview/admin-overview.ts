@@ -141,7 +141,6 @@ export function useAdminOverview<TData = Awaited<ReturnType<typeof adminOverview
  params?: AdminOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminOverview<TData = Awaited<ReturnType<typeof adminOverview>>, TError = unknown>(
  params?: AdminOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient

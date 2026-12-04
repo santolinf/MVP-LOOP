@@ -5,7 +5,7 @@ shared cloud environment see [cloud-environment/](../cloud-environment/gcp-dev-e
 
 ## Prerequisites
 
-Node 24 (see `.nvmrc`), pnpm (version from `packageManager`), and Docker (local, or a remote Docker host, see below).
+Node 26 (see `.nvmrc`), pnpm (version from `packageManager`), and Docker (local, or a remote Docker host, see below).
 
 ## First run
 
@@ -18,6 +18,9 @@ pnpm dev                      # api + web + admin in watch mode
 ```
 
 Run `pnpm lint && pnpm typecheck && pnpm test` before committing.
+
+To try real CV field extraction without Vertex, use a small local model: [local-llm.md](local-llm.md).
+To measure extraction accuracy on a folder of CVs, see [extraction-evaluation.md](extraction-evaluation.md).
 
 ## Local services
 

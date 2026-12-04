@@ -7,7 +7,7 @@
 import type { AdminListIntroductionsFlagged } from './adminListIntroductionsFlagged';
 
 export type AdminListIntroductionsParams = {
-flagged?: AdminListIntroductionsFlagged;
-page?: number;
-pageSize?: number;
+  flagged?: AdminListIntroductionsFlagged;
+  page?: number;
+  pageSize?: number;
 };

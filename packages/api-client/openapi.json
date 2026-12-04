@@ -3509,8 +3509,8 @@
             ]
           },
           "purpose": {
-            "default": "SIGN_IN",
             "type": "string",
+            "default": "SIGN_IN",
             "enum": [
               "REGISTER",
               "SIGN_IN"
@@ -4209,8 +4209,8 @@
         "type": "object",
         "properties": {
           "workTypes": {
-            "maxItems": 4,
             "type": "array",
+            "maxItems": 4,
             "items": {
               "type": "string",
               "enum": [
@@ -4245,8 +4245,8 @@
             "nullable": true
           },
           "regions": {
-            "maxItems": 12,
             "type": "array",
+            "maxItems": 12,
             "items": {
               "type": "string",
               "enum": [
@@ -4266,8 +4266,8 @@
             }
           },
           "sectors": {
-            "maxItems": 11,
             "type": "array",
+            "maxItems": 11,
             "items": {
               "type": "string",
               "enum": [
@@ -4364,9 +4364,9 @@
         "type": "object",
         "properties": {
           "changes": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 4,
-            "type": "array",
             "items": {
               "type": "object",
               "properties": {
@@ -5845,7 +5845,9 @@
                   "type": "string",
                   "enum": [
                     "headline",
+                    "fullName",
                     "currentRole",
+                    "previousRole",
                     "skill",
                     "location",
                     "yearsExperience",
@@ -5906,7 +5908,9 @@
             "type": "string",
             "enum": [
               "headline",
+              "fullName",
               "currentRole",
+              "previousRole",
               "skill",
               "location",
               "yearsExperience",
@@ -7920,9 +7924,9 @@
             "maxLength": 150
           },
           "body": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 12,
-            "type": "array",
             "items": {
               "type": "string",
               "maxLength": 2000
@@ -8062,9 +8066,9 @@
             "maxLength": 150
           },
           "body": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 12,
-            "type": "array",
             "items": {
               "type": "string",
               "maxLength": 2000
@@ -8986,9 +8990,9 @@
             "maxLength": 150
           },
           "body": {
+            "type": "array",
             "minItems": 1,
             "maxItems": 12,
-            "type": "array",
             "items": {
               "type": "string",
               "maxLength": 2000
