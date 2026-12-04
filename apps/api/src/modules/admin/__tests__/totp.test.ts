@@ -55,7 +55,15 @@ describe("secret encryption", () => {
   it("fails with the wrong key or a tampered value", () => {
     const a = encryptSecret("JBSWY3DPEHPK3PXP", key);
     expect(() => decryptSecret(a, "x".repeat(40))).toThrow();
-    const [iv, tag, data] = a.split(".");
-    expect(() => decryptSecret(`${iv}.${tag}.${data?.slice(0, -2)}AA`, key)).toThrow();
+    // Flip one bit of the first byte of each part in turn. Unlike overwriting characters, this always changes the
+    // decoded bytes (the last base64url character holds unused bits, so overwriting it could leave them identical).
+    const parts = a.split(".");
+    expect(parts).toHaveLength(3);
+    for (let i = 0; i < parts.length; i++) {
+      const bytes = Buffer.from(parts[i] ?? "", "base64url");
+      bytes[0] = (bytes[0] ?? 0) ^ 0x01;
+      const tampered = parts.map((p, j) => (j === i ? bytes.toString("base64url") : p)).join(".");
+      expect(() => decryptSecret(tampered, key), `tampered part ${i}`).toThrow();
+    }
   });
 });
