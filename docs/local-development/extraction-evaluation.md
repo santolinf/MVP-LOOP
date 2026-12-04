@@ -63,5 +63,12 @@ values), so it can be shared or committed.
 - Re-run on the real provider (Gemini) before relying on any number: a small local model scores very differently, and even
   with temperature 0 two runs can differ slightly.
 
+## What the profile review does with the result
+
+The extraction returns previous roles most recent first and skills in importance order. The join Profile review keeps that
+order (it does not re-sort by confidence), collapses near-duplicate roles, and caps skills at 20 and preferred roles at 3
+(`profile-selection.ts`). When labelling a CV, list `previousRole` and `skill` in that same order so the eval reflects
+what a contractor would see.
+
 Scoring logic lives in `packages/domain/src/extraction/evaluation.ts` (unit-tested); the runner is
 `apps/api/src/scripts/eval-extraction.ts`.
