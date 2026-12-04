@@ -143,7 +143,6 @@ export function useAdminFoundingTracker<TData = Awaited<ReturnType<typeof adminF
  params?: AdminFoundingTrackerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminFoundingTracker>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminFoundingTracker<TData = Awaited<ReturnType<typeof adminFoundingTracker>>, TError = unknown>(
  params?: AdminFoundingTrackerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminFoundingTracker>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
@@ -256,7 +255,6 @@ export function useAdminListProfileChanges<TData = Awaited<ReturnType<typeof adm
  params?: AdminListProfileChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListProfileChanges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminListProfileChanges<TData = Awaited<ReturnType<typeof adminListProfileChanges>>, TError = unknown>(
  params?: AdminListProfileChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminListProfileChanges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient

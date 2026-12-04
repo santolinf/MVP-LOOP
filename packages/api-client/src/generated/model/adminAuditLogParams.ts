@@ -6,10 +6,10 @@
  */
 
 export type AdminAuditLogParams = {
-entityType?: string;
-entityId?: string;
-actorId?: string;
-action?: string;
-page?: number;
-pageSize?: number;
+  entityType?: string;
+  entityId?: string;
+  actorId?: string;
+  action?: string;
+  page?: number;
+  pageSize?: number;
 };

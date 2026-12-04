@@ -7,7 +7,7 @@
 import type { AdminListCampaignDeliveriesStatus } from './adminListCampaignDeliveriesStatus';
 
 export type AdminListCampaignDeliveriesParams = {
-status?: AdminListCampaignDeliveriesStatus;
-page?: number;
-pageSize?: number;
+  status?: AdminListCampaignDeliveriesStatus;
+  page?: number;
+  pageSize?: number;
 };

@@ -141,7 +141,6 @@ export function useAdminAuditLog<TData = Awaited<ReturnType<typeof adminAuditLog
  params?: AdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAuditLog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
 export function useAdminAuditLog<TData = Awaited<ReturnType<typeof adminAuditLog>>, TError = unknown>(
  params?: AdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAuditLog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient

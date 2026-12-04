@@ -7,7 +7,7 @@
 import type { AdminListRewardsStatus } from './adminListRewardsStatus';
 
 export type AdminListRewardsParams = {
-status?: AdminListRewardsStatus;
-page?: number;
-pageSize?: number;
+  status?: AdminListRewardsStatus;
+  page?: number;
+  pageSize?: number;
 };

@@ -9,13 +9,13 @@ import type { AdminListContractorsIr35 } from './adminListContractorsIr35';
 import type { AdminListContractorsLive } from './adminListContractorsLive';
 
 export type AdminListContractorsParams = {
-q?: string;
-live?: AdminListContractorsLive;
-colour?: AdminListContractorsColour;
-role?: string;
-skill?: string;
-location?: string;
-ir35?: AdminListContractorsIr35;
-page?: number;
-pageSize?: number;
+  q?: string;
+  live?: AdminListContractorsLive;
+  colour?: AdminListContractorsColour;
+  role?: string;
+  skill?: string;
+  location?: string;
+  ir35?: AdminListContractorsIr35;
+  page?: number;
+  pageSize?: number;
 };
