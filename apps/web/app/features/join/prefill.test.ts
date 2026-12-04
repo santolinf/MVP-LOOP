@@ -80,6 +80,16 @@ describe("applyExtraction", () => {
     expect(capped[0]).toBe("Skill1");
   });
 
+  it("drops the employment type from the title and roles (JohnPaul: Lead Data Architect (Contract))", () => {
+    const out = applyExtraction(draft(), [
+      f("currentRole", "Lead Data Architect (Contract)"),
+      f("previousRole", "Data Architect (Contract)"),
+      f("previousRole", "Data Architect (Fixed Term)"),
+    ]);
+    expect(out.title).toBe("Lead Data Architect");
+    expect(out.preferredRoles).toEqual(["Data Architect", "", ""]);
+  });
+
   it("leaves a suggested location unconfirmed", () => {
     const out = applyExtraction(draft(), [f("location", "Bloxwich")]);
     expect(out.location).toBe("Bloxwich");

@@ -23,11 +23,23 @@ describe("sameRole (QA: near-duplicate preferred roles)", () => {
   });
 });
 
-describe("cleanRole", () => {
+describe("cleanRole (employment type is not part of a title)", () => {
   it.each([
     ["Lead Data Architect (Contract)", "Lead Data Architect"],
+    ["Data Architect (Fixed Term)", "Data Architect"],
     ["Data Engineer (Permanent)", "Data Engineer"],
+    ["Data Engineer [Perm]", "Data Engineer"],
+    ["Analyst (Contract, Outside IR35)", "Analyst"],
+    ["Developer (Full-time)", "Developer"],
+    ["Developer - Fixed Term", "Developer"],
+    ["Developer – Contract", "Developer"],
+    ["Architect, Outside IR35", "Architect"],
+    ["Data Engineer | Contractor", "Data Engineer"],
+    ["Interim Data Engineer (Interim)", "Interim Data Engineer"],
     ["Data Engineer (Azure)", "Data Engineer (Azure)"],
+    ["Contract Manager", "Contract Manager"],
+    ["Interim CFO", "Interim CFO"],
+    ["Data Engineer - Azure", "Data Engineer - Azure"],
     ["  Data   Engineer ", "Data Engineer"],
   ])("%s -> %s", (raw, expected) => {
     expect(cleanRole(raw)).toBe(expected);

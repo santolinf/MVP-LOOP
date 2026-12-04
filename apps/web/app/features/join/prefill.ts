@@ -1,5 +1,5 @@
 import type { ExtractedField } from "@loop/contracts";
-import { selectPreferredRoles, selectSkills } from "@loop/domain";
+import { cleanRole, selectPreferredRoles, selectSkills } from "@loop/domain";
 import type { ProfileDraft } from "./join-draft";
 
 /**
@@ -18,7 +18,7 @@ export function applyExtraction(draft: ProfileDraft, fields: ExtractedField[]): 
   const next: ProfileDraft = { ...draft, preferredRoles: [...draft.preferredRoles] };
 
   if (!next.fullName.trim()) next.fullName = valuesOf(fields, "fullName")[0] ?? "";
-  if (!next.title.trim()) next.title = valuesOf(fields, "currentRole")[0] ?? "";
+  if (!next.title.trim()) next.title = cleanRole(valuesOf(fields, "currentRole")[0] ?? "");
 
   // Previous job titles suggest preferred roles: recent first, no near-duplicates of the title or each other.
   const added = selectPreferredRoles({ title: next.title, existing: next.preferredRoles, candidates: valuesOf(fields, "previousRole") });

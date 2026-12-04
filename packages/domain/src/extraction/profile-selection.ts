@@ -30,10 +30,25 @@ export function roleKey(role: string): string {
 
 export const sameRole = (a: string, b: string): boolean => roleKey(a) !== "" && roleKey(a) === roleKey(b);
 
-/** Drops a trailing employment-type tag the CV may carry, e.g. "Lead Data Architect (Contract)". */
+/**
+ * Employment-type words: how someone is engaged, not what they do. They are never part of a job title.
+ * Titles that merely contain one ("Contract Manager", "Interim CFO") are left alone: only a tag in brackets, or after a
+ * separator at the end, is removed.
+ */
+const ENGAGEMENT =
+  "(?:contract(?:or|ing)?|permanent|perm|interim|freelance|temp(?:orary)?|fixed[- ]?term(?:[- ]contract)?|ftc|full[- ]?time|part[- ]?time|self[- ]?employed|(?:inside|outside)[- ]?ir35|ir35|day[- ]?rate|consultancy)";
+const ENGAGEMENT_LIST = String.raw`${ENGAGEMENT}(?:\s*(?:,|/|&|-|\+|and)\s*${ENGAGEMENT})*`;
+const BRACKETED = new RegExp(String.raw`\s*[(\[]\s*${ENGAGEMENT_LIST}\s*[)\]]`, "gi");
+const AFTER_SEPARATOR = new RegExp(String.raw`\s*[-–—,|/:]\s*${ENGAGEMENT_LIST}\s*$`, "i");
+
+/**
+ * Removes employment-type tags the CV attaches to a job title: "Lead Data Architect (Contract)", "Data Engineer [Perm]",
+ * "Developer - Fixed Term", "Architect, Outside IR35", "Analyst (Contract, Outside IR35)".
+ */
 export function cleanRole(role: string): string {
   return role
-    .replace(/\s*\((contract|contractor|permanent|interim|freelance|temp|temporary|fixed[- ]term)\)\s*$/i, "")
+    .replace(BRACKETED, " ")
+    .replace(AFTER_SEPARATOR, "")
     .replace(/\s+/g, " ")
     .trim();
 }
