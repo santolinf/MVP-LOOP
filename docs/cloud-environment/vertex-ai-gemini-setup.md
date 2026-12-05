@@ -10,7 +10,7 @@ Vertex AI Gemini in `europe-west2` for CV text is approved (ADR 0014, 28 Nov 202
 for real contractor CVs. For first checks use the synthetic fixtures in `apps/api/test/fixtures/cv/` ("Morgan
 Testcase"), which contain no personal data.
 
-You need: owner or editor on the GCP project (`join-loop-dev-513314`, region `europe-west2`), Terraform, and `gcloud`
+You need: owner or editor on the GCP project (`<your-project-id>`, region `europe-west2`), Terraform, and `gcloud`
 logged in with `gcloud auth application-default login`.
 
 ## 1. Apply the Terraform (enables the API and the VM's role)
@@ -63,7 +63,7 @@ On the VM, edit `.env.vm-dev` (the compose file already passes these through, de
 
 ```bash
 LLM_PROVIDER=vertex
-VERTEX_PROJECT=join-loop-dev-513314
+VERTEX_PROJECT=<your-project-id>
 # VERTEX_LOCATION=europe-west2   # default; production refuses anything else
 # VERTEX_MODEL=gemini-3.5-flash  # default; see section 6
 ```

@@ -6,7 +6,7 @@ set -e
   until mc alias set local http://localhost:9000 "${MINIO_ROOT_USER:-minioadmin}" "${MINIO_ROOT_PASSWORD:-minioadmin}" >/dev/null 2>&1; do
     sleep 1
   done
-  mc mb -p local/loop-cv-quarantine local/loop-cv >/dev/null 2>&1 || true
+  mc mb -p local/loop-cv >/dev/null 2>&1 || true
 ) &
 
 exec minio server /data --console-address ":9001"

@@ -1,10 +1,10 @@
 # LOOP V33 — Phased Implementation Plan
 
-**Source of truth:** `requirements/LOOP_Web_V33_Consolidated_Frank_Handover_18_Oct_2026.pdf`
-**Look, feel and screens:** `requirements/LOOP_Frank_Frontend_V33` (prototype only; its data is demo state, its copy and flows are the reference)
+**Source of truth:** the *LOOP Web V33 Consolidated Handover* PDF (18 Oct 2026, kept locally, not in the repo)
+**Look, feel and screens:** the implemented web app (the original V33 clickable prototype has been retired; the homepage handover below is the remaining visual reference)
 **Homepage and app-spec handover:** `requirements/LOOP_App_Homepage_Handover_V33` — `01_NEW_HOMEPAGE` (new marketing homepage, in scope) and `03_APP_DEVELOPER_SPECIFICATION.pdf` (in scope only for the shared backend, rules, Admin and web; its app UI parts are out of scope). `02_CONTRACTOR_APP` and every mobile-app deliverable are **deliberately ignored: the app is built later** (see §3 "Deferred: Contractor App").
 **Supersedes:** the old 13-phase plan (archived in `requirements/`). Phases 1–2 of that plan are partly reusable; nothing after them is continued.
-**Status:** Draft v2 for review by Frank (18 Oct 2026) — updated for the homepage and app-spec handover. No implementation has started.
+**Status:** Living plan (first drafted 18 Oct 2026, updated for the homepage and app-spec handover).
 
 **Precedence (from the handover README):** V33 website for registration UI; app spec for shared behaviour and cadences; legal programme rules for financial terms.
 
@@ -115,7 +115,7 @@ Do this before any new personal-data feature, because retrofitting is how gaps h
 - Logger redaction list: email, phone, tokens, CV text, OTP codes, names in free text. A test asserts a log line containing a seeded email is redacted.
 - RFC 9457 errors that never leak stack traces or whether an account exists.
 - CI: dependency audit, secret scanning, `lint`/`typecheck`, license check; Dependabot or equivalent.
-- Config validation fails closed at boot; secrets only from env/Secrets Manager.
+- Config validation fails closed at boot; secrets only from env (injected from the platform's secret store).
 
 ### Phase 2 — Identity: registration, OTP, sessions
 See §4.2–4.3 for reasoning.
@@ -150,7 +150,7 @@ Phase 4 built the extraction pipeline with two stubs (`UnavailableTextExtractor`
 Each step is one PR, ends with green `pnpm lint && pnpm typecheck && pnpm test` and the §4.11 security checkpoint, and stops for review before the next starts.
 
 - [ ] **4A.0 Decisions (no code)** *(partly done. Done: Vertex AI `europe-west2` approved 28 Nov 2026, parsing dependencies approved, extraction field list agreed (ADR 0014). Open: skills mapping (free text for now), accuracy target, evaluation set of 30–50 CVs; the harness is built, see [extraction-evaluation.md](../local-development/extraction-evaluation.md)).* Business sign-off on OQ4: Vertex AI Gemini in `europe-west2` for CV text. Approve the step-1 parsing dependencies. Agree the extraction field list against the V33 AI profile review (TODO(spec) in ADR 0014), the skills list for mapping, and an accuracy target. Build a set of 30–50 synthetic or anonymised CVs (PDF, DOCX, DOC, plus scanned, encrypted and corrupt cases) for evaluation.
-- [x] **4A.1 Document text extraction** *(done).* Replace `UnavailableTextExtractor` with `DocumentTextExtractor` for PDF, DOCX and DOC, run in a worker thread bounded by time, memory, pages and output size. Unparseable files (scanned, encrypted, corrupt, timed out) become `COULD_NOT_READ` with a reason code in `ExtractionRun.error`; storage errors still throw so pg-boss retries. No user-visible change yet, because the LLM is still the mock. Execution plan: [phase-04a1-text-extraction-plan.md](phases/phase-04a1-text-extraction-plan.md).
+- [x] **4A.1 Document text extraction** *(done).* Replace `UnavailableTextExtractor` with `DocumentTextExtractor` for PDF, DOCX and DOC, run in a worker thread bounded by time, memory, pages and output size. Unparseable files (scanned, encrypted, corrupt, timed out) become `COULD_NOT_READ` with a reason code in `ExtractionRun.error`; storage errors still throw so pg-boss retries. No user-visible change yet, because the LLM is still the mock.
 - [ ] **4A.2 Gemini extraction (fields start appearing)** *(built and working with the mock and `local_llm`; Vertex not yet run. Done: `VertexGeminiProvider`, `LocalLlmProvider` (dev/test), config, Terraform code (not applied), join Profile review pre-fill, evaluation harness. Open: apply Terraform and run the Vertex smoke test, pin the Gemini model, label the evaluation set, set `EXTRACTION_MIN_CONFIDENCE`. Plan: [4A.2 plan](phases/phase-04a2-gemini-extraction-plan.md)).* `VertexGeminiProvider` behind `LlmProvider`: REST call to Vertex AI in `europe-west2`, structured output matching `LlmOutputSchema`, no tools, CV text only, timeout and retry policy, token from the metadata server (no Google SDK). Config `LLM_PROVIDER=mock|vertex`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, `VERTEX_MODEL`; mock stays the default for local and CI. Dev VM: enable the Vertex AI API and grant the VM service account `roles/aiplatform.user` (Terraform in `infra/terraform/gcp`). Align `ExtractionFieldKey` with the agreed field list. Exit: the evaluation set meets the accuracy target and `EXTRACTION_MIN_CONFIDENCE` is set from data, not the placeholder.
 - [ ] **4A.3 Checks, skills mapping and CV comparison** *(deferred: not needed for the contractor journey; the requirement will be added in a later iteration).* Skills mapped onto the LOOP skills list, a yes/no check per extracted field, and same-skill/same-role matching before `diffCvExtraction` (fixes QA CF01).
 - **4A.4 Matching (behind the agency flag, Gate 5).** `matching` module and `match.score` job: role requirements plus the contractor's **confirmed** profile (no contact details) to a scoring step; composite score in `packages/domain/matching`; honours structured locations, remote/hybrid/on-site and travel (QA-014, test plan D). Availability colour stays a domain rule, never a model answer. Results visible to admins only until agency access is enabled.
@@ -177,7 +177,7 @@ Each step is one PR, ends with green `pnpm lint && pnpm typecheck && pnpm test` 
 - Pause/unpause visibility, withdraw profile, export my data, delete my account (through the `privacy` module; erasure job with audit tombstone).
 
 ### Phase 8 — Messaging engine and reminders (Gate 3)
-- **Channel: email only for now** (no routine SMS; push is added with the app). Provider adapter for email (Postmark or SES, Open Question 4) behind an interface that can later take a push channel; `Message` and `DeliveryLog` tables; bounce/complaint webhooks with signature verification feeding suppression.
+- **Channel: email only for now** (no routine SMS; push is added with the app). Provider adapter for email (Postmark or another SMTP provider, Open Question 4) behind an interface that can later take a push channel; `Message` and `DeliveryLog` tables; bounce/complaint webhooks with signature verification feeding suppression.
 - Templates versioned in code, reviewed like code. Merge fields are escaped.
 - **Cadence engine** (pg-boss scheduled sweep with singleton key), thresholds from Admin-editable versioned config, defaults from the app spec (Open Question 10 covers the Green follow-up conflict):
   - Green: reconfirm every 7 days, **no automatic +3 follow-up**.
@@ -264,9 +264,9 @@ LOOP holds CVs, contact details and employment/availability data for UK contract
 - Minimise what is sent: CV text only. Provider region and retention settings are a contractual requirement (Open Question 4).
 
 ### 4.7 Privacy, consent and UK data residency
-- Everything in AWS eu-west-2 (RDS, S3, Secrets Manager, logs). Email/push/LLM providers reviewed for UK/EU processing; a sub-processor register is maintained.
+- All personal data in the UK (Google Cloud `europe-west2` for the MVP: database, object storage, secrets, logs). Email/push/LLM providers reviewed for UK/EU processing; a sub-processor register is maintained.
 - Consent is a first-class record (purpose, wording version, time, source, withdrawal). Operational and marketing are separate; withdrawal takes effect on the next send.
-- Never log CV content, emails, phones, tokens or OTPs (Phase 1 test enforces it). Backups encrypted; encryption at rest on RDS/S3; TLS 1.2+ everywhere.
+- Never log CV content, emails, phones, tokens or OTPs (Phase 1 test enforces it). Backups encrypted; encryption at rest on the database and object storage; TLS 1.2+ everywhere.
 - Subject rights (access, export, erasure, rectification) through the `privacy` module, with retention timers run as jobs.
 
 ### 4.8 Abuse resistance
@@ -280,7 +280,7 @@ LOOP holds CVs, contact details and employment/availability data for UK contract
 
 ### 4.10 Supply chain and operations
 - Lockfile pinned, dependency audit and secret scanning in CI, minimal Docker image, non-root user, no shell tools in production image, image scan.
-- Secrets in Secrets Manager only; rotation documented. Separate environments and credentials for dev/staging/prod; no production data in lower environments.
+- Secrets in the platform's secret store only; rotation documented. Separate environments and credentials for dev/staging/prod; no production data in lower environments.
 - Webhooks (email provider, push, later Wise/Twilio-style) verify signatures and are replay-protected.
 - Logging and alerting on auth anomalies (OTP failure spikes, refresh reuse, mass export, Admin off-hours access).
 - Penetration test before opening Gate 1 to the public, and again before Gate 4 (Admin). A further round covers the app when it is planned.
@@ -319,7 +319,7 @@ Each phase's PR must answer: what personal data is new, who can read it, how is 
 1. **Cadence config:** confirm the 7/30/60 and 28/14/7 values are defaults editable in Admin, not fixed.
 2. **CV file limits and retention:** max size, allowed types, how long unregistered uploads and superseded versions are kept.
 3. **Mobile number:** required at registration? verified? unique? (Changes the `phone` constraint and the fraud model.)
-4. **Providers:** LLM extraction provider, email (Postmark vs SES), push; UK/EU processing and no-training terms. *LLM part settled by [ADR 0014](adr/0014-ai-providers-for-cv-extraction.md): Gemini on Vertex AI `europe-west2` for extraction, approved 28 Nov 2026.*
+4. **Providers:** LLM extraction provider, email (Postmark or another SMTP provider), push; UK/EU processing and no-training terms. *LLM part settled by [ADR 0014](adr/0014-ai-providers-for-cv-extraction.md): Gemini on Vertex AI `europe-west2` for extraction, approved 28 Nov 2026.*
 5. ~~Go-live condition for QR/store links and app-download prompts~~ — **deferred** with the app.
 6. **Legal:** privacy notice, consent wording, retention periods, Founding terms, DPIA sign-off.
 7. ~~App team: token lifetimes, certificate pinning, biometric unlock, deep-link scheme~~ — **deferred** with the app.

@@ -6,7 +6,7 @@ provider. Set the matching variables in `.env.prod`. Personal data must stay in 
 
 | Variable | Notes |
 | --- | --- |
-| `S3_ENDPOINT` | Omit for AWS S3. |
+| `S3_ENDPOINT` | The provider's S3 endpoint (for example `https://storage.googleapis.com`). |
 | `S3_REGION` | Required in production. The provider's region name (`auto` for GCS interop and R2). |
 | `S3_BUCKET` | Private; no public access. Add a lifecycle rule that deletes `quarantine/` objects after a day. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | A dedicated identity limited to this bucket. |
@@ -22,7 +22,7 @@ must allow that:
 - **The app's Content-Security-Policy** (`connect-src`). The API adds the bucket origin itself (taken from
   `S3_PUBLIC_ENDPOINT`, `S3_ENDPOINT`, or the provider's host), so no setting is needed.
 - **The bucket's CORS policy.** Allow `PUT` and `GET` (and `HEAD`) from your app origin (`APP_BASE_URL`), with the
-  `Content-Type` request header allowed. MinIO allows this by default; AWS S3 and Google Cloud Storage need it set
+  `Content-Type` request header allowed. MinIO allows this by default; Google Cloud Storage and most managed stores need it set
   explicitly, and an upload then fails in the browser with no server-side error if it is missing.
 
 ## Scanner image (any provider)
@@ -55,19 +55,6 @@ gcloud run deploy clamav-scanner --source infra/clamav-scanner --region europe-w
 
   `--allow-unauthenticated` is deliberate: the service checks its own bearer token, so the app can run anywhere. If the
   app runs on Cloud Run, switch to IAM-only and send a Google ID token (hardening; not needed for the contract).
-
-## AWS (S3 + ECS Fargate)
-
-- Bucket in `eu-west-2`, Block Public Access on. `S3_REGION=eu-west-2`, leave `S3_ENDPOINT` unset, use an IAM user or
-  keys scoped to the bucket.
-- Scanner as a separate Fargate service (2 GB task, desired count 1) behind an ALB with an https listener. Do not bundle
-  it into the API task; clamd's memory would distort API sizing. This is `infra/lib/scanner-stack.ts`:
-  `cd infra && npx cdk deploy LoopNetwork LoopScanner -c scannerCertificateArn=<ACM cert in eu-west-2>`. The
-  ALB is internal, so the app must run in (or be peered/routed to) the VPC; add its security group to the ALB's
-  ingress. Point a DNS name matching the certificate at the ALB and use that as `CLAMAV_URL`; read
-  `CLAMAV_AUTH_TOKEN` from the stack's `AuthToken` secret.
-- Alternative: GuardDuty Malware Protection for S3 is cheaper to run but asynchronous and AWS-only, so using it means
-  changing the upload flow and giving up this portability (ADR 0012).
 
 ## Self-hosted
 

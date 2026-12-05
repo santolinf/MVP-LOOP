@@ -7,7 +7,7 @@ One file per phase, extracted verbatim from [the master plan](../LOOP_V33_Phased
 - [phase-02-identity-registration-otp-sessions](phase-02-identity-registration-otp-sessions.md) — Phase 2 — Identity: registration, OTP, sessions
 - [phase-03-eligibility-cv-intake](phase-03-eligibility-cv-intake.md) — Phase 3 — Eligibility and CV intake
 - [phase-04-ai-profile-extraction-review](phase-04-ai-profile-extraction-review.md) — Phase 4 — AI profile extraction and review
-- [phase-04a-ai-providers-gemini](phase-04a-ai-providers-gemini.md) — Phase 4A — AI providers: document text and Gemini (step 4A.1 execution plan: [phase-04a1-text-extraction-plan](phase-04a1-text-extraction-plan.md))
+- [phase-04a-ai-providers-gemini](phase-04a-ai-providers-gemini.md) — Phase 4A — AI providers: document text and Gemini
 - [phase-05-situation-availability-preferences](phase-05-situation-availability-preferences.md) — Phase 5 — Situation, availability and preferences
 - [phase-06-consent-review-go-live](phase-06-consent-review-go-live.md) — Phase 6 — Consent, review and GO LIVE (Gate 1 complete)
 - [phase-07-my-loop-parity](phase-07-my-loop-parity.md) — Phase 7 — My LOOP parity (Gate 2)

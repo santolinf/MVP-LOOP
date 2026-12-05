@@ -9,4 +9,4 @@ Do this before any new personal-data feature, because retrofitting is how gaps h
 - Logger redaction list: email, phone, tokens, CV text, OTP codes, names in free text. A test asserts a log line containing a seeded email is redacted.
 - RFC 9457 errors that never leak stack traces or whether an account exists.
 - CI: dependency audit, secret scanning, `lint`/`typecheck`, license check; Dependabot or equivalent.
-- Config validation fails closed at boot; secrets only from env/Secrets Manager.
+- Config validation fails closed at boot; secrets only from env (injected from the platform's secret store).

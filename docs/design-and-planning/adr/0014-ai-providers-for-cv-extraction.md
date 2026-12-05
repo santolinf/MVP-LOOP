@@ -1,6 +1,6 @@
 # ADR 0014: AI providers for CV extraction
 
-Status: **Accepted** (proposed 20 Nov 2026; approved by Frank on 28 Nov 2026) for Vertex AI Gemini in `europe-west2`,
+Status: **Accepted** (proposed 20 Nov 2026; approved 28 Nov 2026) for Vertex AI Gemini in `europe-west2`,
 which is cleared for real contractor CVs. Delivery is tracked in [Phase 4A](../phases/phase-04a-ai-providers-gemini.md).
 
 Builds on [ADR 0005](0005-uploads-and-ai.md) (uploads quarantined, AI constrained) and the cloud-agnostic approach of

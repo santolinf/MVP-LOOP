@@ -1,6 +1,6 @@
 # ADR 0011: Postgres row-level security for contractor-owned tables
 
-Status: Proposed (2026-10-19, plan §4.4) — for Frank's review; nothing is enabled yet.
+Status: Proposed (2026-10-19, plan §4.4) — nothing is enabled yet.
 
 ## Decision
 
@@ -20,7 +20,7 @@ When adopted, the shape will be:
 ## Trade-offs / open items
 
 - Until RLS lands, a missing `where contractorId` in a new query is a data leak. Mitigation: code review checklist item and an integration test per new endpoint that asserts another contractor's data is not returned.
-- TODO(spec): confirm with Frank whether agency access is expected before or after the first production launch; if before, schedule RLS in the phase that introduces agency reads.
+- TODO(spec): confirm whether agency access is expected before or after the first production launch; if before, schedule RLS in the phase that introduces agency reads.
 - Rate-limit buckets are not contractor-owned data and are excluded.
 
 ## Phase 1 security checkpoint (plan §4.11)

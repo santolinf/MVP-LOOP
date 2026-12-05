@@ -3,9 +3,9 @@
 Purpose: one shared DEV environment on a single Compute Engine VM so the team can start manual testing of the LOOP
 contractor journey. The VM runs Docker, and Docker runs the app and every service it depends on.
 
-Status: **infrastructure provisioned** with `infra/terraform/gcp` (VM `loop-dev`, project `join-loop-dev-513314`).
+Status: **infrastructure provisioned** with `infra/terraform/gcp` (VM `loop-dev`, your GCP project).
 The compose file and env template are validated with `docker compose config`. Section 7.1 is the checklist for
-updating the VM to a new build (the V33 contractor journey, issue #18). Section 9 lists what to verify on a fresh VM.
+updating the VM to a new build. Section 9 lists what to verify on a fresh VM.
 
 ---
 
@@ -17,22 +17,20 @@ updating the VM to a new build (the V33 contractor journey, issue #18). Section 
 |---|-------|----------|----------------|
 | 1 | Malware scanning, why | A CV is a file from a stranger. The scan protects whoever opens it later (admins, and agencies once agency access is live), not the app itself. | [ADR 0005](../design-and-planning/adr/0005-uploads-and-ai.md), [0012](../design-and-planning/adr/0012-cloud-agnostic-storage-and-scanning.md) |
 | 2 | Scan timing | Scan at **ingestion, before** text extraction and the AI. The AI only sees extracted text, so it cannot be "infected"; the extractor can be attacked, so it never sees an unscanned file. Stored files are also re-scanned periodically. | ADR 0012 |
-| 3 | Managed vs self-hosted scanning | Google Cloud has **no managed equivalent** of AWS GuardDuty for S3; its own pattern is ClamAV on Cloud Run. So scanning is **self-hosted ClamAV** either way. | ADR 0012 |
-| 4 | Cloud-agnostic principle | The app depends on **interfaces, not cloud products**: the S3 API for storage, a `POST /scan` HTTP contract for scanning, SMTP plus a neutral webhook for email. Provider specifics live only in `infra/` and deploy docs. | CLAUDE.md rule 14, ADRs 0012, 0013 |
+| 3 | Managed vs self-hosted scanning | Google Cloud has no managed object-scanning service; its own pattern is ClamAV on Cloud Run. So scanning is **self-hosted ClamAV**. | ADR 0012 |
+| 4 | Cloud-agnostic principle | The app depends on **interfaces, not cloud products**: the S3 API for storage, a `POST /scan` HTTP contract for scanning, SMTP plus a neutral webhook for email. Provider specifics live only in `infra/terraform/<provider>/` and deploy docs. | CLAUDE.md rule 14, ADRs 0012, 0013 |
 | 5 | Storage | S3-compatible API. MinIO in dev; on Google Cloud production, Cloud Storage (GCS) via its S3 interoperability API. Azure Blob is not S3-compatible and is out of scope without a gateway. | ADR 0012 |
-| 6 | Scanner hosting | One container image (`infra/clamav-scanner`: clamd + freshclam + a small HTTP front) that runs on any container platform. Cloud Run or Fargate in production; a plain container on this DEV VM. | ADR 0012, [deploy-storage-and-scanning.md](deploy-storage-and-scanning.md) |
+| 6 | Scanner hosting | One container image (`infra/clamav-scanner`: clamd + freshclam + a small HTTP front) that runs on any container platform. Cloud Run (or any container platform) in production; a plain container on this DEV VM. | ADR 0012, [deploy-storage-and-scanning.md](deploy-storage-and-scanning.md) |
 | 7 | Email | SMTP submission with TLS and credentials required in production; bounces and complaints via a neutral `POST /webhooks/email`. Mailpit in dev. | ADR 0013, [deploy-email.md](deploy-email.md) |
 | 8 | Email provider | Undecided (Open Question 4). **Postmark is interim** for dev/test/staging; the provider must be decided, contracted and UK/EU-reviewed **before any real contractor is invited**. | ADR 0013 |
 | 9 | Bug found by testing against real MinIO | Presigned uploads did not sign the content type, so any type was accepted. Fixed. | `storage.service.ts` |
 
-### Built so far (see `git log` on `feature/loop-v33`)
+### Built so far (see `git log`)
 
 - Scanner client now speaks the HTTP contract; raw-TCP clamd client removed; dev compose runs the same scanner image.
 - Storage conformance suite and scanner contract suite (the "definition of supported" for any backend).
 - Hourly CV re-scan job (`cv-rescan`) with a `lastScannedAt` migration; infected files are deleted, the upload is
   rejected and a SYSTEM audit event is written.
-- AWS CDK `LoopScanner` stack (Fargate + internal HTTPS ALB), deployed only when a certificate ARN is supplied. It has
-  not been deployed.
 - Production-grade SMTP sender (nodemailer, new dependency), production refuses plain-text or credential-less SMTP.
 - Provider-neutral webhook events, with the Postmark adapter on top.
 - `S3_PUBLIC_ENDPOINT`: the host baked into presigned URLs can differ from the one the API uses (needed on this VM,
@@ -42,8 +40,7 @@ updating the VM to a new build (the V33 contractor journey, issue #18). Section 
 
 - Email provider choice (OQ4) and its webhook adapter, before go-live.
 - Re-scan at agency download (no agency download path exists yet).
-- Google Cloud **production** architecture is not decided. The remaining CDK stacks (data, storage, service, secrets,
-  monitoring) are stubs and describe AWS.
+- Google Cloud **production** architecture is not decided (no production Terraform exists yet; `infra/terraform/gcp` is the DEV VM only).
 - CV text extraction is real (PDF, DOCX and DOC, in a worker thread), but the LLM is still a mock, so every CV lands in "enter your details manually". Gemini extraction is built (Phase 4A.2) but off: `LLM_PROVIDER` defaults to `mock`, and it must stay that way until the 4A.0 sign-off for Vertex AI `europe-west2`. To switch it on, apply the Terraform (enables the Vertex AI API and gives the VM service account `roles/aiplatform.user`), then set `LLM_PROVIDER=vertex` and `VERTEX_PROJECT` in `.env.vm-dev`.
 - Real STARTTLS/AUTH and real-provider behaviour are untested.
 
@@ -120,7 +117,7 @@ gcloud compute ssh loop-dev --zone europe-west2-a --tunnel-through-iap -- -N \
   -L 3000:localhost:3000 -L 9000:localhost:9000 -L 8025:localhost:8025
 ```
 
-Then he uses `http://localhost:3000` (site), `http://localhost:3000/admin/` (admin) and `http://localhost:8025`
+Then they use `http://localhost:3000` (site), `http://localhost:3000/admin/` (admin) and `http://localhost:8025`
 (Mailpit). Keep the command running while testing. Port 9000 is MinIO's S3 API, used by the browser for CV uploads
 through presigned URLs; opening it directly shows nothing useful (MinIO redirects browsers to its console). To check it
 is up: `curl -i http://localhost:9000/minio/health/live` returns `200 OK`.
@@ -286,9 +283,8 @@ signatures; `app` waits for it.
 
 ### 7.1 Updating an existing VM to a new build
 
-For a VM that already runs the stack (for example to take the V33 contractor journey, issue #18). The Terraform
-infrastructure does not change, and this build adds no new environment variables, ports or containers. It adds one
-migration (`20261105000000_add_contractor_join_profile`), which the `migrate` container applies before the app starts.
+For a VM that already runs the stack. The Terraform infrastructure does not change. Any new migrations are applied by the
+`migrate` container before the app starts.
 
 ```bash
 gcloud compute instances start loop-dev --zone $ZONE          # if it was stopped
@@ -305,8 +301,27 @@ docker compose -f docker-compose.vm-dev.yml --env-file .env.vm-dev logs migrate 
 ```
 
 Contractors registered on an older build have no profile or preference answers, so GO LIVE reports them as incomplete
-until they fill the new fields in My LOOP. Use fresh test accounts, or reset with `down -v` (deletes all data) and
-re-seed.
+until they fill the new fields in My LOOP. Use fresh test accounts, or reset the VM (section 7.2).
+
+### 7.2 Resetting the VM to a clean state (deletes all data)
+
+Wipes the database and MinIO volumes, rebuilds from the branch you name, applies the migrations from scratch and re-seeds.
+Required once after the migration history is rewritten (the `_prisma_migrations` table on the VM no longer matches the
+files). `.env.vm-dev` (secrets) is kept. Run it from your machine; replace `<branch>` and the admin email:
+
+```bash
+gcloud compute ssh loop-dev --zone $ZONE --tunnel-through-iap --command '
+  set -e; cd loop
+  git fetch && git checkout <branch> && git pull
+  C="docker compose -f docker-compose.vm-dev.yml --env-file .env.vm-dev"
+  $C down -v --remove-orphans
+  $C up -d --build
+  until [ "$($C ps -a migrate --format "{{.State}} {{.ExitCode}}")" = "exited 0" ]; do sleep 3; done
+  $C run --rm --no-deps -e NODE_ENV=development -e ADMIN_BOOTSTRAP_EMAIL=tester@example.com     --entrypoint "" migrate pnpm --filter @loop/db seed
+  $C ps -a'
+```
+
+The scanner downloads signatures again after `down -v`, so `app` can take a minute or two to become healthy.
 
 ### Seed reference data (once)
 
@@ -413,8 +428,8 @@ the app sees the proxy's address for every user and applies the per-IP limits to
 This VM is a **dev** convenience. It does not decide the production design. Open items that remain, in rough order:
 
 1. Email provider and its webhook adapter (before any real contractor).
-2. Google Cloud (or AWS) production topology: Cloud Run / GKE / VM, Cloud SQL, Cloud Storage via S3 interop,
-   scanner on Cloud Run, Secret Manager. Only the AWS scanner stack exists today, and it is undeployed.
+2. Google Cloud production topology: Cloud Run / GKE / VM, Cloud SQL, Cloud Storage via S3 interop,
+   scanner on Cloud Run, Secret Manager. No production infrastructure code exists yet.
 3. A staging environment that runs `NODE_ENV=production` over HTTPS so production-only behaviour (Secure cookies,
    TLS-only SMTP, https scanner) is exercised before release.
 4. Real LLM extraction.

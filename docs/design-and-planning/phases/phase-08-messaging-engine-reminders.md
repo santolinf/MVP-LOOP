@@ -1,7 +1,7 @@
 > Part of the [LOOP V33 Phased Implementation Plan](../LOOP_V33_Phased_Implementation_Plan.md) (§3 Phase detail). Source of truth is the master plan; this file is an extract.
 
 ### Phase 8 — Messaging engine and reminders (Gate 3)
-- **Channel: email only for now** (no routine SMS; push is added with the app). Provider adapter for email (Postmark or SES, Open Question 4) behind an interface that can later take a push channel; `Message` and `DeliveryLog` tables; bounce/complaint webhooks with signature verification feeding suppression.
+- **Channel: email only for now** (no routine SMS; push is added with the app). Provider adapter for email (Postmark or another SMTP provider, Open Question 4) behind an interface that can later take a push channel; `Message` and `DeliveryLog` tables; bounce/complaint webhooks with signature verification feeding suppression.
 - Templates versioned in code, reviewed like code. Merge fields are escaped.
 - **Cadence engine** (pg-boss scheduled sweep with singleton key), thresholds from Admin-editable versioned config, defaults from the app spec (Open Question 10 covers the Green follow-up conflict):
   - Green: reconfirm every 7 days, **no automatic +3 follow-up**.

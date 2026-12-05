@@ -1,1 +1,0 @@
-{ "extends": "@loop/config/tsconfig/node.json", "include": ["bin", "lib"] }

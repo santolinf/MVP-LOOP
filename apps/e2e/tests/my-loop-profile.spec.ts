@@ -548,7 +548,7 @@ test("matches the prototype: Arial type, 8px-radius buttons and its static text"
   await expect(dialog.getByRole("button", { name: "✕ Close" })).toHaveCSS("padding", "6px 10px");
 });
 
-// ---- QA 2026-11-15 regressions (requirements/LOOP_Contractor_QA_2026-11-15, C01–C06) ----
+// ---- QA 2026-11-15 regressions (C01–C06) ----
 
 test("C03: all three preferred roles are shown and a distinct professional title does not displace one", async ({ page }) => {
   await stubApi(page, {
