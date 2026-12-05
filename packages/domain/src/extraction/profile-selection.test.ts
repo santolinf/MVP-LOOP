@@ -80,12 +80,34 @@ describe("selectSkills", () => {
     expect(selectSkills(["Kafka", "AWS (EC2, S3)", "kafka", "  ", "Terraform"])).toEqual(["Kafka", "AWS (EC2 S3)", "Terraform"]);
   });
 
-  it("caps the list at 20 by default, keeping the first (most important) skills", () => {
+  it("is not capped at 20: a CV with 32 evidenced skills keeps all 32, in order", () => {
     const many = Array.from({ length: 32 }, (_, i) => `Skill${i + 1}`);
     const out = selectSkills(many);
-    expect(out).toHaveLength(MAX_PROFILE_SKILLS);
+    expect(out).toHaveLength(32);
     expect(out[0]).toBe("Skill1");
-    expect(out[19]).toBe("Skill20");
+    expect(out[31]).toBe("Skill32");
+  });
+
+  it("stops at the documented payload limit, keeping the first (strongest) skills", () => {
+    expect(MAX_PROFILE_SKILLS).toBe(60);
+    const out = selectSkills(Array.from({ length: 80 }, (_, i) => `Skill${i + 1}`));
+    expect(out).toHaveLength(60);
+    expect(out[0]).toBe("Skill1");
+    expect(out[59]).toBe("Skill60");
+  });
+
+  it.each([
+    [["Postgres", "PostgreSQL", "postgresql"], ["PostgreSQL"]],
+    [["MS SQL Server", "Microsoft SQL Server", "T-SQL"], ["SQL Server", "T-SQL"]],
+    [["K8s", "Kubernetes"], ["Kubernetes"]],
+    [["Amazon Web Services", "Terraform"], ["AWS", "Terraform"]],
+    [["Apache Spark", "PySpark"], ["Spark", "PySpark"]],
+  ])("folds aliases of the same technology: %j", (input, expected) => {
+    expect(selectSkills(input)).toEqual(expected);
+  });
+
+  it("never adds a skill that was not in the input", () => {
+    expect(selectSkills(["Snowflake"])).toEqual(["Snowflake"]);
   });
 
   it("honours an explicit cap", () => {

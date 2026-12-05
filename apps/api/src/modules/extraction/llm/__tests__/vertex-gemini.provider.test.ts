@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { LlmOutputSchema } from "@loop/contracts";
 import { EXTRACTION_FIELD_KEYS } from "@loop/domain";
+import { LlmUnavailableError } from "../llm-errors.js";
 import { RESPONSE_SCHEMA, SYSTEM_INSTRUCTION, VertexGeminiProvider } from "../vertex-gemini.provider.js";
 
 const config = { project: "p1", location: "europe-west2", model: "gemini-test", timeoutMs: 5000 };
@@ -13,7 +14,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 function provider(fetchImpl: (url: string, init: RequestInit) => Promise<Response>) {
-  return new VertexGeminiProvider(config, { fetch: fetchImpl, getToken: async () => "tok" });
+  return new VertexGeminiProvider(config, { fetch: fetchImpl, getToken: async () => "tok", sleep: async () => undefined });
 }
 
 describe("VertexGeminiProvider", () => {
@@ -107,5 +108,72 @@ describe("VertexGeminiProvider metadata token", () => {
   it("a metadata failure throws (so the job retries)", async () => {
     const p = new VertexGeminiProvider(config, { fetch: async () => json({}, 404) });
     await expect(p.extractFields(CV)).rejects.toThrow("vertex: metadata token HTTP 404");
+  });
+});
+
+describe("VertexGeminiProvider lifecycle (Phase 4A.3)", () => {
+  const ok = () => json(candidate(JSON.stringify(FIELDS)));
+
+  it("retries once after a 503 and returns the second answer", async () => {
+    const f = vi.fn<Fetch>().mockResolvedValueOnce(json({}, 503)).mockResolvedValueOnce(ok());
+    expect(await provider(f).extractFields(CV)).toEqual(FIELDS);
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after that one retry (two requests at most)", async () => {
+    const f = vi.fn<Fetch>(async () => json({}, 429));
+    const err = await provider(f).extractFields(CV).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(LlmUnavailableError);
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([400, 401, 403])("does not retry HTTP %s (a configuration problem)", async (status) => {
+    const f = vi.fn<Fetch>(async () => json({}, status));
+    await expect(provider(f).extractFields(CV)).rejects.toMatchObject({ kind: "UNAVAILABLE", retryable: false });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("never retries a timeout, and reports it as TIMEOUT", async () => {
+    const timeout = Object.assign(new Error("The operation timed out"), { name: "TimeoutError" });
+    const f = vi.fn<Fetch>(async () => Promise.reject(timeout));
+    await expect(provider(f).extractFields(CV)).rejects.toMatchObject({ kind: "TIMEOUT", retryable: false });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a network error once", async () => {
+    const f = vi.fn<Fetch>().mockRejectedValueOnce(new Error("ECONNRESET")).mockResolvedValueOnce(ok());
+    expect(await provider(f).extractFields(CV)).toEqual(FIELDS);
+  });
+
+  it("does not retry once the overall deadline signal has fired", async () => {
+    const controller = new AbortController();
+    const f = vi.fn<Fetch>(async () => {
+      controller.abort();
+      return json({}, 503);
+    });
+    await expect(provider(f).extractFields(CV, { signal: controller.signal })).rejects.toBeInstanceOf(LlmUnavailableError);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the caller's deadline signal to the request", async () => {
+    const controller = new AbortController();
+    const f = vi.fn<Fetch>(async (_u, init) => {
+      controller.abort();
+      expect((init.signal as AbortSignal).aborted).toBe(true);
+      return Promise.reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+    });
+    await expect(provider(f).extractFields(CV, { signal: controller.signal })).rejects.toMatchObject({ kind: "TIMEOUT" });
+  });
+
+  it("a metadata token failure is an LlmUnavailableError (not a hang)", async () => {
+    const p = new VertexGeminiProvider(config, { fetch: async () => json({}, 404), sleep: async () => undefined });
+    await expect(p.extractFields(CV)).rejects.toBeInstanceOf(LlmUnavailableError);
+  });
+
+  it("the skill instruction has no 20-skill cap and states the one documented limit", () => {
+    expect(SYSTEM_INSTRUCTION).not.toContain("at most 20");
+    expect(SYSTEM_INSTRUCTION).toContain("60 strongest");
+    expect(SYSTEM_INSTRUCTION).toContain("first five are the candidate's strongest");
+    expect(SYSTEM_INSTRUCTION).toContain("Do not infer a skill");
   });
 });

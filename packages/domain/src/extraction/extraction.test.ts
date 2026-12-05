@@ -45,6 +45,21 @@ describe("verifyExtraction", () => {
     );
     expect(r.fields).toHaveLength(1);
     expect(r.dropped).toBe(2);
+    expect(Object.values(r.droppedByReason).reduce((a, b) => a + (b ?? 0), 0)).toBe(2);
+  });
+
+  it("counts drops by reason without exposing values", () => {
+    const r = verifyExtraction(
+      [
+        { key: "skill", value: "Kafka", sourceExcerpt: "not in the cv", confidence: 0.9 },
+        { key: "skill", value: "C#", sourceExcerpt: "C#", confidence: 0.2 },
+        { key: "skill", value: "C#", sourceExcerpt: "C#", confidence: 0.9 },
+        { key: "skill", value: "c#", sourceExcerpt: "C#", confidence: 0.9 },
+      ],
+      CV,
+      0.5,
+    );
+    expect(r.droppedByReason).toEqual({ NO_EVIDENCE: 1, LOW_CONFIDENCE: 1, DUPLICATE: 1 });
   });
 });
 

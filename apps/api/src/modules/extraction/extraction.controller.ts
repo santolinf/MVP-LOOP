@@ -41,6 +41,19 @@ export class ExtractionController {
     return this.extraction.getReview(await this.owner(req, draftToken), id);
   }
 
+  @Post("cv/uploads/:id/extraction/retry")
+  @HttpCode(200)
+  @ApiParam({ name: "id", type: String })
+  @ApiOperation({ operationId: "retryExtraction", summary: "Read the stored CV again after a failed or timed-out attempt (no re-upload)" })
+  @ApiOkResponse({ type: ExtractionReviewDto })
+  async retry(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Req() req: HttpReq,
+    @Headers("x-draft-token") draftToken?: string,
+  ) {
+    return this.extraction.retry(await this.owner(req, draftToken), id);
+  }
+
   @Post("cv/uploads/:id/extraction/fields/:fieldId/confirm")
   @HttpCode(200)
   @ApiParam({ name: "id", type: String })

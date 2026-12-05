@@ -105,7 +105,7 @@ docker compose -f docker-compose.vm-dev.yml --env-file .env.vm-dev logs app | gr
 | `vertex: HTTP 403` | The VM service account lacks `roles/aiplatform.user`, or the API is not enabled yet (it can take a few minutes after apply). |
 | `vertex: HTTP 404` | Wrong `VERTEX_MODEL` or `VERTEX_LOCATION` (the model may not be offered in `europe-west2`). |
 | `vertex: HTTP 429` | Quota. Retries back off; request more quota if it persists. |
-| `vertex: timeout` | Slow model or long CV; raise `VERTEX_TIMEOUT_MS` (default 30000). |
+| `vertex: timeout` | Slow model or long CV. The run ends as "took too long" and the contractor can retry or continue manually. Check `durationMs` in the `vertex extraction finished` lines (or the harness timing summary) before raising `VERTEX_TIMEOUT_MS` (default 45000) or `EXTRACTION_DEADLINE_MS` (default 90000). |
 | `vertex: metadata token HTTP ...` | The container cannot reach the metadata server (section 2). |
 | `COULD_NOT_READ` / `NO_FIELDS` | The model returned nothing that survived the evidence check. Expected for a CV with no usable text. |
 | App will not start: `VERTEX_PROJECT is required` | `LLM_PROVIDER=vertex` without `VERTEX_PROJECT`. |

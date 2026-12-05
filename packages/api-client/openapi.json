@@ -1438,6 +1438,37 @@
         ]
       }
     },
+    "/api/v1/cv/uploads/{id}/extraction/retry": {
+      "post": {
+        "operationId": "retryExtraction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionReviewDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the stored CV again after a failed or timed-out attempt (no re-upload)",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
     "/api/v1/cv/uploads/{id}/extraction/fields/{fieldId}/confirm": {
       "post": {
         "operationId": "confirmExtractedField",
@@ -4411,7 +4442,7 @@
             "nullable": true
           },
           "skills": {
-            "maxItems": 20,
+            "maxItems": 60,
             "type": "array",
             "items": {
               "type": "string",
@@ -5879,6 +5910,23 @@
                 "confirmedValue"
               ]
             }
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "UNREADABLE",
+              "AI_UNAVAILABLE",
+              "TIMED_OUT",
+              "NO_FIELDS"
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "retriesLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [

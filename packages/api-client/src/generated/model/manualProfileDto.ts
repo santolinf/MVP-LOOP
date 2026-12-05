@@ -13,7 +13,7 @@ export interface ManualProfileDto {
      */
   headline: string | null;
   /**
-     * @maxItems 20
+     * @maxItems 60
      * @items.minLength 1
      * @items.maxLength 60
      */

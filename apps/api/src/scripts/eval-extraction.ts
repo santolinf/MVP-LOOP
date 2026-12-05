@@ -106,6 +106,11 @@ async function main() {
       }
       perCv.push({ cv: id, ms, fields: predicted.length, dropped: verified.dropped, labelled });
       console.log(`${id}  ${(ms / 1000).toFixed(0).padStart(4)}s  ${String(predicted.length).padStart(3)} fields  ${labelled ? "labelled" : flag("init") ? "draft label written" : "NO LABEL (skipped from scores)"}  ${file}`);
+      // Skill completeness at a glance (counts only): did the list stop short of what the labels say the CV evidences?
+      const skillCount = predicted.filter((f) => f.key === "skill").length;
+      const expectedSkills = labelled ? [readLabels(labelPath).skill ?? []].flat().length : null;
+      const drops = Object.entries(verified.droppedByReason).map(([k, n]) => `${k} ${n}`).join(", ");
+      console.log(`      skills returned ${skillCount}${expectedSkills === null ? "" : `, labelled ${expectedSkills}`}${drops ? `; dropped: ${drops}` : ""}`);
       if (flag("details") && labelled) {
         const last = cases[cases.length - 1];
         if (last) for (const [k, r] of evaluate([last], 0).byKey) if (r.fp || r.fn) console.log(`      ${k}: ${r.fp} wrong or extra, ${r.fn} missed`);
@@ -114,6 +119,17 @@ async function main() {
       perCv.push({ cv: id, ms: Date.now() - started, fields: 0, dropped: 0, labelled: false, error: err instanceof Error ? err.message : "failed" });
       console.log(`${id}  FAILED ${err instanceof Error ? err.message : "error"}  ${file}`);
     }
+  }
+
+  // Timing evidence for the extraction deadlines (VERTEX_TIMEOUT_MS, EXTRACTION_DEADLINE_MS). Metrics only.
+  const times = perCv.filter((c) => !c.error).map((c) => c.ms).sort((a, b) => a - b);
+  if (times.length > 0) {
+    const at = (q: number) => times[Math.min(times.length - 1, Math.ceil(q * times.length) - 1)] ?? 0;
+    console.log(
+      `
+Timing over ${times.length} CV(s) (text parse + model): p50 ${(at(0.5) / 1000).toFixed(1)}s, p95 ${(at(0.95) / 1000).toFixed(1)}s, max ${((times[times.length - 1] ?? 0) / 1000).toFixed(1)}s. ` +
+        `Target 15-30 s; configured Vertex timeout ${env.VERTEX_TIMEOUT_MS / 1000}s, overall deadline ${env.EXTRACTION_DEADLINE_MS / 1000}s.`,
+    );
   }
 
   if (cases.length === 0) {

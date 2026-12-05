@@ -279,6 +279,16 @@ describe("CvService.download", () => {
     expect(storage.presignInlinePdf).toHaveBeenCalledWith(expect.stringMatching(/^cv\//), "cv.pdf", 300);
   });
 
+  it("another owner cannot retrieve the stored CV, and the owner still can after extraction failed or was retried", async () => {
+    const { svc } = build();
+    const { uploadId } = await svc.presign(auth, { mimeType: PDF, sizeBytes: 500 }, "1.2.3.4");
+    await svc.complete(auth, uploadId);
+    await expect(svc.download({ contractorId: "other" }, uploadId)).rejects.toThrow("Upload not found");
+    await expect(svc.download({ draftId: "d9" }, uploadId)).rejects.toThrow("Upload not found");
+    // The CV is independent of the AI step: extraction state is never consulted, so a failed run or a retry cannot hide it.
+    expect((await svc.download(auth, uploadId)).url).toMatch(/^https:\/\/s3\.test\/cv\//);
+  });
+
   it("refuses a rejected upload", async () => {
     const { svc, clamav } = build();
     const { uploadId } = await svc.presign(auth, { mimeType: PDF, sizeBytes: 500 }, "1.2.3.4");

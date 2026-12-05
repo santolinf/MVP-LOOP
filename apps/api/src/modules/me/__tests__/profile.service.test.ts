@@ -26,7 +26,7 @@ describe("ManualProfileSchema", () => {
     ["blank headline", { headline: "  ", skills: [] }],
     ["headline too long", { headline: "x".repeat(201), skills: [] }],
     ["blank skill", { headline: null, skills: [" "] }],
-    ["too many skills", { headline: null, skills: Array.from({ length: 21 }, (_, i) => `s${i}`) }],
+    ["too many skills", { headline: null, skills: Array.from({ length: 61 }, (_, i) => `s${i}`) }],
     ["unknown key", { headline: null, skills: [], extra: 1 }],
   ])("rejects %s", (_n, body) => expect(ManualProfileSchema.safeParse(body).success).toBe(false));
   it("trims and accepts a valid set", () =>

@@ -209,6 +209,7 @@ export * from './extractedFieldDtoKey';
 export * from './extractionReviewDto';
 export * from './extractionReviewDtoFieldsItem';
 export * from './extractionReviewDtoFieldsItemKey';
+export * from './extractionReviewDtoReason';
 export * from './extractionReviewDtoStatus';
 export * from './foundingStatusDto';
 export * from './goLiveResultDto';

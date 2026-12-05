@@ -173,10 +173,11 @@ sequenceDiagram
   pre-fills only empty fields from these; the contractor confirms everything, including the location.
 - **Title, roles and skills selection (QA report 3 Dec 2026):** the prompt now asks for the CV's own headline as
   `currentRole` (seniority and specialism kept), `previousRole` from the last 3 roles only with no reworded duplicates,
-  and `skill` in importance order (skills/core-competencies section first, then the last 3 roles, at most 20), never
+  and `skill` in importance order (strongest first: demonstrated experience, then recency, drawn from the whole CV; no fixed target, at most 60 as a payload guard; see the Phase 4A.3 plan), never
   business, finance or compliance capabilities. The page keeps the model's order and applies the same limits in
   `packages/domain/src/extraction/profile-selection.ts` (near-duplicate roles such as "Sr." vs "Senior" or reordered
-  words are collapsed; skills capped at 20). No contract or API change.
+  words are collapsed; skills stop only at the 60-skill payload limit). No contract or API change.
+- **Source CV for future matching.** The extracted skills are an assistive pre-fill, not the matching record. Any future matching (agency or Jév.ai) must use the stored source CV, which is kept separately from the AI suggestions and the contractor-confirmed fields, never only the skills Gemini returned.
 - The production Google Cloud architecture is still undecided (gcp-dev-environment.md); this ADR only assumes a
   workload with a service account that can call Vertex AI.
 
