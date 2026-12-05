@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, HttpStatus, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, HttpException, HttpStatus, Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { prisma } from "@loop/db";
 import { RUN_ERROR_TIMED_OUT, describeFailure, isStalePending } from "@loop/domain";
 import type { ExtractedField, ExtractionReview } from "@loop/contracts";
@@ -10,6 +10,9 @@ import type { CvOwner } from "../cv/eligibility.service.js";
 import { JOB_QUEUE, type JobQueue } from "../cv/job-queue.service.js";
 
 export const RETRY_AUDIT_ACTION = "EXTRACTION_RETRIED";
+
+/** Injection token for an optional settings override (tests). Never provided in the app, so the environment is used. */
+export const EXTRACTION_CONFIG = Symbol("EXTRACTION_CONFIG");
 
 /** The two settings the service reads; injectable so tests need no environment. */
 export interface ExtractionServiceConfig {
@@ -49,7 +52,8 @@ export class ExtractionService {
   constructor(
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
-    private readonly configOverride?: ExtractionServiceConfig,
+    // Explicit token: an interface-typed parameter has no runtime type, so Nest cannot resolve it from metadata.
+    @Optional() @Inject(EXTRACTION_CONFIG) private readonly configOverride?: ExtractionServiceConfig,
   ) {}
 
   private get config(): ExtractionServiceConfig {
