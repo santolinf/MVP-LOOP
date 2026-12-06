@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { prisma } from "@loop/db";
 import { FOUNDING_CAP, foundingPlacesLeft } from "@loop/domain";
 import type { PublicConfig } from "@loop/contracts";
+import { loadAppVersions } from "../../common/app-versions-config.js";
 
 /** The counter is a cached aggregate: counts only, never names, and it must not hit the database per visitor. */
 const CACHE_TTL_MS = 60_000;
@@ -18,9 +19,10 @@ export class PublicConfigService {
   }
 
   private async load(): Promise<PublicConfig> {
-    const [flags, counter] = await Promise.all([
+    const [flags, counter, app] = await Promise.all([
       prisma.featureFlag.findMany(),
       prisma.foundingCounter.findUnique({ where: { id: 1 } }),
+      loadAppVersions(),
     ]);
     const on = (key: string) => flags.find((f) => f.key === key)?.enabled ?? false;
     return {
@@ -30,6 +32,7 @@ export class PublicConfigService {
         claimed: counter?.allocated ?? 0,
         placesLeft: foundingPlacesLeft(counter?.allocated ?? 0, counter?.cap ?? FOUNDING_CAP),
       },
+      app,
     };
   }
 }

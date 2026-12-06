@@ -4,10 +4,12 @@
  * LOOP API
  * OpenAPI spec version: 1
  */
+import type { PublicConfigDtoApp } from './publicConfigDtoApp';
 import type { PublicConfigDtoFlags } from './publicConfigDtoFlags';
 import type { PublicConfigDtoFounding } from './publicConfigDtoFounding';
 
 export interface PublicConfigDto {
   flags: PublicConfigDtoFlags;
   founding: PublicConfigDtoFounding;
+  app?: PublicConfigDtoApp;
 }
