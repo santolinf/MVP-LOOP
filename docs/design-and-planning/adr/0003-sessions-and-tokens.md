@@ -9,4 +9,4 @@ Web and Admin use httpOnly Secure SameSite=Lax cookies plus CSRF. Short JWT and 
 JavaScript cannot read the cookie so XSS cannot steal the session; hashed secrets mean a database leak yields no usable credentials; session-derived IDs prevent IDOR.
 
 ## Trade-offs / open items
-App auth is revisited when the app is planned.
+App auth is revisited when the app is planned. Revisited in Phase 11A: the token mechanics are built (see the [11A plan](../phases/phase-11a-contractor-app-plan.md)); the stack is in [ADR 0015](0015-contractor-app-stack.md).

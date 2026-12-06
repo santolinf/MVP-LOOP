@@ -47,7 +47,7 @@ Each phase is a shippable increment, small enough for one or two PRs per spec ar
 | 8 | Messaging engine, reminders and inbox | G3 | Email provider, templates, delivery log, cadence engine, one-touch confirm, LOOP messages vs notifications |
 | 9 | Introductions, Founding and £50 rewards | G3 | Introducer at registration, locked attribution, lifetime count, transactional Founding, reward ledger |
 | 10 | Admin (operations) | G3→G4 | RBAC, contractor search, availability queue, reminders config, introducer override, reward approval, audited actions |
-| 11 | ~~Contractor App support~~ **Deferred** | later | Not planned now; seams kept (see "Deferred: Contractor App") |
+| 11 | Contractor App | later | **11A in progress** (server auth, device registry, Expo skeleton): [plan](phases/phase-11a-contractor-app-plan.md), [ADR 0015](adr/0015-contractor-app-stack.md). 11B (push, universal links, attestation, parity) not scheduled |
 | 12 | Admin (full) and comms | G4 | Communications, Founding tracking, review queues |
 | 13 | Commercial (flagged off) | G5 | Agency portal, payouts, profit participation, Radar — design only until enabled |
 
@@ -207,14 +207,16 @@ Prototype tabs: Overview, Contractors, Availability queue, Introductions & Found
 - Admin manages LOOP team message templates and notification templates (versioned).
 - **Every view of personal data and every change writes an `AuditEvent`**; audit log is append-only and not editable from the UI.
 
-### Phase 11 — Deferred: Contractor App (not scheduled)
-The mobile app is out of scope for this plan and will be planned separately. Nothing here is built now. What we do keep, so adding it later is additive:
+### Phase 11 — Contractor App (11A in progress)
+**Status:** 11A (refresh-token reuse detection, device registry, supported app versions, non-browser API client transport, `apps/mobile` Expo skeleton) is in progress. See the [11A execution plan](phases/phase-11a-contractor-app-plan.md) and [ADR 0015](adr/0015-contractor-app-stack.md). 11B (push, universal links, attestation, My LOOP parity, store release) is not scheduled.
+
+The seams kept so far, which make the app additive:
 - `/api/v1` stays backward-compatible and the generated OpenAPI client remains the only contract.
 - Business rules and colour stay server-side.
 - `Session.clientType` enum and `Contractor.firstAppSignInAt` already exist.
 - The messaging adapter (Phase 8) is channel-agnostic.
 
-When the app is planned it will need: JWT + rotating refresh tokens with reuse detection, device registry, push (APNs/FCM, payloads free of personal data), universal links on an allow-list, the `firstAppSignIn` evidence for Founding (Open Question 11), push preferences, and a pen-test round covering the app.
+The full app will need: JWT + rotating refresh tokens with reuse detection, device registry, push (APNs/FCM, payloads free of personal data), universal links on an allow-list, the `firstAppSignIn` evidence for Founding (Open Question 11), push preferences, and a pen-test round covering the app.
 
 ### Phase 12 — Admin full and communications (Gate 4)
 - Compose and send broadcast or targeted messages: audience preview, consent filter applied server-side, two-person approval for sends above a threshold, send-rate limits, full delivery log.
@@ -320,13 +322,14 @@ Each phase's PR must answer: what personal data is new, who can read it, how is 
 2. **CV file limits and retention:** max size, allowed types, how long unregistered uploads and superseded versions are kept.
 3. **Mobile number:** required at registration? verified? unique? (Changes the `phone` constraint and the fraud model.)
 4. **Providers:** LLM extraction provider, email (Postmark or another SMTP provider), push; UK/EU processing and no-training terms. *LLM part settled by [ADR 0014](adr/0014-ai-providers-for-cv-extraction.md): Gemini on Vertex AI `europe-west2` for extraction, approved 28 Nov 2026.*
-5. ~~Go-live condition for QR/store links and app-download prompts~~ — **deferred** with the app.
+5. **Go-live condition for QR/store links and app-download prompts** — *reopened* by Phase 11A; still decided before store release (11B).
 6. **Legal:** privacy notice, consent wording, retention periods, Founding terms, DPIA sign-off.
-7. ~~App team: token lifetimes, certificate pinning, biometric unlock, deep-link scheme~~ — **deferred** with the app.
+7. **App team: token lifetimes, certificate pinning, biometric unlock, deep-link scheme** — *reopened* by Phase 11A. Proposed in the [11A plan](phases/phase-11a-contractor-app-plan.md) (D3, D5): keep 15 min access / 90 day refresh, defer biometrics and pinning to 11B. Deep-link scheme `loop` is a `TODO(spec)` placeholder.
 8. **Admin identity:** staff SSO vs local accounts, second-factor method, IP restrictions.
 9. **Anonymous upload abuse:** accept quota-only protection initially, or add CAPTCHA from day one?
 10. **Green follow-up conflict:** the app spec says Green has no automatic +3 follow-up; the older plan and V33 handover mention +3/+7 follow-ups. The plan applies +3/+7 to Orange only. Confirm.
-11. **Founding "verified first app sign-in":** the app spec makes this a condition, but the app is deferred. The plan keeps `firstAppSignInAt` unused and treats the condition as deferred, so Founding is currently awarded without it. Confirm, or hold Founding awards until the app exists.
+11. **Founding "verified first app sign-in":** the app spec makes this a condition, but the app is deferred. The plan keeps `firstAppSignInAt` unused and treats the condition as deferred, so Founding is currently awarded without it. Confirm, or hold Founding awards until the app exists. *Phase 11A note (D9):* if "verified" means attested, `firstAppSignInAt` is set only when attestation is verified (11B); this is a business call.
 12. **Homepage palette:** the concept uses `#090c13` / lime `#c7fb49` / cyan `#55d9f5`; the repo uses V11 tokens (`#061526` / `#b9fb23` / `#16baf0`). Re-theme the whole web app, or apply the concept palette to the homepage only?
 13. **Partner-marketing consent:** the spec requires a separate flag. Confirm the wording, default (off) and whether any partner sharing exists at launch.
 14. **Reminder channel:** with no app, all reminders are email. Confirm no push or SMS fallback at launch, and the daily cap/quiet hours (one routine reminder per day, no overnight sends).
+15. **App attestation:** provider and the question that gates it (App Attest on iOS, Play Integrity on Android), and whether Founding requires it (see Q11). Proposed for 11B with the `auth.attestation` flag off. The code's `TODO(spec)` calls this Q8, but Q8 is admin identity.
