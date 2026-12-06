@@ -1,6 +1,7 @@
 name: deploy
+# Manual only until the production host and the `production` Environment secrets exist (docs/cloud-environment/ci-cd-pipeline.md).
+# To deploy on every push to main again, add: push: { branches: [main] }
 on:
-  push: { branches: [main] }
   workflow_dispatch:
 
 concurrency: { group: deploy-production, cancel-in-progress: false }
