@@ -62,7 +62,20 @@ model Session {
   lastUsedAt          DateTime?    @db.Timestamptz
   createdAt           DateTime     @default(now()) @db.Timestamptz
 
+  retiredRefreshTokens RetiredRefreshToken[]
+
   @@index([contractorId])
+}
+
+/// SHA-256 of a refresh token that has been rotated away. Presenting one means the token was replayed, so the
+/// session is revoked (Phase 11A, WP1). Rows are removed with their session or once it is revoked or expired.
+model RetiredRefreshToken {
+  hash      String   @id
+  sessionId String
+  retiredAt DateTime @db.Timestamptz
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
 }
 
 model Contractor {

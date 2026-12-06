@@ -22,6 +22,7 @@ export async function eraseContractor(contractorId: string, store: ObjectStore, 
   await purgeCvData(contractorId, store);
 
   await prisma.$transaction(async (tx) => {
+    await tx.retiredRefreshToken.deleteMany({ where: { session: { contractorId } } });
     await tx.session.deleteMany({ where: { contractorId } });
     await tx.confirmedProfileField.deleteMany({ where: { contractorId } });
     await tx.contractorPreferences.deleteMany({ where: { contractorId } });

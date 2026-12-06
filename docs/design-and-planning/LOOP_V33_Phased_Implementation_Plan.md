@@ -246,7 +246,7 @@ LOOP holds CVs, contact details and employment/availability data for UK contract
 
 ### 4.3 Sessions and tokens
 - Web: httpOnly Secure `SameSite=Lax` cookies + CSRF token. *Why:* JavaScript cannot read the cookie, so XSS cannot exfiltrate the session.
-- App token auth (short JWT + rotating hashed refresh tokens with reuse detection) is **deferred** with the Contractor App (Phase 11). Web and Admin use cookie sessions only.
+- App token auth (short JWT + rotating hashed refresh tokens) is built in Phase 11A. **Refresh-token reuse detection:** rotated token hashes are kept in `RetiredRefreshToken`; replaying one revokes the whole session, writes an `auth.refresh_reuse_detected` audit event and logs a warning (session id only) for the auth-anomaly alert. Strict, with no grace window (D4). Web and Admin use cookie sessions only.
 - Tokens, OTPs and one-touch links are stored as SHA-256 hashes only, so a database leak does not yield usable credentials.
 - Authorisation checks are by **ownership in the service layer** (`contractorId` comes from the session, never from the request body or path) to prevent IDOR.
 

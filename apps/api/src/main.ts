@@ -15,6 +15,7 @@ import { registerJobs } from "./jobs/freshness-sweep.job.js";
 import { registerCampaignSend } from "./jobs/campaign-send.job.js";
 import { registerReminderSweep } from "./jobs/reminder-sweep.job.js";
 import { registerRateLimitCleanup } from "./jobs/rate-limit-cleanup.job.js";
+import { registerRetiredRefreshCleanup } from "./jobs/retired-refresh-cleanup.job.js";
 import { StorageService } from "./modules/cv/storage.service.js";
 import { serveStatic } from "./static.js";
 
@@ -52,6 +53,7 @@ async function bootstrap() {
     await registerReminderSweep(boss);
     await registerCampaignSend(boss);
     await registerRateLimitCleanup(boss);
+    await registerRetiredRefreshCleanup(boss);
     await registerCvOrphanCleanup(boss);
     await registerCvRescan(boss);
     await registerCvExtract(boss);

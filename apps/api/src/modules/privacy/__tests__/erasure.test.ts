@@ -4,6 +4,7 @@ const tx = vi.hoisted(() => {
   const del = () => ({ deleteMany: vi.fn() });
   return {
     session: del(),
+    retiredRefreshToken: del(),
     confirmedProfileField: del(),
     contractorPreferences: del(),
     contractorProfileDetails: del(),
@@ -47,6 +48,7 @@ describe("eraseContractor", () => {
     for (const t of ["session", "confirmedProfileField", "contractorPreferences", "contractorProfileDetails", "contractorJoinProfile", "assignment", "consentRecord", "eligibilityDeclaration", "confirmationEvent", "message", "scheduledReminder", "confirmLink", "campaignRecipient", "loopMessage", "notification", "manualCallTask"] as const) {
       expect(tx[t].deleteMany).toHaveBeenCalledWith({ where: { contractorId: "c1" } });
     }
+    expect(tx.retiredRefreshToken.deleteMany).toHaveBeenCalledWith({ where: { session: { contractorId: "c1" } } });
     expect(tx.deliveryLog.deleteMany).toHaveBeenCalledWith({ where: { messageId: { in: ["m1"] } } });
     const data = tx.contractor.update.mock.calls[0]?.[0].data;
     expect(data).toMatchObject({ phone: "erased:c1", email: null, firstName: null, lastName: null, live: false, searchSuppressed: true, erasedAt: NOW });
