@@ -49,6 +49,8 @@ import type {
   PreferencesDto,
   PrivacyResultDto,
   ProfileDetailsDto,
+  RegisterDeviceDto,
+  RegisterDeviceResultDto,
   ResolveCvChangeDto,
   ReviewDto,
   UpdateConsentsDto,
@@ -281,6 +283,89 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getConfirmAvailabilityMutationOptions(options), queryClient);
+    }
+    export type registerDeviceResponse200 = {
+  data: RegisterDeviceResultDto
+  status: 200
+}
+
+export type registerDeviceResponseSuccess = (registerDeviceResponse200) & {
+  headers: Headers;
+};
+;
+
+export type registerDeviceResponse = (registerDeviceResponseSuccess)
+
+export const getRegisterDeviceUrl = () => {
+
+
+
+
+  return `/api/v1/me/device`
+}
+
+/**
+ * @summary Register or update the app install behind this session
+ */
+export const registerDevice = async (registerDeviceDto: RegisterDeviceDto, options?: Parameters<typeof customFetch>[1]): Promise<registerDeviceResponse> => {
+
+  return customFetch<registerDeviceResponse>(getRegisterDeviceUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(registerDeviceDto)
+  }
+);}
+
+
+
+
+
+export const getRegisterDeviceMutationKey = () => ['registerDevice'] as const;
+
+export const getRegisterDeviceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerDevice>>, TError,RegisterDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerDevice>>, TError,RegisterDeviceMutationVariables, TContext> => {
+
+const mutationKey = getRegisterDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerDevice>>, RegisterDeviceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerDevice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof registerDevice>>>
+    export type RegisterDeviceMutationBody = RegisterDeviceDto
+    export type RegisterDeviceMutationError = unknown
+    export type RegisterDeviceMutationVariables = {data: RegisterDeviceDto}
+
+    /** @summary Register or update the app install behind this session */
+export const useRegisterDevice = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerDevice>>, TError,RegisterDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerDevice>>,
+        TError,
+        RegisterDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterDeviceMutationOptions(options), queryClient);
     }
     export type getPreferencesResponse200 = {
   data: PreferencesDto

@@ -203,6 +203,7 @@ export class SessionService {
       if (!s) return null;
       const r = await tx.session.updateMany({ where: { id: s.id, revokedAt: null }, data: { revokedAt: now, refreshTokenHash: null } });
       if (r.count !== 1) return null;
+      await tx.device.deleteMany({ where: { sessionId: s.id } });
       await tx.auditEvent.create({
         data: {
           actorType: "SYSTEM",
@@ -217,26 +218,40 @@ export class SessionService {
     if (revokedFor) logger.warn({ sessionId }, "refresh token reuse detected; session revoked");
   }
 
+  /** The client type of a live session, or null. Lets other modules gate app-only endpoints without reading Session. */
+  async clientTypeOf(sessionId: string): Promise<ClientTypeValue | null> {
+    const s = await prisma.session.findUnique({ where: { id: sessionId }, select: { clientType: true, revokedAt: true } });
+    return s && !s.revokedAt ? s.clientType : null;
+  }
+
   async revoke(sessionId: string, contractorId: string, now = new Date()): Promise<void> {
-    await prisma.session.updateMany({
-      where: { id: sessionId, contractorId, revokedAt: null },
-      data: { revokedAt: now, refreshTokenHash: null },
+    await prisma.$transaction(async (tx) => {
+      await tx.session.updateMany({
+        where: { id: sessionId, contractorId, revokedAt: null },
+        data: { revokedAt: now, refreshTokenHash: null },
+      });
+      // A signed-out device keeps no push reachability.
+      await tx.device.deleteMany({ where: { sessionId, contractorId } });
     });
   }
 
   /** Signs the contractor out of every device; returns how many sessions were revoked. */
   async revokeAll(contractorId: string, now = new Date()): Promise<number> {
-    const r = await prisma.session.updateMany({
-      where: { contractorId, revokedAt: null },
-      data: { revokedAt: now, refreshTokenHash: null },
+    return prisma.$transaction(async (tx) => {
+      const r = await tx.session.updateMany({
+        where: { contractorId, revokedAt: null },
+        data: { revokedAt: now, refreshTokenHash: null },
+      });
+      await tx.device.deleteMany({ where: { contractorId } });
+      return r.count;
     });
-    return r.count;
   }
 
   async list(contractorId: string, currentSessionId: string | undefined, now = new Date()): Promise<SessionItem[]> {
     const rows = await prisma.session.findMany({
       where: { contractorId, revokedAt: null, expiresAt: { gt: now } },
       orderBy: { createdAt: "desc" },
+      include: { device: { select: { platform: true, appVersion: true } } },
     });
     return rows.map((r) => ({
       id: r.id,
@@ -244,6 +259,8 @@ export class SessionService {
       createdAt: r.createdAt.toISOString(),
       lastUsedAt: r.lastUsedAt ? r.lastUsedAt.toISOString() : null,
       current: r.id === currentSessionId,
+      platform: r.device?.platform ?? null,
+      appVersion: r.device?.appVersion ?? null,
     }));
   }
 }

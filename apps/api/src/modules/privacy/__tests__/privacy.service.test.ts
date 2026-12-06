@@ -5,6 +5,7 @@ const db = vi.hoisted(() => {
   return {
     contractor: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     session: { updateMany: vi.fn() },
+    device: { deleteMany: vi.fn() },
     contractorPreferences: { findUnique: vi.fn(async () => null) },
     contractorProfileDetails: { findUnique: vi.fn(async () => null) },
     contractorJoinProfile: { findUnique: vi.fn(async () => null) },
@@ -92,6 +93,7 @@ describe("PrivacyService.requestErasure", () => {
     expect(await svc.requestErasure("c1", NOW)).toEqual({ status: "ERASURE_REQUESTED" });
     expect(db.contractor.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { erasureRequestedAt: NOW, live: false, searchSuppressed: true } });
     expect(db.session.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { contractorId: "c1", revokedAt: null } }));
+    expect(db.device.deleteMany).toHaveBeenCalledWith({ where: { contractorId: "c1" } });
     expect(jobs.send).toHaveBeenCalledWith("privacy.erase", { contractorId: "c1" }, expect.objectContaining({ singletonKey: "c1" }));
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "privacy.erasure_requested" }));
   });

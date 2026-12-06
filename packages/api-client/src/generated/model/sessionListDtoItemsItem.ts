@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import type { SessionListDtoItemsItemClientType } from './sessionListDtoItemsItemClientType';
+import type { SessionListDtoItemsItemPlatform } from './sessionListDtoItemsItemPlatform';
 
 export type SessionListDtoItemsItem = {
   id: string;
@@ -17,4 +18,8 @@ export type SessionListDtoItemsItem = {
      */
   lastUsedAt: string | null;
   current: boolean;
+  /** @nullable */
+  platform: SessionListDtoItemsItemPlatform;
+  /** @nullable */
+  appVersion: string | null;
 };

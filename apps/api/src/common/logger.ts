@@ -12,6 +12,7 @@ const SENSITIVE_KEYS = [
   "token",
   "accessToken",
   "refreshToken",
+  "pushToken",
   "sessionToken",
   "csrfToken",
   "otp",

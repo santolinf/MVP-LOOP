@@ -83,6 +83,9 @@ export const SessionItemSchema = z.object({
   createdAt: z.string().datetime(),
   lastUsedAt: z.string().datetime().nullable().meta({ type: "string", nullable: true } as never),
   current: z.boolean(),
+  /** App sessions only (Phase 11A): the registered device, so "signed-in devices" can name it. */
+  platform: z.enum(["IOS", "ANDROID"]).nullable().meta({ type: "string", nullable: true } as never),
+  appVersion: z.string().nullable().meta({ type: "string", nullable: true } as never),
 });
 export type SessionItem = z.infer<typeof SessionItemSchema>;
 

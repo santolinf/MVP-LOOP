@@ -5,6 +5,7 @@ import { ReferralsModule } from "../referrals/referrals.module.js";
 import { MessagingModule } from "../messaging/messaging.module.js";
 import { ConfirmLinkController } from "./confirm-link.controller.js";
 import { DetailsService } from "./details.service.js";
+import { DeviceService } from "./device.service.js";
 import { GoLiveService } from "./go-live.service.js";
 import { JoinProfileService } from "./join-profile.service.js";
 import { ProfileService } from "./profile.service.js";
@@ -16,7 +17,7 @@ import { PreferencesService } from "./preferences.service.js";
 @Module({
   imports: [ConsentModule, MessagingModule, ReferralsModule],
   controllers: [MeController, ConfirmLinkController],
-  providers: [MeService, PreferencesService, GoLiveService, ProfileService, DetailsService, JoinProfileService, PhotoService, AuditService],
+  providers: [MeService, PreferencesService, GoLiveService, ProfileService, DetailsService, JoinProfileService, PhotoService, DeviceService, AuditService],
   exports: [MeService],
 })
 export class MeModule {}

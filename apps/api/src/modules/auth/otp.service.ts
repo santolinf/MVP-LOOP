@@ -136,7 +136,7 @@ export class OtpService {
       contractor = await this.createContractor(email, mobile, input.registration);
     }
 
-    // TODO(spec): Q8 attestation is accepted but not verified; the `auth.attestation` flag stays off until the provider is chosen.
+    // TODO(spec): Q15 attestation is accepted but not verified; the `auth.attestation` flag stays off until the provider is chosen.
     const result = await this.sessions.create({
       contractorId: contractor.id,
       clientType: input.clientType,
