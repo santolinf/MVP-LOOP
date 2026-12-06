@@ -11,7 +11,7 @@ What we are building and why.
 | --- | --- |
 | [LOOP_V33_Phased_Implementation_Plan.md](design-and-planning/LOOP_V33_Phased_Implementation_Plan.md) | The current phased plan, security decisions (§4), reuse (§6) and open questions (§7). |
 | [phases/](design-and-planning/phases/README.md) | One page per phase of the plan. |
-| [adr/](design-and-planning/adr/) | Architecture decision records (0001–0014): one platform, auth, uploads and AI, privacy, cloud-agnostic storage/scanning/email, AI providers (Gemini), and more. |
+| [adr/](design-and-planning/adr/) | Architecture decision records (0001–0015): one platform, auth, uploads and AI, privacy, cloud-agnostic storage/scanning/email, AI providers (Gemini), contractor app stack (Expo), and more. |
 | [backlog/](design-and-planning/backlog/) | Work set aside for later. |
 
 ## 2. Local development environment: [local-development/](local-development/README.md)
