@@ -1,18 +1,19 @@
 import type { AvailabilityColour } from "@loop/contracts";
+import { AVAILABILITY_META } from "./availability-meta.js";
 
-const META: Record<AvailabilityColour, { label: string; icon: string; className: string }> = {
-  LIME: { label: "Available Now", icon: "✓", className: "bg-panel-2 text-lime" },
-  ORANGE: { label: "Available Soon", icon: "◔", className: "bg-panel-2 text-orange" },
-  RED: { label: "In Contract", icon: "✕", className: "bg-panel-2 text-red" },
-  BLUE: { label: "Permanently Employed", icon: "▣", className: "bg-panel-2 text-blue" },
-  GREY: { label: "Unconfirmed", icon: "?", className: "bg-panel-2 text-grey" },
+const CLASS_NAMES: Record<AvailabilityColour, string> = {
+  LIME: "bg-panel-2 text-lime",
+  ORANGE: "bg-panel-2 text-orange",
+  RED: "bg-panel-2 text-red",
+  BLUE: "bg-panel-2 text-blue",
+  GREY: "bg-panel-2 text-grey",
 };
 
 /** Colour is always rendered with label + icon; the colour value comes from the API. */
 export function AvailabilityBadge({ colour }: { colour: AvailabilityColour }) {
-  const m = META[colour];
+  const m = AVAILABILITY_META[colour];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${m.className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${CLASS_NAMES[colour]}`}>
       <span aria-hidden="true">{m.icon}</span>
       <span>{m.label}</span>
     </span>
