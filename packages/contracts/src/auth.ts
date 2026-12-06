@@ -20,6 +20,8 @@ export const OtpRequestResultSchema = z.object({
   accepted: z.literal(true),
   /** Hint for clients; not a signal of whether an email was sent. */
   resendAfterSeconds: z.number().int(),
+  /** How long the emailed code stays valid, so clients can say so (separate from the resend cooldown). */
+  expiresInSeconds: z.number().int(),
 });
 export type OtpRequestResult = z.infer<typeof OtpRequestResultSchema>;
 

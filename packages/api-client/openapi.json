@@ -3512,11 +3512,17 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "accepted",
-          "resendAfterSeconds"
+          "resendAfterSeconds",
+          "expiresInSeconds"
         ]
       },
       "OtpVerifyDto": {

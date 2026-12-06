@@ -91,7 +91,7 @@ export class OtpService {
       await this.deliver(email, renderOtpEmail({ kind: "REGISTER", code, ttlMinutes: cfg.ttlMinutes }));
     }
 
-    return { accepted: true, resendAfterSeconds: cfg.resendCooldownSeconds };
+    return { accepted: true, resendAfterSeconds: cfg.resendCooldownSeconds, expiresInSeconds: cfg.ttlMinutes * 60 };
   }
 
   private async deliver(to: string, message: ReturnType<typeof renderOtpEmail>): Promise<void> {
