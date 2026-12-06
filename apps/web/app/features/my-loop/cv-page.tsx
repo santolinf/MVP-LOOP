@@ -210,7 +210,9 @@ function Body() {
             Reading your new CV. Differences will appear here.
           </p>
         )}
-        {changeItems.length === 0 && !watching && <Muted className="text-xs">Nothing to review.</Muted>}
+        {changeItems.length === 0 && !watching && <Muted className="text-xs">
+            Nothing to review. Either your new CV matches what you have confirmed, or we couldn’t compare it yet. Your profile has not been changed.
+          </Muted>}
         <ul className="grid gap-2.5">
           {changeItems.map((c) => (
             <ChangeRow key={c.id} c={c} />

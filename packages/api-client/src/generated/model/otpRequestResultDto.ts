@@ -12,4 +12,9 @@ export interface OtpRequestResultDto {
      * @maximum 9007199254740991
      */
   resendAfterSeconds: number;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  expiresInSeconds: number;
 }

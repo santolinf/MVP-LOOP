@@ -1,3 +1,4 @@
+import { dateProblem } from "../availability/date-problem";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -120,6 +121,11 @@ export function AvailabilityEditor({ me, onClose }: { me: MeDto; onClose: () => 
       );
       return;
     }
+    const problem = dateProblem(current, fromValue, endValue);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -142,7 +148,7 @@ export function AvailabilityEditor({ me, onClose }: { me: MeDto; onClose: () => 
       await qc.invalidateQueries();
       onClose();
     } catch {
-      setError("We couldn't save that. Please check the dates and try again.");
+      setError("We couldn't save that. Please check your details and try again.");
     } finally {
       setBusy(false);
     }

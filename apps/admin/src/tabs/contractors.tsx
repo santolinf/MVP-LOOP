@@ -215,6 +215,7 @@ function Detail({ id, can, onClose }: { id: string; can: (p: string) => boolean;
                   // ADM-07: a contract needs an expected end date (an unknown one would silently become Unconfirmed).
                   if (employment === "CONTRACTING" && !endDate) { setFormError("Enter the expected contract end date to confirm a contract."); return; }
                   setFormError(null);
+                  setDone(null); // a failed attempt must not sit beside the previous attempt's success message (QA CF06)
                   confirm.mutate(
                     { id, data: { employment, availableFrom: availableFrom || null, contractEndDate: endDate || null, reason } },
                     { onSuccess: () => { setDone("Confirmed on their behalf."); void refresh(); } },
@@ -240,7 +241,7 @@ function Detail({ id, can, onClose }: { id: string; can: (p: string) => boolean;
           {can("comms.send_message") ? (
             <details>
               <summary>Send a LOOP team message</summary>
-              <form className="stack" onSubmit={(e) => { e.preventDefault(); send.mutate({ id, data: { subject, body } }, { onSuccess: () => { setDone("Message sent."); setSubject(""); setBody(""); } }); }}>
+              <form className="stack" onSubmit={(e) => { e.preventDefault(); setDone(null); send.mutate({ id, data: { subject, body } }, { onSuccess: () => { setDone("Message sent."); setSubject(""); setBody(""); } }); }}>
                 <label>Subject<input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} required /></label>
                 <label>Message<textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} required /></label>
                 <button type="submit" disabled={send.isPending}>Send</button>

@@ -139,9 +139,6 @@ export function MyLoopPage() {
   const colour = me.availability.colour;
   const tone = { "--tone": TONES[colour] } as CSSProperties;
   const confirmed = me.availability.lastConfirmedAt ? new Date(me.availability.lastConfirmedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Not yet confirmed";
-  const regions = j
-    ? [...j.workLocations.map((l) => LOCATION_LABELS[l] ?? l), ...((j.otherPlaces ?? []).length > 0 ? (j.otherPlaces ?? []) : j.otherLocations ? [j.otherLocations] : [])].filter(Boolean)
-    : [];
   const patterns = j?.workPatterns.map((p) => PATTERNS[p] ?? p).join(", ") ?? "";
   // Preferred roles are shown as saved, independent of the professional title (C03).
   const roles = (j?.preferredRoles ?? []).filter((r, i, all) => !!r && all.indexOf(r) === i);
@@ -164,6 +161,8 @@ export function MyLoopPage() {
   const homeCity = j?.location?.trim();
   const townList = homeCity && j?.includeHomeCity !== false && !savedTowns.some((t) => t.toLowerCase() === homeCity.toLowerCase()) ? [homeCity, ...savedTowns] : savedTowns;
   const regionList = (j?.workLocations ?? []).map((l) => LOCATION_LABELS[l] ?? l);
+  // The compact card lists the same places as the detailed section, home city included (QA CF02).
+  const regions = [...regionList, ...townList].filter(Boolean);
   const clearance = d?.securityClearance === "YES" ? "Security cleared" : d?.securityClearance === "NO" ? "Not security cleared" : null;
   const status = me.paused ? "Your profile is paused." : me.live ? "Your profile is LIVE." : "Your profile is not LIVE yet.";
 

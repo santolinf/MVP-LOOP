@@ -93,8 +93,11 @@ export function preferenceProblems(d: Draft): string[] {
   const out: string[] = [];
   const target = Number(d.targetRate);
   const min = Number(d.minRate);
-  if (!(target > 0)) out.push("Enter your target day rate.");
-  if (!(min > 0)) out.push("Enter your minimum acceptable day rate.");
+  // Blank and invalid are different problems (CF03): say which, so "0" or "-1" is not told to "enter" a rate.
+  if (!d.targetRate.trim()) out.push("Enter your target day rate.");
+  else if (!(target > 0)) out.push("Your target day rate must be greater than zero.");
+  if (!d.minRate.trim()) out.push("Enter your minimum acceptable day rate.");
+  else if (!(min > 0)) out.push("Your minimum day rate must be greater than zero.");
   if (target > 0 && min > target) out.push("Your minimum day rate can't be higher than your target day rate.");
   if (!d.ir35) out.push("Choose your IR35 preference.");
   if (d.umbrella === null) out.push("Tell us whether you currently use an umbrella company.");

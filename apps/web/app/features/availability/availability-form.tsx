@@ -1,3 +1,4 @@
+import { dateProblem } from "./date-problem";
 import {
   getGetJoinProfileQueryKey,
   getGetMeQueryKey,
@@ -89,6 +90,11 @@ export function AvailabilityForm({ next = "/my-loop", join = false }: { next?: s
       );
       return;
     }
+    const problem = dateProblem(current, fromValue, endValue);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -111,7 +117,7 @@ export function AvailabilityForm({ next = "/my-loop", join = false }: { next?: s
       await Promise.all([qc.invalidateQueries({ queryKey: getGetMeQueryKey() }), qc.invalidateQueries({ queryKey: getGetJoinProfileQueryKey() })]);
       navigate(next);
     } catch {
-      setError("We couldn't save that. Please check the dates and try again.");
+      setError("We couldn't save that. Please check your details and try again.");
     } finally {
       setBusy(false);
     }

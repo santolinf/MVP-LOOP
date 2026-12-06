@@ -61,6 +61,11 @@ async function grantOffers() {
   if (changes.length > 0) await updateConsents({ changes });
 }
 
+function describeExpiry(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  return seconds >= 60 ? `${minutes} minute${minutes === 1 ? "" : "s"}` : `${seconds} seconds`;
+}
+
 /** Join step 3 (V33 "Account"): email, mobile, one-time code, introducer, terms and optional offers. No passwords. */
 export function RegisterStep() {
   const navigate = useNavigate();
@@ -114,11 +119,17 @@ export function RegisterStep() {
     if (cooldown > 0) return setStatus(`You can ask for another code in ${cooldown}s. The code we emailed is still valid until it expires.`);
     setBusy(true);
     try {
-      await requestOtp.mutateAsync({ data: { email: form.email.trim(), purpose: "REGISTER", clientType: "WEB" } });
+      const res = await requestOtp.mutateAsync({ data: { email: form.email.trim(), purpose: "REGISTER", clientType: "WEB" } });
       setSentTo(email);
       setCode("");
       setCooldown(RESEND_SECONDS);
-      setStatus(`We've emailed ${sentTo === email ? "a new" : "a"} code to ${form.email.trim()}. It expires shortly, so enter it now.`);
+      // The resend cooldown is only how soon another code can be requested; the code itself stays valid for the (longer) expiry window.
+      const expiry = res.status === 200 ? describeExpiry(res.data.expiresInSeconds) : null;
+      setStatus(
+        `We've emailed ${sentTo === email ? "a new" : "a"} code to ${form.email.trim()}. ${
+          expiry ? `It is valid for ${expiry}, and you can ask for another in ${RESEND_SECONDS} seconds.` : "It expires shortly, so enter it now."
+        }`,
+      );
     } catch (e) {
       const s = typeof e === "object" && e !== null ? (e as { status?: number }).status : undefined;
       if (s === 429) setCooldown(RESEND_SECONDS);

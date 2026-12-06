@@ -181,6 +181,10 @@ describe("OtpService", () => {
       await expect(request("another@example.com", "SIGN_IN", "8.8.8.8")).resolves.toMatchObject({ accepted: true });
     });
 
+    it("reports how long the code stays valid, separate from the resend cooldown (CF07)", async () => {
+      await expect(request("a@example.com")).resolves.toMatchObject({ resendAfterSeconds: 60, expiresInSeconds: 600 });
+    });
+
     it("frees the limit once the hour has passed", async () => {
       for (let i = 0; i < 5; i++) {
         await request("a@example.com");

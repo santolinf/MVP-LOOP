@@ -64,6 +64,13 @@ const SITUATION_LABELS: Record<string, string> = {
 const list = (items: string[], labels: Record<string, string>) => items.map((i) => labels[i] ?? i).join(", ");
 const rate = (pence: number | null) => (pence ? `£${Math.round(pence / 100)}/day` : "");
 
+/** Towns the contractor would work in: the ones they chose, plus their home city unless they opted out (QA CF02). */
+function workingTowns(j: JoinProfileDto): string[] {
+  const saved = (j.otherPlaces ?? []).length > 0 ? (j.otherPlaces ?? []) : j.otherLocations ? [j.otherLocations] : [];
+  const home = j.location?.trim();
+  return home && j.includeHomeCity !== false && !saved.some((t) => t.toLowerCase() === home.toLowerCase()) ? [home, ...saved] : saved;
+}
+
 /** The summary the reference GO LIVE screen shows: every answer given so far, in one place. */
 export function summaryItems(me: MeDto, title: string, skills: string[], j: JoinProfileDto, d: ProfileDetailsDto): [string, string][] {
   return [
@@ -82,11 +89,11 @@ export function summaryItems(me: MeDto, title: string, skills: string[], j: Join
     ["Security cleared", d.securityClearance === "YES" ? "Yes" : d.securityClearance === "NO" ? "No" : ""],
     ["Work pattern", list(j.workPatterns, PATTERN_LABELS)],
     ["Work locations", list(j.workLocations, LOCATION_LABELS)],
-    ["Other locations", (j.otherPlaces ?? []).length > 0 ? (j.otherPlaces ?? []).join(", ") : (j.otherLocations ?? "")],
+    ["Other locations", workingTowns(j).join(", ")],
     ["London areas", list(j.londonAreas, LONDON_LABELS)],
     ["Specific London areas", j.londonOther ?? ""],
     ["UK-wide remote", j.remoteUk === null ? "" : j.remoteUk ? "Yes" : "No"],
-    ["Hybrid days", j.hybridDays ? String(j.hybridDays) : ""],
+    ["Maximum office days per week", j.hybridDays ? String(j.hybridDays) : ""],
     ["Occasional travel", j.occasionalTravel === "YES" ? "Yes" : j.occasionalTravel === "NO" ? "No" : j.occasionalTravel === "DEPENDS" ? "Depends on location and frequency" : ""],
   ];
 }
