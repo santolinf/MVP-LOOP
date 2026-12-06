@@ -15,6 +15,8 @@ const FLAGS = [
 const CONFIG: Record<string, object> = {
   // TODO(spec): default email OTP limits; editable at runtime.
   "auth.otp": { codeLength: 6, ttlMinutes: 10, maxAttempts: 5, resendCooldownSeconds: 60, maxSendsPerHourPerEmail: 5, maxSendsPerHourPerIp: 20 },
+  // Phase 11A: supported app versions, served in the public config. No Admin editor until 11B: change by SQL with an audit note.
+  "app.versions": { ios: { minSupported: "1.0.0", latest: "1.0.0" }, android: { minSupported: "1.0.0", latest: "1.0.0" } },
   "freshness.thresholds.AVAILABLE_NOW": { currentDays: 7, needsConfirmationDays: 14 },
   "freshness.thresholds.ENDING_SOON": { currentDays: 14, needsConfirmationDays: 28 },
   "freshness.thresholds.IN_CONTRACT": { currentDays: 30, needsConfirmationDays: 60 },

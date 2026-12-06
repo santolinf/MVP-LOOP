@@ -5667,6 +5667,49 @@
               "claimed",
               "placesLeft"
             ]
+          },
+          "app": {
+            "type": "object",
+            "properties": {
+              "ios": {
+                "type": "object",
+                "properties": {
+                  "minSupported": {
+                    "type": "string",
+                    "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                  },
+                  "latest": {
+                    "type": "string",
+                    "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                  }
+                },
+                "required": [
+                  "minSupported",
+                  "latest"
+                ]
+              },
+              "android": {
+                "type": "object",
+                "properties": {
+                  "minSupported": {
+                    "type": "string",
+                    "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                  },
+                  "latest": {
+                    "type": "string",
+                    "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                  }
+                },
+                "required": [
+                  "minSupported",
+                  "latest"
+                ]
+              }
+            },
+            "required": [
+              "ios",
+              "android"
+            ]
           }
         },
         "required": [
