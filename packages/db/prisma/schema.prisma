@@ -63,6 +63,7 @@ model Session {
   createdAt           DateTime     @default(now()) @db.Timestamptz
 
   retiredRefreshTokens RetiredRefreshToken[]
+  device               Device?
 
   @@index([contractorId])
 }
@@ -76,6 +77,26 @@ model RetiredRefreshToken {
   session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])
+}
+
+/// The app install behind a MOBILE_APP session (Phase 11A, WP2). One per session; removed when the session is
+/// revoked or erased, so a signed-out device keeps no push reachability. `pushToken` is never logged or echoed.
+model Device {
+  id                 String      @id @default(uuid())
+  contractorId       String
+  sessionId          String      @unique
+  platform           AppPlatform
+  /// SHA-256 of the `x-device-id` header (a random per-install UUID).
+  installIdHash      String
+  appVersion         String
+  osVersion          String
+  pushToken          String?     @unique
+  pushTokenUpdatedAt DateTime?   @db.Timestamptz
+  createdAt          DateTime    @default(now()) @db.Timestamptz
+  lastSeenAt         DateTime    @default(now()) @db.Timestamptz
+  session            Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([contractorId])
 }
 
 model Contractor {

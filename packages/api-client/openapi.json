@@ -494,6 +494,47 @@
         ]
       }
     },
+    "/api/v1/me/device": {
+      "put": {
+        "operationId": "registerDevice",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterDeviceResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register or update the app install behind this session",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/preferences": {
       "get": {
         "operationId": "getPreferences",
@@ -3772,6 +3813,19 @@
                 },
                 "current": {
                   "type": "boolean"
+                },
+                "platform": {
+                  "type": "string",
+                  "enum": [
+                    "IOS",
+                    "ANDROID",
+                    null
+                  ],
+                  "nullable": true
+                },
+                "appVersion": {
+                  "type": "string",
+                  "nullable": true
                 }
               },
               "required": [
@@ -3779,7 +3833,9 @@
                 "clientType",
                 "createdAt",
                 "lastUsedAt",
-                "current"
+                "current",
+                "platform",
+                "appVersion"
               ]
             }
           }
@@ -4138,6 +4194,78 @@
           "availableFrom"
         ],
         "additionalProperties": false
+      },
+      "RegisterDeviceDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "IOS",
+              "ANDROID"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "osVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "pushToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "nullable": true
+          }
+        },
+        "required": [
+          "platform",
+          "appVersion",
+          "osVersion",
+          "pushToken"
+        ],
+        "additionalProperties": false
+      },
+      "RegisterDeviceResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "IOS",
+              "ANDROID"
+            ]
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "osVersion": {
+            "type": "string"
+          },
+          "pushTokenRegistered": {
+            "type": "boolean"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "appVersion",
+          "osVersion",
+          "pushTokenRegistered",
+          "lastSeenAt"
+        ]
       },
       "PreferencesDto": {
         "type": "object",

@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   rows: [] as Row[],
   seq: 0,
   retired: [] as { hash: string; sessionId: string; retiredAt: Date }[],
+  devices: [] as { sessionId: string; contractorId: string }[],
   audits: [] as Record<string, unknown>[],
   warns: [] as unknown[][],
 }));
@@ -51,6 +52,13 @@ vi.mock("@loop/db", () => {
       create: async ({ data }: { data: { hash: string; sessionId: string; retiredAt: Date } }) => void h.retired.push(data),
       findUnique: async ({ where }: { where: { hash: string } }) => h.retired.find((r) => r.hash === where.hash) ?? null,
     },
+    device: {
+      deleteMany: async ({ where }: { where: { sessionId?: string; contractorId?: string } }) => {
+        const before = h.devices.length;
+        h.devices = h.devices.filter((d) => !((where.sessionId === undefined || d.sessionId === where.sessionId) && (where.contractorId === undefined || d.contractorId === where.contractorId)));
+        return { count: before - h.devices.length };
+      },
+    },
     auditEvent: { create: async ({ data }: { data: Record<string, unknown> }) => void h.audits.push(data) },
     $transaction: async <T,>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(db),
   };
@@ -68,6 +76,7 @@ beforeEach(() => {
   h.rows.length = 0;
   h.seq = 0;
   h.retired.length = 0;
+  h.devices = [];
   h.audits.length = 0;
   h.warns.length = 0;
 });
@@ -199,6 +208,33 @@ describe("refresh", () => {
     await expect(svc.refresh(a.refreshToken ?? "", now)).rejects.toThrow("Invalid refresh token");
     const b = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
     await expect(svc.refresh(b.refreshToken ?? "", later(91 * 86_400))).rejects.toThrow("Invalid refresh token");
+  });
+});
+
+describe("devices follow the session", () => {
+  const addDevice = (sessionId: string, contractorId = "c1") => void h.devices.push({ sessionId, contractorId });
+  it("revoke removes that session's device only", async () => {
+    const a = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    const b = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    addDevice(a.sessionId);
+    addDevice(b.sessionId);
+    await svc.revoke(a.sessionId, "c1", now);
+    expect(h.devices.map((d) => d.sessionId)).toEqual([b.sessionId]);
+  });
+  it("revokeAll removes every device of the contractor and no one else's", async () => {
+    const a = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    const b = await svc.create({ contractorId: "c2", clientType: "MOBILE_APP", now });
+    addDevice(a.sessionId);
+    addDevice(b.sessionId, "c2");
+    await svc.revokeAll("c1", now);
+    expect(h.devices.map((d) => d.sessionId)).toEqual([b.sessionId]);
+  });
+  it("a refresh reuse removes the device", async () => {
+    const a = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    addDevice(a.sessionId);
+    await svc.refresh(a.refreshToken ?? "", later(60));
+    await svc.refresh(a.refreshToken ?? "", later(120)).catch(() => undefined);
+    expect(h.devices).toHaveLength(0);
   });
 });
 

@@ -124,6 +124,7 @@ export class PrivacyService {
       await prisma.$transaction([
         prisma.contractor.update({ where: { id: contractorId }, data: { erasureRequestedAt: now, live: false, searchSuppressed: true } }),
         prisma.session.updateMany({ where: { contractorId, revokedAt: null }, data: { revokedAt: now, refreshTokenHash: null } }),
+        prisma.device.deleteMany({ where: { contractorId } }),
       ]);
       await this.audit.record({
         actorId: contractorId,

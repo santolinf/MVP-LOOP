@@ -10,6 +10,8 @@ import {
   MeSchema,
   NameSchema,
   PhotoCompleteRequestSchema,
+  RegisterDeviceResultSchema,
+  RegisterDeviceSchema,
   PhotoPresignRequestSchema,
   PhotoPresignResponseSchema,
   PhotoSchema,
@@ -23,6 +25,7 @@ import {
 import { ConsentService } from "../consent/consent.service.js";
 import { CurrentContractor } from "./current-contractor.js";
 import { DetailsService } from "./details.service.js";
+import { DeviceService } from "./device.service.js";
 import { GoLiveService } from "./go-live.service.js";
 import { JoinProfileService } from "./join-profile.service.js";
 import { ProfileService } from "./profile.service.js";
@@ -47,6 +50,8 @@ class PhotoDto extends createZodDto(PhotoSchema) {}
 class PhotoPresignRequestDto extends createZodDto(PhotoPresignRequestSchema) {}
 class PhotoPresignResponseDto extends createZodDto(PhotoPresignResponseSchema) {}
 class PhotoCompleteRequestDto extends createZodDto(PhotoCompleteRequestSchema) {}
+class RegisterDeviceDto extends createZodDto(RegisterDeviceSchema) {}
+class RegisterDeviceResultDto extends createZodDto(RegisterDeviceResultSchema) {}
 
 @ApiTags("me")
 @Controller("me")
@@ -61,6 +66,7 @@ export class MeController {
     @Inject(DetailsService) private readonly details: DetailsService,
     @Inject(JoinProfileService) private readonly joinProfile: JoinProfileService,
     @Inject(PhotoService) private readonly photo: PhotoService,
+    @Inject(DeviceService) private readonly devices: DeviceService,
   ) {}
 
   @Get()
@@ -84,6 +90,21 @@ export class MeController {
     @Headers("idempotency-key") _key: string,
   ): Promise<MeDto> {
     return this.me.confirmAvailability(id, body);
+  }
+
+  /** App sessions only. Replaces the device record for the caller's session; repeating a request is harmless. */
+  @Put("device")
+  @ApiOperation({ operationId: "registerDevice", summary: "Register or update the app install behind this session" })
+  @ApiBody({ type: RegisterDeviceDto })
+  @ApiHeader({ name: "x-device-id", required: true })
+  @ApiOkResponse({ type: RegisterDeviceResultDto })
+  registerDevice(
+    @CurrentContractor() id: string,
+    @Body() body: RegisterDeviceDto,
+    @Req() req: { sessionId?: string },
+    @Headers("x-device-id") installId: string | undefined,
+  ): Promise<RegisterDeviceResultDto> {
+    return this.devices.register(id, req.sessionId, installId, body);
   }
 
   @Get("preferences")

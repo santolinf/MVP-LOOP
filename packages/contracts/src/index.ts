@@ -16,3 +16,4 @@ export * from "./join-profile.js";
 export * from "./messaging.js";
 export * from "./admin.js";
 export * from "./photo.js";
+export * from "./device.js";
