@@ -1,9 +1,15 @@
 import { prisma } from "./client.js";
 
-// payouts.live, agency.access and profit_sharing stay disabled in every seed.
-const FLAGS = ["payouts.live", "agency.access", "profit_sharing.live"];
-// New in the change plan; both default off.
-const NEW_FLAGS = ["freshness.visibilityEffects", "reminders.paused", "auth.attestation", "founding.require_app_signin"];
+// Every flag is seeded disabled: payouts.live, agency.access and profit_sharing.live must stay off.
+const FLAGS = [
+  "payouts.live",
+  "agency.access",
+  "profit_sharing.live",
+  "freshness.visibilityEffects",
+  "reminders.paused",
+  "auth.attestation",
+  "founding.require_app_signin",
+];
 
 // TODO(spec): Q3 thresholds and plan 3.3 reminder defaults; editable at runtime.
 const CONFIG: Record<string, object> = {
@@ -40,7 +46,7 @@ async function seedBootstrapAdmin() {
 }
 
 async function main() {
-  for (const key of [...FLAGS, ...NEW_FLAGS]) {
+  for (const key of FLAGS) {
     await prisma.featureFlag.upsert({ where: { key }, update: {}, create: { key, enabled: false } });
   }
   for (const [key, value] of Object.entries(CONFIG)) {

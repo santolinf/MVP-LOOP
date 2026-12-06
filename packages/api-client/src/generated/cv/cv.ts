@@ -762,7 +762,90 @@ export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtr
 
 
 
-export type confirmExtractedFieldResponse200 = {
+export type retryExtractionResponse200 = {
+  data: ExtractionReviewDto
+  status: 200
+}
+
+export type retryExtractionResponseSuccess = (retryExtractionResponse200) & {
+  headers: Headers;
+};
+;
+
+export type retryExtractionResponse = (retryExtractionResponseSuccess)
+
+export const getRetryExtractionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/cv/uploads/${id}/extraction/retry`
+}
+
+/**
+ * @summary Read the stored CV again after a failed or timed-out attempt (no re-upload)
+ */
+export const retryExtraction = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<retryExtractionResponse> => {
+
+  return customFetch<retryExtractionResponse>(getRetryExtractionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryExtractionMutationKey = () => ['retryExtraction'] as const;
+
+export const getRetryExtractionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryExtraction>>, TError,RetryExtractionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryExtraction>>, TError,RetryExtractionMutationVariables, TContext> => {
+
+const mutationKey = getRetryExtractionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryExtraction>>, RetryExtractionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryExtraction(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryExtractionMutationResult = NonNullable<Awaited<ReturnType<typeof retryExtraction>>>
+
+    export type RetryExtractionMutationError = unknown
+    export type RetryExtractionMutationVariables = {id: string}
+
+    /** @summary Read the stored CV again after a failed or timed-out attempt (no re-upload) */
+export const useRetryExtraction = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryExtraction>>, TError,RetryExtractionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryExtraction>>,
+        TError,
+        RetryExtractionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryExtractionMutationOptions(options), queryClient);
+    }
+    export type confirmExtractedFieldResponse200 = {
   data: ExtractedFieldDto
   status: 200
 }

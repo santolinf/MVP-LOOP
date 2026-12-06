@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   upload: null as null | { id: string; contractorId: string | null; status: string; objectKey: string | null; detectedType: string | null },
-  run: null as null | { cvUploadId: string; status: string; fields?: unknown; error?: string | null },
+  run: null as null | { cvUploadId: string; status: string; fields?: unknown; error?: string | null; createdAt?: Date },
 }));
 
 vi.mock("@loop/db", () => ({
@@ -32,6 +32,7 @@ vi.mock("../../modules/cv/cv-changes.js", () => ({ proposeCvChanges: propose }))
 
 const { runCvExtract, failExhaustedRun, MockLlmProvider } = await import("../cv-extract.job.js");
 const { TextExtractionError } = await import("../../modules/extraction/text/document-text-extractor.js");
+const { LlmUnavailableError } = await import("../../modules/extraction/llm/llm-errors.js");
 
 const CV =
   "Jane Doe. Senior Platform Engineer with ten years of experience in London. Skills include Kubernetes, Terraform and TypeScript.";
@@ -43,6 +44,7 @@ function deps(text: string, llmOut: unknown) {
     minConfidence: 0.5,
     minChars: 20,
     maxTextChars: 10_000,
+    deadlineMs: 90_000,
   };
 }
 
@@ -150,5 +152,53 @@ describe("runCvExtract", () => {
   it("treats invalid LLM output as no fields", async () => {
     expect(await runCvExtract({ uploadId: "u1" }, deps(CV, { fields: "nope" }))).toBe("COULD_NOT_READ");
     expect(h.run?.error).toBe("NO_FIELDS");
+  });
+
+  describe("AI failure and deadline (Phase 4A.3)", () => {
+    it.each([
+      ["TIMEOUT", "TIMED_OUT"],
+      ["UNAVAILABLE", "AI_UNAVAILABLE"],
+    ] as const)("an LLM %s ends the run as %s at once, without a queue retry", async (kind, code) => {
+      const d = deps(CV, {});
+      d.llm.extractFields.mockRejectedValueOnce(new LlmUnavailableError(kind, "vertex: x", false));
+      expect(await runCvExtract({ uploadId: "u1" }, d)).toBe("COULD_NOT_READ");
+      expect(h.run?.status).toBe("COULD_NOT_READ");
+      expect(h.run?.error).toBe(code);
+    });
+
+    it("rethrows an unexpected LLM-step error so the queue retries", async () => {
+      const d = deps(CV, {});
+      d.llm.extractFields.mockRejectedValueOnce(new Error("database down"));
+      await expect(runCvExtract({ uploadId: "u1" }, d)).rejects.toThrow("database down");
+      expect(h.run?.status).toBe("PENDING");
+    });
+
+    it("gives the LLM the remaining time as an abort signal", async () => {
+      const d = deps(CV, {});
+      await runCvExtract({ uploadId: "u1" }, d);
+      const [, options] = d.llm.extractFields.mock.calls[0] as unknown as [string, { signal: AbortSignal }];
+      expect(options.signal).toBeInstanceOf(AbortSignal);
+      expect(options.signal.aborted).toBe(false);
+    });
+
+    it("ends as TIMED_OUT without calling the LLM when the deadline has already passed (for example after queue retries)", async () => {
+      h.run = { cvUploadId: "u1", status: "PENDING", createdAt: new Date(Date.now() - 200_000) };
+      const d = deps(CV, {});
+      expect(await runCvExtract({ uploadId: "u1" }, d)).toBe("COULD_NOT_READ");
+      expect(d.llm.extractFields).not.toHaveBeenCalled();
+      expect(h.run?.error).toBe("TIMED_OUT");
+    });
+
+    it("a late result never overwrites a run that was already closed", async () => {
+      const out = { fields: [{ key: "currentRole", value: "Senior Platform Engineer", sourceExcerpt: "Senior Platform Engineer", confidence: 0.9 }] };
+      const d = deps(CV, out);
+      d.llm.extractFields.mockImplementationOnce(async () => {
+        h.run = { ...(h.run as NonNullable<typeof h.run>), status: "COULD_NOT_READ", error: "TIMED_OUT" };
+        return out;
+      });
+      await runCvExtract({ uploadId: "u1" }, d);
+      expect(h.run?.status).toBe("COULD_NOT_READ");
+      expect(h.run?.error).toBe("TIMED_OUT");
+    });
   });
 });

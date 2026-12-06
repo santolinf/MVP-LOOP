@@ -16,11 +16,6 @@ For any provider, publish SPF, DKIM and DMARC for the sending domain, and keep `
 
 ## Provider recipes
 
-- **AWS SES (London, `eu-west-2`)**: verify the domain (Easy DKIM + custom MAIL FROM), request production access (out of
-  sandbox), create SMTP credentials (`email-smtp.eu-west-2.amazonaws.com`, 587). Events: a configuration set with an
-  event destination to SNS, then forward to the webhook. SNS posts its own format (and needs signature verification and
-  a subscription confirmation), so it needs an adapter or a small forwarder (Lambda) that posts the neutral shape. Not
-  built yet.
 - **Google Cloud**: has no email service, and blocks outbound port 25 from Compute; use a third-party SMTP provider on 587.
 - **SendGrid / Mailgun / Postmark (SMTP)**: use the provider's SMTP host and API-key credentials. Each has a
   webhook feature; point it at a forwarder or adapter that posts the neutral shape. Postmark's own format is already

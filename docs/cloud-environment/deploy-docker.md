@@ -36,14 +36,14 @@ Targeting a remote daemon: `export DOCKER_HOST=tcp://<host>:2375` first (the bui
 | `LOOP_TAG`          | no       | Image tag, default `latest`.                                            |
 | `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD` | yes | Any SMTP provider; production requires TLS and credentials ([deploy-email.md](deploy-email.md)). |
 | `EMAIL_WEBHOOK_SECRET` | no | Bounce/complaint webhook password; without it bounces are not processed. |
-| `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | yes | Private S3-compatible bucket. Add `S3_ENDPOINT` for anything other than AWS S3. |
+| `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | yes | Private S3-compatible bucket. Set `S3_ENDPOINT` to the provider's endpoint. |
 | `CLAMAV_URL`, `CLAMAV_AUTH_TOKEN` | yes | Malware scanner (https) and its shared token (≥ 32 chars). Enforced at boot. |
 
 ## Object storage and malware scanning
 
 Neither runs in this compose file, and neither is tied to a cloud. The app needs a private **S3-compatible bucket**
 and a **scanner that honours `POST /scan`** ([ADR 0012](../design-and-planning/adr/0012-cloud-agnostic-storage-and-scanning.md)). The
-reference scanner is built from `infra/clamav-scanner`. Provider recipes (Google Cloud, AWS, self-hosted), the
+reference scanner is built from `infra/clamav-scanner`. Provider recipes (Google Cloud, self-hosted), the
 `gcloud run deploy` command and how to check a new backend are in
 [deploy-storage-and-scanning.md](deploy-storage-and-scanning.md). Scanning fails closed: if the scanner is down,
 uploads are rejected, never promoted unscanned.
@@ -86,5 +86,4 @@ See [ci-cd-pipeline.md](ci-cd-pipeline.md) for the CI/CD design, secrets, deploy
 
 ## Not covered yet
 
-The whole-platform hosting decision (the `infra/` CDK stacks still describe AWS: ECS Fargate, RDS, S3, Secrets
-Manager, whereas storage and scanning above are Google Cloud), and a DB-aware readiness check (`/api/v1/health` currently only reports process liveness).
+The whole-platform production hosting decision (Google Cloud is the MVP target; no production infrastructure code exists yet), and a DB-aware readiness check (`/api/v1/health` currently only reports process liveness).

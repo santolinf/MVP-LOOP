@@ -76,6 +76,9 @@ CREATE TABLE "Contractor" (
     "firstAppSignInSessionId" TEXT,
     "erasureRequestedAt" TIMESTAMPTZ,
     "erasedAt" TIMESTAMPTZ,
+    "photoKey" TEXT,
+    "photoContentType" TEXT,
+    "photoUpdatedAt" TIMESTAMPTZ,
     "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMPTZ NOT NULL,
 
@@ -296,6 +299,7 @@ CREATE TABLE "CvUpload" (
     "ipHash" TEXT,
     "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "completedAt" TIMESTAMPTZ,
+    "lastScannedAt" TIMESTAMPTZ,
 
     CONSTRAINT "CvUpload_pkey" PRIMARY KEY ("id")
 );
@@ -368,10 +372,43 @@ CREATE TABLE "ContractorProfileDetails" (
     "securityClearance" TEXT,
     "ir35Status" TEXT,
     "workPattern" TEXT,
+    "summary" TEXT,
+    "qualifications" TEXT,
     "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT "ContractorProfileDetails_pkey" PRIMARY KEY ("contractorId")
+);
+
+-- CreateTable
+CREATE TABLE "ContractorJoinProfile" (
+    "contractorId" TEXT NOT NULL,
+    "preferredRoles" TEXT[],
+    "additionalRoles" TEXT,
+    "linkedinUrl" TEXT,
+    "location" TEXT,
+    "locationConfirmed" BOOLEAN NOT NULL DEFAULT false,
+    "noticePeriodText" TEXT,
+    "earliestStartDate" DATE,
+    "targetDayRatePence" INTEGER,
+    "minDayRatePence" INTEGER,
+    "usesUmbrella" BOOLEAN,
+    "umbrellaProvider" TEXT,
+    "workLocations" TEXT[],
+    "otherLocations" TEXT,
+    "otherPlaces" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "includeHomeCity" BOOLEAN NOT NULL DEFAULT true,
+    "londonAreas" TEXT[],
+    "londonOther" TEXT,
+    "workLocationsConfirmed" BOOLEAN NOT NULL DEFAULT false,
+    "remoteUk" BOOLEAN,
+    "workPatterns" TEXT[],
+    "hybridDays" INTEGER,
+    "occasionalTravel" TEXT,
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT "ContractorJoinProfile_pkey" PRIMARY KEY ("contractorId")
 );
 
 -- CreateTable
@@ -689,6 +726,9 @@ CREATE INDEX "CvUpload_draftId_idx" ON "CvUpload"("draftId");
 
 -- CreateIndex
 CREATE INDEX "CvUpload_status_createdAt_idx" ON "CvUpload"("status", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "CvUpload_status_lastScannedAt_idx" ON "CvUpload"("status", "lastScannedAt");
 
 -- CreateIndex
 CREATE INDEX "CvUpload_ipHash_createdAt_idx" ON "CvUpload"("ipHash", "createdAt");

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExtractedField } from "@loop/contracts";
 import { EMPTY_PROFILE, type ProfileDraft } from "./join-draft";
-import { applyExtraction } from "./prefill";
+import { applyExtraction, touchedFields, type ProfileField } from "./prefill";
 
 let n = 0;
 const f = (key: ExtractedField["key"], suggestedValue: string, confidence = 0.9): ExtractedField => ({
@@ -71,12 +71,12 @@ describe("applyExtraction", () => {
     expect(out.preferredRoles).toEqual(["Senior Data Engineer", "Lead Data Engineer", ""]);
   });
 
-  it("keeps skills in extraction order, de-duplicates, strips commas and caps at 20", () => {
+  it("keeps skills in extraction order, de-duplicates, strips commas and stops only at the 60-skill limit", () => {
     const out = applyExtraction(draft(), [f("skill", "AWS (EC2, S3)", 0.6), f("skill", "Go", 0.95), f("skill", "go", 0.5)]);
     expect(out.skills).toBe("AWS (EC2 S3), Go");
-    const many = Array.from({ length: 32 }, (_, i) => f("skill", `Skill${i + 1}`));
+    const many = Array.from({ length: 80 }, (_, i) => f("skill", `Skill${i + 1}`));
     const capped = applyExtraction(draft(), many).skills.split(", ");
-    expect(capped).toHaveLength(20);
+    expect(capped).toHaveLength(60);
     expect(capped[0]).toBe("Skill1");
   });
 
@@ -100,5 +100,76 @@ describe("applyExtraction", () => {
     const d = draft();
     expect(applyExtraction(d, [])).toBe(d);
     expect(applyExtraction(d, [f("summary", "x"), f("yearsExperience", "9")])).toBe(d);
+  });
+});
+
+describe("deliberate edits and clears are never overwritten (Phase 4A.3)", () => {
+  const suggestions = [
+    f("fullName", "Morgan Testcase"),
+    f("currentRole", "Lead Data Engineer"),
+    f("previousRole", "Data Engineer"),
+    f("previousRole", "BI Developer"),
+    f("skill", "Snowflake"),
+    f("skill", "dbt"),
+    f("location", "Leeds"),
+  ];
+
+  it("leaves a field the contractor typed into and then cleared empty", () => {
+    const touched = new Set<ProfileField>(["skills", "location"]);
+    const out = applyExtraction(draft(), suggestions, touched);
+    expect(out.skills).toBe("");
+    expect(out.location).toBe("");
+    expect(out.fullName).toBe("Morgan Testcase");
+    expect(out.title).toBe("Lead Data Engineer");
+  });
+
+  it("fills only the preferred-role slots the contractor has not touched", () => {
+    const out = applyExtraction(draft(), suggestions, new Set<ProfileField>(["role0"]));
+    expect(out.preferredRoles).toEqual(["", "Data Engineer", "BI Developer"]);
+  });
+
+  it("does not fill any role slot when all three were touched", () => {
+    const out = applyExtraction(draft(), suggestions, new Set<ProfileField>(["role0", "role1", "role2"]));
+    expect(out.preferredRoles).toEqual(["", "", ""]);
+  });
+
+  it("a late response after the contractor typed a title keeps their title", () => {
+    const typed = draft({ title: "My title" });
+    const out = applyExtraction(typed, suggestions, new Set<ProfileField>(["title"]));
+    expect(out.title).toBe("My title");
+  });
+
+  it("returns the same object when everything left is touched", () => {
+    const all = new Set<ProfileField>(["fullName", "title", "skills", "location", "role0", "role1", "role2"]);
+    const d = draft();
+    expect(applyExtraction(d, suggestions, all)).toBe(d);
+  });
+
+  it("is idempotent: applying the same response twice changes nothing the second time", () => {
+    const once = applyExtraction(draft(), suggestions);
+    expect(applyExtraction(once, suggestions)).toBe(once);
+  });
+
+  it("keeps all of more than 20 suggested skills in order", () => {
+    const many = Array.from({ length: 32 }, (_, i) => f("skill", `Skill${i + 1}`));
+    const out = applyExtraction(draft(), many);
+    expect(out.skills.split(", ")).toHaveLength(32);
+    expect(out.skills.startsWith("Skill1, Skill2")).toBe(true);
+  });
+});
+
+describe("touchedFields", () => {
+  it("reports exactly the fields that differ", () => {
+    const before = draft({ title: "A", preferredRoles: ["x", "", ""] });
+    const after = draft({ title: "B", skills: "Go", preferredRoles: ["x", "", "z"] });
+    expect(touchedFields(before, after)).toEqual(["title", "skills", "role2"]);
+  });
+
+  it("counts a cleared field as touched", () => {
+    expect(touchedFields(draft({ skills: "Go" }), draft({ skills: "" }))).toEqual(["skills"]);
+  });
+
+  it("reports nothing when nothing changed", () => {
+    expect(touchedFields(draft(), draft())).toEqual([]);
   });
 });

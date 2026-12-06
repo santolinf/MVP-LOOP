@@ -5,10 +5,18 @@
  * OpenAPI spec version: 1
  */
 import type { ExtractionReviewDtoFieldsItem } from './extractionReviewDtoFieldsItem';
+import type { ExtractionReviewDtoReason } from './extractionReviewDtoReason';
 import type { ExtractionReviewDtoStatus } from './extractionReviewDtoStatus';
 
 export interface ExtractionReviewDto {
   uploadId: string;
   status: ExtractionReviewDtoStatus;
   fields: ExtractionReviewDtoFieldsItem[];
+  reason?: ExtractionReviewDtoReason;
+  retryable?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  retriesLeft?: number;
 }

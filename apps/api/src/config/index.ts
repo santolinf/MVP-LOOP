@@ -25,7 +25,7 @@ function loadEnvironmentFiles(): void {
 
 loadEnvironmentFiles();
 
-// Dev/test only; production must supply real secrets (from Secrets Manager).
+// Dev/test only; production must supply real secrets (from the platform's secret store).
 const DEV_SECRET = "dev-only-secret-do-not-use-in-production-0000";
 // Local scanner from docker-compose.yml (same token there).
 const DEV_CLAMAV_URL = "http://localhost:8080";
@@ -82,9 +82,9 @@ const EnvSchema = z
     /** Global per-device (x-device-id header) request budget per minute. */
     RATE_LIMIT_DEVICE_PER_MIN: z.coerce.number().int().min(1).default(300),
     /**
-     * Object storage contract (ADR 0012): any private S3-compatible bucket with SigV4 presigned URLs (AWS S3, MinIO,
-     * GCS interop, R2, ...). S3_ENDPOINT is omitted for AWS S3. Personal data: UK region only, which is a deployment
-     * requirement, so S3_REGION must be set explicitly in production.
+     * Object storage contract (ADR 0012): any private S3-compatible bucket with SigV4 presigned URLs (GCS interop, MinIO,
+     * R2, ...). Set S3_ENDPOINT for the provider; the S3 client's default endpoint is only right for AWS S3. Personal
+     * data: UK region only, which is a deployment requirement, so S3_REGION must be set explicitly in production.
      */
     S3_ENDPOINT: z.string().min(1).optional(),
     S3_REGION: z.string().min(1).optional(),
@@ -148,7 +148,12 @@ const EnvSchema = z
     // TODO(spec): verified callable in europe-west2 on 2 Dec 2026 (gemini-2.5-flash is listed there but returns 404). Confirm the
     // model and pin an exact version once the accuracy target is settled.
     VERTEX_MODEL: z.string().default("gemini-3.5-flash"),
-    VERTEX_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
+    /** One Vertex request. 45 s from the 4A.3 plan: a placeholder until real timings (the eval harness prints them) confirm it. */
+    VERTEX_TIMEOUT_MS: z.coerce.number().int().min(1000).default(45000),
+    /** Whole extraction (text, LLM and its one retry). After this the run ends as TIMED_OUT and the contractor can retry or continue manually. */
+    EXTRACTION_DEADLINE_MS: z.coerce.number().int().min(5000).default(90000),
+    /** Manual Retry presses allowed per uploaded CV. */
+    EXTRACTION_MANUAL_RETRIES: z.coerce.number().int().min(0).default(3),
   })
   .superRefine((env, ctx) => {
     if (env.LLM_PROVIDER === "vertex" && !env.VERTEX_PROJECT)

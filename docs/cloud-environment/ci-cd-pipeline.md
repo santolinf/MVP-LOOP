@@ -2,7 +2,7 @@
 
 Turns the manual steps in [deploy-docker.md](deploy-docker.md) into an automated pipeline. The SSH variant is now
 in `.github/workflows/deploy.yml` (untested until the `production` Environment and secrets exist); `ci.yml` has `workflow_call`.
-The AWS path remains a `TODO(spec)`.
+A managed-platform (registry plus platform deploy) path remains a `TODO(spec)` until the production target is decided.
 
 ## Pipeline overview
 
@@ -41,13 +41,13 @@ Set the Environment to require a reviewer. Rotate `SESSION_SECRET`/`JWT_SECRET` 
 
 ## Reaching the Docker host
 
-The current host uses `tcp://192.168.1.178:2375`: **unauthenticated and plain text, and a private LAN address.**
+A Docker daemon exposed as `tcp://<host>:2375` is **unauthenticated and plain text**, and is typically a private LAN address.
 A GitHub-hosted runner cannot reach it and it must not be exposed to the internet (it is root on the host).
 Use one of:
 
 1. **Docker over SSH (recommended):** `DOCKER_HOST=ssh://$DEPLOY_USER@$DEPLOY_HOST`. Needs Docker CLI on the runner and SSH access to the host.
 2. **Self-hosted runner on the LAN:** keep `tcp://` but only on that trusted network.
-3. **Registry pull (best for AWS later):** CI builds and pushes images; the host only pulls. See "Registry variant".
+3. **Registry pull (best for a managed platform later):** CI builds and pushes images; the host only pulls. See "Registry variant".
 
 ## Deploy job (SSH variant)
 
@@ -116,7 +116,7 @@ Notes:
 - `--remove-orphans` is project-scoped (`loop-prod`), so it will not touch the dev stack.
 - Tagging images with the commit SHA (`LOOP_TAG`) gives a rollback handle.
 
-## Registry variant (recommended before AWS)
+## Registry variant (recommended before a managed platform)
 
 Requires a small compose change (not made yet): give `app` and `migrate` `image:` references to a registry
 (e.g. `ghcr.io/<org>/loop:${LOOP_TAG}`) and keep `build:` only in a separate `docker-compose.build.yml` override.
@@ -125,9 +125,10 @@ Requires a small compose change (not made yet): give `app` and `migrate` `image:
 2. Scan the images (e.g. Trivy) and fail on critical findings.
 3. Deploy job: `compose pull && compose up -d`. The host never builds.
 
-For ECS Fargate the same two images apply: run `migrate` as a one-off task before updating the service, and run
-the `runtime` image with `APP_ROLE=all` or separate `api`/`worker` services. Config comes from Secrets Manager
-instead of `.env.prod`. That work lives in `infra/` and the `deploy.yml` TODO (OIDC role in eu-west-2, `cdk deploy`).
+On a managed container platform (for example Cloud Run) the same two images apply: run `migrate` as a one-off job before
+updating the service, and run the `runtime` image with `APP_ROLE=all` or separate `api`/`worker` services. Config comes from
+the platform's secret store instead of `.env.prod`. Provider-specific infrastructure belongs in `infra/terraform/<provider>/`,
+and the CI side in the `deploy.yml` TODO (workload-identity auth, no long-lived keys).
 
 ## Rollback
 

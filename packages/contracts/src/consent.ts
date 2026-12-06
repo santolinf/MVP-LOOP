@@ -89,7 +89,8 @@ export type GoLiveResult = z.infer<typeof GoLiveResultSchema>;
 export const ManualProfileSchema = z
   .object({
     headline: z.string().trim().min(1).max(200).nullable(),
-    skills: z.array(z.string().trim().min(1).max(60)).max(20),
+    // Mirrors MAX_PROFILE_SKILLS in @loop/domain (contracts depends only on zod); an apps/api test checks they match.
+    skills: z.array(z.string().trim().min(1).max(60)).max(60),
   })
   .strict();
 export type ManualProfile = z.infer<typeof ManualProfileSchema>;

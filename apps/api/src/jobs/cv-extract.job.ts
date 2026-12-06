@@ -1,11 +1,13 @@
 import type { PgBoss } from "pg-boss";
 import { prisma } from "@loop/db";
-import { isReadableCvText, verifyExtraction } from "@loop/domain";
+import { RUN_ERROR_AI_UNAVAILABLE, RUN_ERROR_NO_FIELDS, RUN_ERROR_TIMED_OUT, isReadableCvText, verifyExtraction } from "@loop/domain";
 import { LlmOutputSchema, type LlmOutput } from "@loop/contracts";
+import { logger } from "../common/logger.js";
 import { loadEnv } from "../config/index.js";
 import { proposeCvChanges } from "../modules/cv/cv-changes.js";
 import { StorageService } from "../modules/cv/storage.service.js";
 import { buildRealLlmProvider } from "../modules/extraction/llm/build-llm-provider.js";
+import { LlmUnavailableError, type LlmCallOptions } from "../modules/extraction/llm/llm-errors.js";
 import { DocumentTextExtractor, TextExtractionError } from "../modules/extraction/text/document-text-extractor.js";
 
 export const CV_EXTRACT_JOB = "cv.extract";
@@ -14,8 +16,12 @@ export interface CvExtractJobData {
   uploadId: string;
 }
 
-/** Retry policy applied when enqueuing (see CvService.complete). */
-export const CV_EXTRACT_SEND_OPTIONS = { retryLimit: 3, retryDelay: 30, retryBackoff: true } as const;
+/**
+ * Retry policy applied when enqueuing (see CvService.complete). Only for failures outside the AI call (storage, the
+ * database): an AI failure or timeout ends the run at once as a recoverable state, so the contractor is never left
+ * waiting through minutes of queue backoff (Phase 4A.3).
+ */
+export const CV_EXTRACT_SEND_OPTIONS = { retryLimit: 2, retryDelay: 5, retryBackoff: false } as const;
 
 /** Turns a stored CV object into plain text. */
 export interface TextExtractor {
@@ -24,7 +30,8 @@ export interface TextExtractor {
 
 /** Sends CV text (and nothing else, for data minimisation) to an LLM and returns candidate fields. */
 export interface LlmProvider {
-  extractFields(cvText: string): Promise<unknown>;
+  /** Throws LlmUnavailableError when the model cannot answer in time; `options.signal` carries the overall deadline. */
+  extractFields(cvText: string, options?: LlmCallOptions): Promise<unknown>;
 }
 
 /**
@@ -43,10 +50,12 @@ export interface CvExtractDeps {
   minConfidence: number;
   minChars: number;
   maxTextChars: number;
+  /** Whole-run budget (text, LLM and its retry). Past it the run ends as TIMED_OUT. */
+  deadlineMs: number;
 }
 
 /** Job-level reason: text was read but the LLM produced no verified fields (distinct from a text-extraction failure). */
-export const NO_FIELDS = "NO_FIELDS";
+export const NO_FIELDS = RUN_ERROR_NO_FIELDS;
 
 const TERMINAL = new Set(["READY", "COULD_NOT_READ"]);
 
@@ -66,16 +75,18 @@ export async function runCvExtract(data: CvExtractJobData, deps: CvExtractDeps):
     return existing.status;
   }
 
-  await prisma.extractionRun.upsert({
+  const run = await prisma.extractionRun.upsert({
     where: { cvUploadId: upload.id },
     create: { cvUploadId: upload.id, contractorId: upload.contractorId, status: "PENDING" },
     update: { status: "PENDING", error: null },
   });
+  const startedAt = run?.createdAt ? new Date(run.createdAt).getTime() : Date.now();
 
-  // `error` is only ever a reason code (never CV content); success clears it.
+  // `error` is only ever a reason code (never CV content); success clears it. Only a PENDING run is closed, so a run
+  // already ended as timed out (or reset by a retry) is never overwritten by a late result from an earlier attempt.
   const finish = (status: string, fields: unknown[] = [], error: string | null = null) =>
-    prisma.extractionRun.update({
-      where: { cvUploadId: upload.id },
+    prisma.extractionRun.updateMany({
+      where: { cvUploadId: upload.id, status: "PENDING" },
       data: { status, fields: fields as never, error, completedAt: new Date() },
     });
 
@@ -97,9 +108,27 @@ export async function runCvExtract(data: CvExtractJobData, deps: CvExtractDeps):
     return "COULD_NOT_READ";
   }
 
-  const parsed = LlmOutputSchema.safeParse(await deps.llm.extractFields(cvText));
+  const remainingMs = deps.deadlineMs - (Date.now() - startedAt);
+  if (remainingMs <= 0) {
+    await finish("COULD_NOT_READ", [], RUN_ERROR_TIMED_OUT);
+    return "COULD_NOT_READ";
+  }
+  let output: unknown;
+  try {
+    output = await deps.llm.extractFields(cvText, { signal: AbortSignal.timeout(remainingMs) });
+  } catch (err) {
+    // The model could not answer in time or at all: end the run now as a state the contractor can retry or work around.
+    if (err instanceof LlmUnavailableError) {
+      await finish("COULD_NOT_READ", [], err.kind === "TIMEOUT" ? RUN_ERROR_TIMED_OUT : RUN_ERROR_AI_UNAVAILABLE);
+      return "COULD_NOT_READ";
+    }
+    throw err;
+  }
+  const parsed = LlmOutputSchema.safeParse(output);
   const candidates = parsed.success ? parsed.data.fields : [];
   const verified = verifyExtraction(candidates, cvText, deps.minConfidence);
+  // Counts only, never values: shows whether a missing skill failed evidence, confidence or de-duplication.
+  logger.info({ uploadId: upload.id, candidates: candidates.length, kept: verified.fields.length, droppedByReason: verified.droppedByReason }, "cv extraction verified");
   if (verified.fields.length === 0) {
     await finish("COULD_NOT_READ", [], NO_FIELDS);
     return "COULD_NOT_READ";
@@ -137,6 +166,7 @@ export async function registerCvExtract(boss: PgBoss): Promise<void> {
     minConfidence: env.EXTRACTION_MIN_CONFIDENCE,
     minChars: env.EXTRACTION_MIN_CHARS,
     maxTextChars: env.EXTRACTION_MAX_TEXT_CHARS,
+    deadlineMs: env.EXTRACTION_DEADLINE_MS,
   };
   await boss.createQueue(CV_EXTRACT_JOB);
   await boss.work<CvExtractJobData>(CV_EXTRACT_JOB, async (jobs) => {

@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  getGetExtractionReviewQueryKey,
   getGetJoinProfileQueryKey,
   getGetManualProfileQueryKey,
   getGetMeQueryKey,
+  retryExtraction,
   useGetExtractionReview,
   useGetJoinProfile,
   useGetManualProfile,
@@ -13,7 +15,7 @@ import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primi
 import { useMe } from "../my-loop/use-me";
 import { readDraft } from "./draft-store";
 import { readProfileDraft, writeProfileDraft, type ProfileDraft } from "./join-draft";
-import { applyExtraction } from "./prefill";
+import { applyExtraction, touchedFields, type ProfileField } from "./prefill";
 import { PrefillNotice, type PrefillState } from "./prefill-notice";
 import { ProfileForm, profileProblems, saveProfileDraft } from "./profile-form";
 import { StepBar } from "./step-bar";
@@ -48,7 +50,11 @@ export function useServerProfileDraft(): { draft: ProfileDraft | null; ready: bo
  * account is created; a contractor who is already signed in has them saved straight away.
  * The CV step passes its upload id in `?upload=`; the AI suggestions for it fill only the fields still empty (A5).
  */
-const PREFILL_WAIT_MS = 5 * 60_000;
+/**
+ * The server ends every run within about two minutes (it reports a stuck run as timed out), so this is only a safety
+ * net for a lost connection: past it the screen stops waiting and offers Retry and Continue manually.
+ */
+const CLIENT_WAIT_MS = 150_000;
 const POLL_MS = 3000;
 
 export function ProfileStep() {
@@ -63,18 +69,32 @@ export function ProfileStep() {
   const [busy, setBusy] = useState(false);
 
   const uploadId = useSearchParams()[0].get("upload");
-  const [startedAt] = useState(() => Date.now());
+  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [waitExpired, setWaitExpired] = useState(false);
   const [applied, setApplied] = useState<boolean | null>(null);
+  // "Continue manually" stops waiting for good: any answer that arrives later is ignored, never applied over the form.
+  const [manual, setManual] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryFailed, setRetryFailed] = useState(false);
+  // Fields the contractor has typed into, edited or cleared. The AI never fills these, even if they are empty.
+  const touched = useRef(new Set<ProfileField>());
   const token = readDraft()?.draftToken;
   const review = useGetExtractionReview(uploadId ?? "", {
     query: {
       enabled: !!uploadId,
       retry: false,
-      refetchInterval: (q) => (q.state.data?.status === 200 && q.state.data.data.status === "PENDING" && Date.now() - startedAt < PREFILL_WAIT_MS ? POLL_MS : false),
+      refetchInterval: (q) => (q.state.data?.status === 200 && q.state.data.data.status === "PENDING" && !manual && !waitExpired ? POLL_MS : false),
     },
     request: token ? { headers: { "x-draft-token": token } } : undefined,
   });
   const extraction = review.data?.status === 200 ? review.data.data : null;
+
+  useEffect(() => {
+    if (!uploadId) return;
+    setWaitExpired(false);
+    const timer = setTimeout(() => setWaitExpired(true), Math.max(0, CLIENT_WAIT_MS - (Date.now() - startedAt)));
+    return () => clearTimeout(timer);
+  }, [uploadId, startedAt]);
 
   // A signed-in contractor edits what is stored, not an old browser draft. Applied once.
   useEffect(() => {
@@ -86,21 +106,52 @@ export function ProfileStep() {
   // Pre-populate once, after the stored profile (if any) has loaded, so suggestions never replace stored or typed answers.
   const serverSettled = !isPending && (!me || loaded);
   useEffect(() => {
-    if (applied !== null || !serverSettled || extraction?.status !== "READY") return;
+    if (applied !== null || manual || retrying || !serverSettled || extraction?.status !== "READY") return;
     const before = value;
-    const next = applyExtraction(before, extraction.fields);
-    setValue((current) => (current === before ? next : applyExtraction(current, extraction.fields)));
+    const next = applyExtraction(before, extraction.fields, touched.current);
+    setValue((current) => (current === before ? next : applyExtraction(current, extraction.fields, touched.current)));
     setApplied(next !== before);
-  }, [applied, serverSettled, extraction, value]);
+  }, [applied, manual, retrying, serverSettled, extraction, value]);
 
-  const timedOut = extraction?.status === "PENDING" && Date.now() - startedAt >= PREFILL_WAIT_MS;
+  /** Every edit the contractor makes is recorded, so a response that arrives later cannot refill a field they cleared. */
+  function edit(next: ProfileDraft) {
+    for (const field of touchedFields(value, next)) touched.current.add(field);
+    setValue(next);
+  }
+
+  /** Reads the already-stored CV again. Nothing is uploaded, and nothing the contractor has typed is changed. */
+  async function retry() {
+    if (!uploadId || retrying) return;
+    setRetrying(true);
+    setRetryFailed(false);
+    try {
+      const res = await retryExtraction(uploadId, token ? { headers: { "x-draft-token": token } } : undefined);
+      if ((res.status as number) !== 200) throw new Error("retry not started");
+      qc.setQueryData(getGetExtractionReviewQueryKey(uploadId), res);
+      setManual(false);
+      setApplied(null);
+      setStartedAt(Date.now());
+    } catch {
+      setRetryFailed(true);
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  const pendingTooLong = extraction?.status === "PENDING" && waitExpired;
+  const failed = review.isError || extraction?.status === "COULD_NOT_READ" || pendingTooLong || (!!review.data && !extraction);
   const prefill: PrefillState = !uploadId
     ? "none"
-    : applied
-      ? "filled"
-      : review.isError || extraction?.status === "COULD_NOT_READ" || applied === false || timedOut || (review.data && !extraction)
-        ? "unavailable"
-        : "reading";
+    : manual
+      ? "manual"
+      : applied
+        ? "filled"
+        : failed
+          ? "failed"
+          : applied === false
+            ? "kept"
+            : "reading";
+  const failure = extraction?.status === "COULD_NOT_READ" ? extraction : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -140,13 +191,21 @@ export function ProfileStep() {
           correct, confirm and add anything missing.
         </Muted>
         <div className="mb-6">
-          <PrefillNotice state={prefill} />
+          <PrefillNotice
+            state={prefill}
+            reason={failure?.reason ?? (pendingTooLong ? "TIMED_OUT" : "AI_UNAVAILABLE")}
+            retryable={failure ? (failure.retryable ?? false) : pendingTooLong}
+            busy={retrying}
+            retryFailed={retryFailed}
+            onRetry={retry}
+            onContinue={() => setManual(true)}
+          />
         </div>
         {isPending ? (
           <Muted>Loading…</Muted>
         ) : (
           <form onSubmit={submit} noValidate className="grid gap-5">
-            <ProfileForm value={value} onChange={setValue} signedIn={!!me} />
+            <ProfileForm value={value} onChange={edit} signedIn={!!me} />
             {problems.length > 0 && (
               <ul role="alert" className="grid gap-1 text-orange">
                 {problems.map((p) => (

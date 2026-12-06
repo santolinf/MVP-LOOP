@@ -49,6 +49,8 @@ export function verifyField(field: CandidateField, cvText: string, minConfidence
 export interface VerifiedExtraction {
   fields: Array<CandidateField & { key: ExtractionFieldKey }>;
   dropped: number;
+  /** Counts only (never values), so a missing skill can be traced to evidence, confidence or duplication. */
+  droppedByReason: Partial<Record<DropReason | "DUPLICATE", number>>;
 }
 
 /** Drops unevidenced fields and duplicate (key, value) pairs; never invents or repairs data. */
@@ -56,21 +58,26 @@ export function verifyExtraction(candidates: CandidateField[], cvText: string, m
   const seen = new Set<string>();
   const fields: VerifiedExtraction["fields"] = [];
   let dropped = 0;
+  const droppedByReason: VerifiedExtraction["droppedByReason"] = {};
+  const drop = (reason: DropReason | "DUPLICATE") => {
+    dropped++;
+    droppedByReason[reason] = (droppedByReason[reason] ?? 0) + 1;
+  };
   for (const c of candidates) {
     const r = verifyField(c, cvText, minConfidence);
     if (!r.ok) {
-      dropped++;
+      drop(r.reason);
       continue;
     }
     const id = `${r.field.key}:${normaliseForMatch(r.field.value)}`;
     if (seen.has(id)) {
-      dropped++;
+      drop("DUPLICATE");
       continue;
     }
     seen.add(id);
     fields.push(r.field);
   }
-  return { fields, dropped };
+  return { fields, dropped, droppedByReason };
 }
 
 /** Too little readable text (scanned image, garbled export) means we show the "couldn't read this" fallback. */
@@ -81,3 +88,4 @@ export function isReadableCvText(text: string, minChars: number): boolean {
 export * from "./text.js";
 export * from "./evaluation.js";
 export * from "./profile-selection.js";
+export * from "./failure.js";

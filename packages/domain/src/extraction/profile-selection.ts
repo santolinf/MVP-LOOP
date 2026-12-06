@@ -6,7 +6,45 @@
 
 import { MAX_PREFERRED_ROLES } from "../profile/join-profile.js";
 
-export const MAX_PROFILE_SKILLS = 20;
+/**
+ * The most skills a profile holds. One documented limit, mirrored in `ManualProfileSchema` (contracts depends only on
+ * zod, so it carries a literal; apps/api tests fail if the two differ).
+ */
+export const MAX_PROFILE_SKILLS = 60;
+
+/**
+ * Common alternative spellings mapped to the usual name, so "Postgres" and "PostgreSQL" are one skill. Conservative on
+ * purpose: it only renames a technology the CV already named, never adds one.
+ */
+const SKILL_ALIASES: Record<string, string> = {
+  postgres: "PostgreSQL",
+  postgresql: "PostgreSQL",
+  "ms sql server": "SQL Server",
+  "microsoft sql server": "SQL Server",
+  mssql: "SQL Server",
+  k8s: "Kubernetes",
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  "node.js": "Node.js",
+  nodejs: "Node.js",
+  "node js": "Node.js",
+  "amazon web services": "AWS",
+  "google cloud platform": "GCP",
+  "ms excel": "Excel",
+  "microsoft excel": "Excel",
+  "ms power bi": "Power BI",
+  powerbi: "Power BI",
+  "power-bi": "Power BI",
+  "apache spark": "Spark",
+  "apache airflow": "Airflow",
+  "apache kafka": "Kafka",
+  "azure data factory": "Azure Data Factory",
+};
+
+/** The usual name for a skill (see SKILL_ALIASES); anything not in the table is returned as written. */
+export function canonicalSkill(skill: string): string {
+  return SKILL_ALIASES[skill.trim().toLowerCase()] ?? skill.trim();
+}
 
 const ROLE_ABBREVIATIONS: Record<string, string> = { sr: "senior", snr: "senior", jr: "junior", jnr: "junior", mgr: "manager" };
 const ROLE_FILLER = new Set(["and", "the", "of"]);
@@ -76,14 +114,15 @@ export function selectPreferredRoles(input: { title: string; existing: readonly 
 const cleanSkill = (s: string) => s.replace(/,/g, " ").replace(/\s+/g, " ").trim();
 
 /**
- * Skills in the order the extraction gave them (importance order), de-duplicated case-insensitively and capped, so a
- * long list never buries the skills the CV puts first.
+ * Skills in the order the extraction gave them (strongest first), with common aliases folded and duplicates removed
+ * case-insensitively, up to MAX_PROFILE_SKILLS. The limit is a payload guard, not a quality cut: it is well above what
+ * a CV evidences, and the first five stay the strongest.
  */
 export function selectSkills(candidates: readonly string[], max: number = MAX_PROFILE_SKILLS): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of candidates) {
-    const skill = cleanSkill(raw);
+    const skill = canonicalSkill(cleanSkill(raw));
     const key = skill.toLowerCase();
     if (!skill || seen.has(key)) continue;
     seen.add(key);

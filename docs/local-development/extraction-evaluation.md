@@ -66,7 +66,7 @@ values), so it can be shared or committed.
 ## What the profile review does with the result
 
 The extraction returns previous roles most recent first and skills in importance order. The join Profile review keeps that
-order (it does not re-sort by confidence), collapses near-duplicate roles, and caps skills at 20 and preferred roles at 3
+order (it does not re-sort by confidence), collapses near-duplicate roles, and caps skills at 60 (a payload guard, not a quality cut) and preferred roles at 3
 (`profile-selection.ts`). When labelling a CV, list `previousRole` and `skill` in that same order so the eval reflects
 what a contractor would see.
 
