@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { prisma } from "@loop/db";
+import { logger } from "../../common/logger.js";
 import type { AuthResult, ClientTypeValue, SessionItem } from "@loop/contracts";
 import { isReturnTargetId, type ReturnTargetId } from "@loop/domain";
 
@@ -163,18 +164,57 @@ export class SessionService {
     }
   }
 
-  /** Rotates the refresh token: the presented token is single use; a stale one fails with 401. */
+  /**
+   * Rotates the refresh token: the presented token is single use. Replaying a rotated token revokes the whole
+   * session (reuse detection). Every failure returns the same 401 so the response reveals nothing.
+   * Strict by design (D4): no grace window, so two parallel refreshes with one token also end the session.
+   */
   async refresh(refreshToken: string, now = new Date()): Promise<AuthResult> {
     const hash = sha256(refreshToken);
     const s = await prisma.session.findUnique({ where: { refreshTokenHash: hash } });
-    if (!s || s.revokedAt || s.expiresAt <= now) throw new UnauthorizedException("Invalid refresh token");
+    if (!s) {
+      const retired = await prisma.retiredRefreshToken.findUnique({ where: { hash } });
+      if (retired) await this.revokeForReuse(retired.sessionId, now);
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+    if (s.revokedAt || s.expiresAt <= now) throw new UnauthorizedException("Invalid refresh token");
     const next = randomBytes(32).toString("base64url");
-    const swapped = await prisma.session.updateMany({
-      where: { id: s.id, refreshTokenHash: hash, revokedAt: null },
-      data: { refreshTokenHash: sha256(next), lastUsedAt: now },
+    const rotated = await prisma.$transaction(async (tx) => {
+      const swapped = await tx.session.updateMany({
+        where: { id: s.id, refreshTokenHash: hash, revokedAt: null },
+        data: { refreshTokenHash: sha256(next), lastUsedAt: now },
+      });
+      if (swapped.count !== 1) return false;
+      await tx.retiredRefreshToken.create({ data: { hash, sessionId: s.id, retiredAt: now } });
+      return true;
     });
-    if (swapped.count !== 1) throw new UnauthorizedException("Invalid refresh token");
+    if (!rotated) {
+      // Lost a race: another request rotated this token first, so it has been presented twice.
+      await this.revokeForReuse(s.id, now);
+      throw new UnauthorizedException("Invalid refresh token");
+    }
     return this.result(s.contractorId, s.id, false, next, now);
+  }
+
+  /** Revokes a session whose retired refresh token was replayed, once, with an audit event and a warning (ids only). */
+  private async revokeForReuse(sessionId: string, now: Date): Promise<void> {
+    const revokedFor = await prisma.$transaction(async (tx) => {
+      const s = await tx.session.findUnique({ where: { id: sessionId } });
+      if (!s) return null;
+      const r = await tx.session.updateMany({ where: { id: s.id, revokedAt: null }, data: { revokedAt: now, refreshTokenHash: null } });
+      if (r.count !== 1) return null;
+      await tx.auditEvent.create({
+        data: {
+          actorType: "SYSTEM",
+          entityType: "Contractor",
+          entityId: s.contractorId,
+          action: "auth.refresh_reuse_detected",
+          after: { sessionId: s.id },
+        },
+      });
+      return s.contractorId;
+    });
+    if (revokedFor) logger.warn({ sessionId }, "refresh token reuse detected; session revoked");
   }
 
   async revoke(sessionId: string, contractorId: string, now = new Date()): Promise<void> {

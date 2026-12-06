@@ -11,10 +11,20 @@ interface Row {
   lastUsedAt: Date | null;
 }
 
-const h = vi.hoisted(() => ({ rows: [] as Row[], seq: 0 }));
+const h = vi.hoisted(() => ({
+  rows: [] as Row[],
+  seq: 0,
+  retired: [] as { hash: string; sessionId: string; retiredAt: Date }[],
+  audits: [] as Record<string, unknown>[],
+  warns: [] as unknown[][],
+}));
 
-vi.mock("@loop/db", () => ({
-  prisma: {
+vi.mock("../../../common/logger.js", () => ({
+  logger: { warn: (...a: unknown[]) => void h.warns.push(a), info: () => undefined, error: () => undefined },
+}));
+
+vi.mock("@loop/db", () => {
+  const db = {
     session: {
       create: async ({ data }: { data: Partial<Row> }) => {
         const row = { id: `s${++h.seq}`, revokedAt: null, createdAt: new Date(), lastUsedAt: null, ...data } as Row;
@@ -37,8 +47,15 @@ vi.mock("@loop/db", () => ({
       findMany: async ({ where }: { where: { contractorId: string; expiresAt: { gt: Date } } }) =>
         h.rows.filter((r) => r.contractorId === where.contractorId && !r.revokedAt && r.expiresAt > where.expiresAt.gt),
     },
-  },
-}));
+    retiredRefreshToken: {
+      create: async ({ data }: { data: { hash: string; sessionId: string; retiredAt: Date } }) => void h.retired.push(data),
+      findUnique: async ({ where }: { where: { hash: string } }) => h.retired.find((r) => r.hash === where.hash) ?? null,
+    },
+    auditEvent: { create: async ({ data }: { data: Record<string, unknown> }) => void h.audits.push(data) },
+    $transaction: async <T,>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(db),
+  };
+  return { prisma: db };
+});
 
 import { ACCESS_TOKEN_SECONDS, RETURN_TOKEN_SECONDS, WEB_IDLE_HOURS, WEB_SESSION_DAYS, SessionService } from "../session.service.js";
 
@@ -50,6 +67,9 @@ const later = (s: number) => new Date(now.getTime() + s * 1000);
 beforeEach(() => {
   h.rows.length = 0;
   h.seq = 0;
+  h.retired.length = 0;
+  h.audits.length = 0;
+  h.warns.length = 0;
 });
 
 describe("create", () => {
@@ -164,6 +184,12 @@ describe("refresh", () => {
     expect(second.refreshToken).not.toBe(first.refreshToken);
     expect(second.sessionId).toBe(first.sessionId);
     await expect(svc.refresh(first.refreshToken ?? "", later(120))).rejects.toThrow("Invalid refresh token");
+    // Replaying the old token is reuse: the session is revoked, so even the newest token stops working.
+    await expect(svc.refresh(second.refreshToken ?? "", later(120))).rejects.toThrow("Invalid refresh token");
+  });
+  it("keeps rotating while each token is used once", async () => {
+    const first = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    const second = await svc.refresh(first.refreshToken ?? "", later(60));
     await expect(svc.refresh(second.refreshToken ?? "", later(120))).resolves.toBeDefined();
   });
   it("rejects unknown, revoked and expired sessions", async () => {
@@ -173,6 +199,55 @@ describe("refresh", () => {
     await expect(svc.refresh(a.refreshToken ?? "", now)).rejects.toThrow("Invalid refresh token");
     const b = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
     await expect(svc.refresh(b.refreshToken ?? "", later(91 * 86_400))).rejects.toThrow("Invalid refresh token");
+  });
+});
+
+describe("refresh reuse detection", () => {
+  it("retires the old hash when rotating", async () => {
+    const first = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    await svc.refresh(first.refreshToken ?? "", later(60));
+    expect(h.retired).toHaveLength(1);
+    expect(h.retired[0]?.sessionId).toBe(first.sessionId);
+    expect(h.retired[0]?.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(h.retired[0]?.hash).not.toBe(first.refreshToken);
+  });
+  it("revokes the session, audits and warns when a retired token is replayed", async () => {
+    const first = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    const second = await svc.refresh(first.refreshToken ?? "", later(60));
+    await expect(svc.refresh(first.refreshToken ?? "", later(120))).rejects.toThrow("Invalid refresh token");
+    const row = h.rows.find((r) => r.id === first.sessionId);
+    expect(row?.revokedAt).toEqual(later(120));
+    expect(row?.refreshTokenHash).toBeNull();
+    expect(h.audits).toEqual([
+      expect.objectContaining({ action: "auth.refresh_reuse_detected", actorType: "SYSTEM", entityId: "c1", after: { sessionId: first.sessionId } }),
+    ]);
+    // The legitimate holder of the newest token is signed out too.
+    await expect(svc.refresh(second.refreshToken ?? "", later(130))).rejects.toThrow("Invalid refresh token");
+    expect(JSON.stringify([h.warns, h.audits])).not.toContain(first.refreshToken);
+    expect(JSON.stringify([h.warns, h.audits])).not.toContain(second.refreshToken);
+    expect(h.warns[0]?.[0]).toEqual({ sessionId: first.sessionId });
+  });
+  it("gives the same 401 for a reused token as for an unknown one, and audits once", async () => {
+    const first = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    await svc.refresh(first.refreshToken ?? "", later(60));
+    const unknown = await svc.refresh("nope", now).catch((e: unknown) => e);
+    const reused = await svc.refresh(first.refreshToken ?? "", later(120)).catch((e: unknown) => e);
+    expect((reused as Error).message).toBe((unknown as Error).message);
+    expect((reused as { getStatus(): number }).getStatus()).toBe((unknown as { getStatus(): number }).getStatus());
+    await svc.refresh(first.refreshToken ?? "", later(130)).catch(() => undefined);
+    expect(h.audits).toHaveLength(1);
+  });
+  it("does not audit an unknown token", async () => {
+    await svc.refresh("nope", now).catch(() => undefined);
+    expect(h.audits).toHaveLength(0);
+  });
+  it("strict (D4): parallel refreshes with one token end the session", async () => {
+    const first = await svc.create({ contractorId: "c1", clientType: "MOBILE_APP", now });
+    const results = await Promise.allSettled([svc.refresh(first.refreshToken ?? "", later(60)), svc.refresh(first.refreshToken ?? "", later(60))]);
+    // In-memory the two calls interleave, so at most one succeeds; either way the session ends up revoked.
+    expect(results.filter((r) => r.status === "fulfilled").length).toBeLessThanOrEqual(1);
+    expect(results.filter((r) => r.status === "rejected").length).toBeGreaterThanOrEqual(1);
+    expect(h.rows.find((r) => r.id === first.sessionId)?.revokedAt).not.toBeNull();
   });
 });
 
