@@ -11,6 +11,7 @@ allowBuilds:
 overrides:
   body-parser: ">=2.4.0"
   multer: ">=2.5.0"
+  cross-spawn: ">=7.1.1 <8"
 minimumReleaseAgeExclude:
   - "@prisma/config@7.10.1"
   - "@prisma/debug@7.10.1"

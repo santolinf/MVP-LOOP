@@ -7,3 +7,5 @@ node_modules
 **/.turbo
 **/build
 **/*.tsbuildinfo
+# The contractor app is built by EAS/Xcode, never into the server image.
+apps/mobile
