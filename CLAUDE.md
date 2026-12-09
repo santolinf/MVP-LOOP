@@ -96,7 +96,7 @@ docs             All documentation: design-and-planning/, local-development/, cl
 
 - Never log CV content, phone numbers, emails or tokens. Use the logger's redaction list; add new sensitive fields to it.
 - Never commit secrets. Config comes from env (validated by `apps/api/src/config`); production secrets from the platform's secret store.
-- Auth: web uses httpOnly `SameSite=Lax` cookies + CSRF token; sign-in is passwordless email OTP (ADR 0002). OTPs, one-touch links and session tokens are stored as SHA-256 hashes only. Bearer/refresh tokens for the app are deferred (ADR 0003).
+- Auth: web uses httpOnly `SameSite=Lax` cookies + CSRF token; sign-in is passwordless email OTP (ADR 0002). OTPs, one-touch links and session tokens are stored as SHA-256 hashes only. The app uses a 15-minute bearer JWT and a rotating refresh token with reuse detection; web and admin use cookie sessions only (ADR 0003, ADR 0015).
 - OTP endpoints are rate-limited per phone, IP and device; UK numbers only.
 - Webhooks (email provider, Wise) must verify provider signatures.
 - Reminders are email-only; routine SMS is removed from the MVP. Operational and marketing consent are separate; respect both.

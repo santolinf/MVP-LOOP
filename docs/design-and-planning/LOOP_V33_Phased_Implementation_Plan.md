@@ -332,4 +332,4 @@ Each phase's PR must answer: what personal data is new, who can read it, how is 
 12. **Homepage palette:** the concept uses `#090c13` / lime `#c7fb49` / cyan `#55d9f5`; the repo uses V11 tokens (`#061526` / `#b9fb23` / `#16baf0`). Re-theme the whole web app, or apply the concept palette to the homepage only?
 13. **Partner-marketing consent:** the spec requires a separate flag. Confirm the wording, default (off) and whether any partner sharing exists at launch.
 14. **Reminder channel:** with no app, all reminders are email. Confirm no push or SMS fallback at launch, and the daily cap/quiet hours (one routine reminder per day, no overnight sends).
-15. **App attestation:** provider and the question that gates it (App Attest on iOS, Play Integrity on Android), and whether Founding requires it (see Q11). Proposed for 11B with the `auth.attestation` flag off. The code's `TODO(spec)` calls this Q8, but Q8 is admin identity.
+15. **App attestation:** provider and the question that gates it (App Attest on iOS, Play Integrity on Android), and whether Founding requires it (see Q11). Proposed for 11B with the `auth.attestation` flag off.
