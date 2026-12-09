@@ -49,7 +49,7 @@ export const OtpVerifySchema = z.object({
   clientType: ClientTypeSchema,
   purpose: OtpPurposeSchema.default("SIGN_IN"),
   registration: RegistrationDetailsSchema.optional(),
-  /** Supported but ignored while the `auth.attestation` flag is off (Q8). */
+  /** Supported but ignored while the `auth.attestation` flag is off (Q15). */
   attestation: OtpAttestationSchema.optional(),
   /** Signed token from `POST /auth/return-target`; resolved server-side to a fixed in-site route. */
   returnToken: z.string().max(512).optional(),
