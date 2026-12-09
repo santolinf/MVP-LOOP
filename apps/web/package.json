@@ -17,7 +17,7 @@
     "@loop/domain": "workspace:*",
     "@loop/ui": "workspace:*",
     "@react-router/node": "^8.5.3",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.5",
     "isbot": "^5",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
