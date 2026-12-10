@@ -31,7 +31,7 @@ Targeting a remote daemon: `export DOCKER_HOST=tcp://<host>:2375` first (the bui
 | `POSTGRES_DB`       | yes      |                                                                         |
 | `SESSION_SECRET`    | yes      | ≥ 32 chars, enforced at boot. `openssl rand -hex 32`.                    |
 | `JWT_SECRET`        | yes      | ≥ 32 chars, enforced at boot.                                           |
-| `PUBLIC_BASE_URL`   | yes      | Public origin, no trailing slash. Used in referral links.               |
+| `PUBLIC_BASE_URL`   | yes      | Public origin, no trailing slash. Used in email and referral links (the compose file also passes it as `APP_BASE_URL`).               |
 | `APP_PORT`          | no       | Host port, default 3000.                                                |
 | `LOOP_TAG`          | no       | Image tag, default `latest`.                                            |
 | `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD` | yes | Any SMTP provider; production requires TLS and credentials ([deploy-email.md](deploy-email.md)). |
