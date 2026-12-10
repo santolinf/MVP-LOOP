@@ -981,6 +981,16 @@
       "post": {
         "operationId": "redeemConfirmLink",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemConfirmLinkDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -5357,6 +5367,20 @@
         "required": [
           "me"
         ]
+      },
+      "RedeemConfirmLinkDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
       },
       "RedeemConfirmLinkResultDto": {
         "type": "object",

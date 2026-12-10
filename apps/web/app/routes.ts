@@ -13,6 +13,7 @@ export default [
   route("join/preferences", "routes/join.preferences.tsx"),
   route("join/review", "routes/join.review.tsx"),
   route("welcome", "routes/welcome.tsx"),
+  route("confirm", "routes/confirm.tsx"),
   route("my-loop", "routes/my-loop.tsx"),
   route("my-loop/availability", "routes/my-loop.availability.tsx"),
   route("my-loop/edit", "routes/my-loop.edit.tsx"),
