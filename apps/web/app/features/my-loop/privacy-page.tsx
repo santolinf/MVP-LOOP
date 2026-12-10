@@ -8,6 +8,7 @@ import {
   getGetReviewQueryKey,
   useDeleteMyAccount,
   useGetConsents,
+  useLogoutAll,
   usePauseProfile,
   useUnpauseProfile,
   useUpdateConsents,
@@ -120,6 +121,41 @@ function Consents() {
   );
 }
 
+function Devices() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const logoutAll = useLogoutAll();
+  const [error, setError] = useState<string | null>(null);
+
+  // Unlike the header's Sign out, a failure must be shown: the other devices would still be signed in.
+  async function signOutEverywhere() {
+    setError(null);
+    try {
+      await logoutAll.mutateAsync();
+    } catch {
+      setError("We couldn’t sign you out everywhere. Please try again.");
+      return;
+    }
+    qc.clear();
+    navigate("/");
+  }
+
+  return (
+    <section className={`${PANEL} grid gap-3`}>
+      <h2 className="text-sm text-[#f0f6fa]">Your devices</h2>
+      <div>
+        <p className="mb-2 text-xs text-[#a0b8c6]">
+          Signs you out on this browser and every other browser and phone, including the LOOP app. Use it if you have lost a device.
+        </p>
+        <button type="button" className={BTN_SMALL} disabled={logoutAll.isPending} onClick={signOutEverywhere}>
+          Sign out everywhere
+        </button>
+      </div>
+      <Status error={error} saved={false} />
+    </section>
+  );
+}
+
 function YourData() {
   const navigate = useNavigate();
   const del = useDeleteMyAccount();
@@ -184,6 +220,7 @@ export function PrivacyPage() {
         <div className="grid max-w-[820px] gap-3">
           <Visibility me={me} />
           <Consents />
+          <Devices />
           <YourData />
         </div>
       )}

@@ -56,6 +56,8 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env.prod}
       CLAMAV_URL: ${CLAMAV_URL:?set CLAMAV_URL in .env.prod}
       CLAMAV_AUTH_TOKEN: ${CLAMAV_AUTH_TOKEN:?set CLAMAV_AUTH_TOKEN in .env.prod}
+      # One public address for both settings the app reads: links in emails (APP_BASE_URL) and referral links.
+      APP_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in .env.prod}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:
