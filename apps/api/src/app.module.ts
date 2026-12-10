@@ -1,6 +1,5 @@
 import { Module } from "@nestjs/common";
-import { APP_GUARD, APP_PIPE } from "@nestjs/core";
-import { ZodValidationPipe } from "nestjs-zod";
+import { APP_GUARD } from "@nestjs/core";
 import { AuthGuard } from "./common/auth.guard.js";
 import { RATE_LIMITS, RateLimitGuard, RateLimitStore } from "./common/rate-limit.js";
 import { loadEnv } from "./config/index.js";
@@ -21,7 +20,6 @@ import { RewardsModule } from "./modules/rewards/rewards.module.js";
 @Module({
   imports: [AuthModule, HealthModule, MeModule, ReferralsModule, FoundingModule, RewardsModule, PublicModule, CvModule, ExtractionModule, AssignmentsModule, PrivacyModule, MessagingModule, AdminModule],
   providers: [
-    { provide: APP_PIPE, useClass: ZodValidationPipe },
     { provide: APP_GUARD, useClass: AuthGuard },
     RateLimitStore,
     {

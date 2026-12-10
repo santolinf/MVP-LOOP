@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, Req } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import {
   CvDownloadSchema,
   CvDraftSchema,
@@ -54,7 +54,7 @@ export class CvController {
   @ApiBody({ type: EligibilityRequestDto })
   @ApiOkResponse({ type: EligibilityResultDto })
   async recordEligibility(
-    @Body() body: EligibilityRequestDto,
+    @Body(new ZodValidationPipe(EligibilityRequestDto)) body: EligibilityRequestDto,
     @Req() req: HttpReq,
     @Headers("x-draft-token") draftToken?: string,
   ): Promise<EligibilityResultDto> {
@@ -67,7 +67,7 @@ export class CvController {
   @ApiBody({ type: CvPresignRequestDto })
   @ApiOkResponse({ type: CvPresignResponseDto })
   async presign(
-    @Body() body: CvPresignRequestDto,
+    @Body(new ZodValidationPipe(CvPresignRequestDto)) body: CvPresignRequestDto,
     @Req() req: HttpReq,
     @Headers("x-draft-token") draftToken?: string,
   ): Promise<CvPresignResponseDto> {

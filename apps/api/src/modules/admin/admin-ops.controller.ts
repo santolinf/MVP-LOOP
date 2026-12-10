@@ -138,7 +138,7 @@ export class AdminIntroductionsController {
   @ApiOperation({ operationId: "adminOverrideIntroducer" })
   @ApiBody({ type: AdminOverrideDto })
   @ApiOkResponse({ type: AdminOkDto })
-  override(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminOverrideDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminOkDto> {
+  override(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminOverrideDto)) body: AdminOverrideDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminOkDto> {
     return this.svc.overrideIntroducer(id, body, staff);
   }
 
@@ -149,7 +149,7 @@ export class AdminIntroductionsController {
   @ApiOperation({ operationId: "adminResolveReferralFlag" })
   @ApiBody({ type: AdminResolveFlagDto })
   @ApiOkResponse({ type: AdminOkDto })
-  resolveFlag(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminResolveFlagDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminOkDto> {
+  resolveFlag(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminResolveFlagDto)) body: AdminResolveFlagDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminOkDto> {
     return this.svc.resolveFlag(id, body, staff);
   }
 }
@@ -176,7 +176,7 @@ export class AdminRewardsController {
   @ApiOperation({ operationId: "adminRecordRewardVerification" })
   @ApiBody({ type: AdminRecordVerificationDto })
   @ApiOkResponse({ type: AdminRewardRowDto })
-  verify(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminRecordVerificationDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminRewardRowDto> {
+  verify(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminRecordVerificationDto)) body: AdminRecordVerificationDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminRewardRowDto> {
     return this.svc.recordVerification(id, body, staff);
   }
 
@@ -210,7 +210,7 @@ export class AdminCommsController {
   @ApiOperation({ operationId: "adminCreateTemplate" })
   @ApiBody({ type: AdminCreateTemplateDto })
   @ApiOkResponse({ type: AdminTemplateDetailDto })
-  create(@Body() body: AdminCreateTemplateDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminTemplateDetailDto> {
+  create(@Body(new ZodValidationPipe(AdminCreateTemplateDto)) body: AdminCreateTemplateDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminTemplateDetailDto> {
     return this.svc.createTemplate(body, staff);
   }
 
@@ -230,7 +230,7 @@ export class AdminCommsController {
   @ApiOperation({ operationId: "adminPublishTemplateVersion" })
   @ApiBody({ type: AdminNewTemplateVersionDto })
   @ApiOkResponse({ type: AdminTemplateDetailDto })
-  publish(@Param("key") key: string, @Body() body: AdminNewTemplateVersionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminTemplateDetailDto> {
+  publish(@Param("key") key: string, @Body(new ZodValidationPipe(AdminNewTemplateVersionDto)) body: AdminNewTemplateVersionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminTemplateDetailDto> {
     return this.svc.newVersion(key, body, staff);
   }
 
@@ -247,7 +247,7 @@ export class AdminCommsController {
   @ApiOperation({ operationId: "adminPublishReminderSchedule" })
   @ApiBody({ type: AdminPublishReminderConfigDto })
   @ApiOkResponse({ type: AdminReminderConfigDto })
-  publishSchedule(@Body() body: AdminPublishReminderConfigDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminReminderConfigDto> {
+  publishSchedule(@Body(new ZodValidationPipe(AdminPublishReminderConfigDto)) body: AdminPublishReminderConfigDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminReminderConfigDto> {
     return this.svc.publishReminderConfig(body, staff);
   }
 }
@@ -273,7 +273,7 @@ export class AdminCampaignsController {
   @ApiOperation({ operationId: "adminPreviewCampaignAudience" })
   @ApiBody({ type: AdminCampaignPreviewDto })
   @ApiOkResponse({ type: AdminCampaignPreviewResultDto })
-  preview(@Body() body: AdminCampaignPreviewDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignPreviewResultDto> {
+  preview(@Body(new ZodValidationPipe(AdminCampaignPreviewDto)) body: AdminCampaignPreviewDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignPreviewResultDto> {
     return this.svc.preview(body, staff);
   }
 
@@ -283,7 +283,7 @@ export class AdminCampaignsController {
   @ApiOperation({ operationId: "adminCreateCampaign" })
   @ApiBody({ type: AdminCreateCampaignDto })
   @ApiOkResponse({ type: AdminCampaignDto })
-  create(@Body() body: AdminCreateCampaignDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
+  create(@Body(new ZodValidationPipe(AdminCreateCampaignDto)) body: AdminCreateCampaignDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
     return this.svc.create(body, staff);
   }
 
@@ -301,7 +301,7 @@ export class AdminCampaignsController {
   @ApiOperation({ operationId: "adminPublishCampaignSettings" })
   @ApiBody({ type: AdminPublishCampaignSettingsDto })
   @ApiOkResponse({ type: AdminCampaignSettingsDto })
-  publishSettings(@Body() body: AdminPublishCampaignSettingsDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignSettingsDto> {
+  publishSettings(@Body(new ZodValidationPipe(AdminPublishCampaignSettingsDto)) body: AdminPublishCampaignSettingsDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignSettingsDto> {
     return this.svc.publishSettings(body, staff);
   }
 
@@ -333,7 +333,7 @@ export class AdminCampaignsController {
   @ApiOperation({ operationId: "adminApproveCampaign" })
   @ApiBody({ type: AdminCampaignDecisionDto })
   @ApiOkResponse({ type: AdminCampaignDto })
-  approve(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminCampaignDecisionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
+  approve(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminCampaignDecisionDto)) body: AdminCampaignDecisionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
     return this.svc.approve(id, body, staff);
   }
 
@@ -344,7 +344,7 @@ export class AdminCampaignsController {
   @ApiOperation({ operationId: "adminRejectCampaign" })
   @ApiBody({ type: AdminCampaignDecisionDto })
   @ApiOkResponse({ type: AdminCampaignDto })
-  reject(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminCampaignDecisionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
+  reject(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminCampaignDecisionDto)) body: AdminCampaignDecisionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
     return this.svc.reject(id, body, staff);
   }
 
@@ -355,7 +355,7 @@ export class AdminCampaignsController {
   @ApiOperation({ operationId: "adminCancelCampaign" })
   @ApiBody({ type: AdminCampaignDecisionDto })
   @ApiOkResponse({ type: AdminCampaignDto })
-  cancel(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminCampaignDecisionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
+  cancel(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminCampaignDecisionDto)) body: AdminCampaignDecisionDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminCampaignDto> {
     return this.svc.cancel(id, body, staff);
   }
 }
@@ -406,7 +406,7 @@ export class AdminStaffController {
   @ApiOperation({ operationId: "adminCreateStaff" })
   @ApiBody({ type: AdminCreateStaffDto })
   @ApiOkResponse({ type: AdminStaffDto })
-  create(@Body() body: AdminCreateStaffDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminStaffDto> {
+  create(@Body(new ZodValidationPipe(AdminCreateStaffDto)) body: AdminCreateStaffDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminStaffDto> {
     return this.svc.create(body, staff);
   }
 
@@ -416,7 +416,7 @@ export class AdminStaffController {
   @ApiOperation({ operationId: "adminUpdateStaff" })
   @ApiBody({ type: AdminUpdateStaffDto })
   @ApiOkResponse({ type: AdminStaffDto })
-  update(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminUpdateStaffDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminStaffDto> {
+  update(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminUpdateStaffDto)) body: AdminUpdateStaffDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminStaffDto> {
     return this.svc.update(id, body, staff);
   }
 

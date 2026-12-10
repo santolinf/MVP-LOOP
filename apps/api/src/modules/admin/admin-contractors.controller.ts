@@ -95,7 +95,7 @@ export class AdminContractorsController {
   @ApiOperation({ operationId: "adminConfirmOnBehalf" })
   @ApiBody({ type: AdminConfirmOnBehalfDto })
   @ApiOkResponse({ type: AdminConfirmedMeDto })
-  confirm(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminConfirmOnBehalfDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminConfirmedMeDto> {
+  confirm(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminConfirmOnBehalfDto)) body: AdminConfirmOnBehalfDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminConfirmedMeDto> {
     return this.svc.confirmOnBehalf(id, body, staff);
   }
 
@@ -106,7 +106,7 @@ export class AdminContractorsController {
   @ApiOperation({ operationId: "adminSendLoopMessage" })
   @ApiBody({ type: AdminSendMessageDto })
   @ApiOkResponse({ type: AdminSendMessageResultDto })
-  send(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminSendMessageDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminSendMessageResultDto> {
+  send(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminSendMessageDto)) body: AdminSendMessageDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminSendMessageResultDto> {
     return this.svc.sendMessage(id, body, staff);
   }
 }
@@ -133,7 +133,7 @@ export class AdminAvailabilityController {
   @ApiOperation({ operationId: "adminResolveCallTask" })
   @ApiBody({ type: AdminResolveCallTaskDto })
   @ApiOkResponse({ type: AdminOkDto })
-  resolve(@Param("id", ParseUUIDPipe) id: string, @Body() body: AdminResolveCallTaskDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminOkDto> {
+  resolve(@Param("id", ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(AdminResolveCallTaskDto)) body: AdminResolveCallTaskDto, @CurrentStaff() staff: StaffPrincipal): Promise<AdminOkDto> {
     return this.svc.resolveCallTask(id, body, staff);
   }
 }
