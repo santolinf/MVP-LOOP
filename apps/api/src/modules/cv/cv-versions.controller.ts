@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import { CvChangeListSchema, CvVersionListSchema, PrivacyResultSchema, ResolveCvChangeRequestSchema } from "@loop/contracts";
 import { CurrentContractor } from "../me/current-contractor.js";
 import { CvVersionsService } from "./cv-versions.service.js";
@@ -39,7 +39,7 @@ export class CvVersionsController {
   resolve(
     @CurrentContractor() id: string,
     @Param("changeId", new ParseUUIDPipe()) changeId: string,
-    @Body() body: ResolveCvChangeDto,
+    @Body(new ZodValidationPipe(ResolveCvChangeDto)) body: ResolveCvChangeDto,
   ): Promise<CvChangeListDto> {
     return this.versions.resolve(id, changeId, body);
   }

@@ -1,6 +1,6 @@
 import { Body, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import {
   AdminAuthResultSchema,
   AdminMeSchema,
@@ -66,7 +66,7 @@ export class StaffAuthController {
   @ApiOperation({ operationId: "adminRequestOtp" })
   @ApiBody({ type: AdminOtpRequestDto })
   @ApiOkResponse({ type: AdminOtpRequestResultDto })
-  async request(@Body() body: AdminOtpRequestDto, @Req() req: StaffRequest, @Res({ passthrough: true }) res: HttpRes): Promise<AdminOtpRequestResultDto> {
+  async request(@Body(new ZodValidationPipe(AdminOtpRequestDto)) body: AdminOtpRequestDto, @Req() req: StaffRequest, @Res({ passthrough: true }) res: HttpRes): Promise<AdminOtpRequestResultDto> {
     try {
       return await this.auth.requestOtp(body.email, req.ip);
     } catch (e) {
@@ -81,7 +81,7 @@ export class StaffAuthController {
   @ApiOperation({ operationId: "adminVerifyOtp" })
   @ApiBody({ type: AdminOtpVerifyDto })
   @ApiOkResponse({ type: AdminAuthResultDto })
-  async verify(@Body() body: AdminOtpVerifyDto, @Res({ passthrough: true }) res: HttpRes): Promise<AdminAuthResultDto> {
+  async verify(@Body(new ZodValidationPipe(AdminOtpVerifyDto)) body: AdminOtpVerifyDto, @Res({ passthrough: true }) res: HttpRes): Promise<AdminAuthResultDto> {
     const { sessionId, stage } = await this.auth.verifyOtp(body.email, body.code);
     this.sessionCookie(res, sessionId, STAFF_PENDING_MINUTES * MINUTE_MS);
     return { stage };
@@ -103,7 +103,7 @@ export class StaffAuthController {
   @ApiOperation({ operationId: "adminTotpVerify" })
   @ApiBody({ type: AdminTotpCodeDto })
   @ApiOkResponse({ type: AdminAuthResultDto })
-  async totp(@Body() body: AdminTotpCodeDto, @Req() req: StaffRequest, @Res({ passthrough: true }) res: HttpRes): Promise<AdminAuthResultDto> {
+  async totp(@Body(new ZodValidationPipe(AdminTotpCodeDto)) body: AdminTotpCodeDto, @Req() req: StaffRequest, @Res({ passthrough: true }) res: HttpRes): Promise<AdminAuthResultDto> {
     const { sessionId } = await this.auth.totpVerify(req.staffPendingId ?? "", req.staffSessionId ?? "", body.code);
     this.sessionCookie(res, sessionId, STAFF_SESSION_HOURS * 60 * MINUTE_MS);
     return { stage: "AUTHENTICATED" };

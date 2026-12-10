@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import { DataExportSchema, DeleteAccountRequestSchema, PrivacyResultSchema } from "@loop/contracts";
 import { CurrentContractor } from "../me/current-contractor.js";
 import { PrivacyService } from "./privacy.service.js";
@@ -52,7 +52,7 @@ export class PrivacyController {
   @ApiBody({ type: DeleteAccountDto })
   @ApiOkResponse({ type: PrivacyResultDto })
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the body only forces an explicit confirm:true
-  deleteAccount(@CurrentContractor() id: string, @Body() _body: DeleteAccountDto): Promise<PrivacyResultDto> {
+  deleteAccount(@CurrentContractor() id: string, @Body(new ZodValidationPipe(DeleteAccountDto)) _body: DeleteAccountDto): Promise<PrivacyResultDto> {
     return this.privacy.requestErasure(id);
   }
 }

@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put } from "@nestjs/common";
 import { ApiBody, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import { AssignmentInputSchema, AssignmentListSchema, AssignmentSchema } from "@loop/contracts";
 import { CurrentContractor } from "../me/current-contractor.js";
 import { AssignmentsService } from "./assignments.service.js";
@@ -26,7 +26,7 @@ export class AssignmentsController {
   @ApiOperation({ operationId: "createAssignment" })
   @ApiBody({ type: AssignmentInputDto })
   @ApiOkResponse({ type: AssignmentDto })
-  create(@CurrentContractor() id: string, @Body() body: AssignmentInputDto): Promise<AssignmentDto> {
+  create(@CurrentContractor() id: string, @Body(new ZodValidationPipe(AssignmentInputDto)) body: AssignmentInputDto): Promise<AssignmentDto> {
     return this.assignments.create(id, body);
   }
 
@@ -38,7 +38,7 @@ export class AssignmentsController {
   update(
     @CurrentContractor() id: string,
     @Param("assignmentId", new ParseUUIDPipe()) assignmentId: string,
-    @Body() body: AssignmentInputDto,
+    @Body(new ZodValidationPipe(AssignmentInputDto)) body: AssignmentInputDto,
   ): Promise<AssignmentDto> {
     return this.assignments.update(id, assignmentId, body);
   }

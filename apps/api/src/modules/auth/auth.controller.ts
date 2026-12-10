@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UnauthorizedException } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import {
   AuthResultSchema,
   LogoutAllResultSchema,
@@ -65,7 +65,7 @@ export class AuthController {
   @ApiBody({ type: OtpRequestDto })
   @ApiOkResponse({ type: OtpRequestResultDto })
   async request(
-    @Body() body: OtpRequestDto,
+    @Body(new ZodValidationPipe(OtpRequestDto)) body: OtpRequestDto,
     @Req() req: HttpReq,
     @Res({ passthrough: true }) res: HttpRes,
   ): Promise<OtpRequestResultDto> {
@@ -83,7 +83,7 @@ export class AuthController {
   @ApiBody({ type: OtpVerifyDto })
   @ApiOkResponse({ type: AuthResultDto })
   async verify(
-    @Body() body: OtpVerifyDto,
+    @Body(new ZodValidationPipe(OtpVerifyDto)) body: OtpVerifyDto,
     @Res({ passthrough: true }) res: HttpRes,
     @Req() req: HttpReq = {},
   ): Promise<AuthResultDto> {
@@ -117,7 +117,7 @@ export class AuthController {
   @ApiOperation({ operationId: "refreshToken" })
   @ApiBody({ type: RefreshRequestDto })
   @ApiOkResponse({ type: AuthResultDto })
-  refresh(@Body() body: RefreshRequestDto): Promise<AuthResultDto> {
+  refresh(@Body(new ZodValidationPipe(RefreshRequestDto)) body: RefreshRequestDto): Promise<AuthResultDto> {
     return this.sessions.refresh(body.refreshToken);
   }
 
@@ -165,7 +165,7 @@ export class AuthController {
   @ApiOperation({ operationId: "createReturnTarget" })
   @ApiBody({ type: ReturnTargetRequestDto })
   @ApiOkResponse({ type: ReturnTargetResultDto })
-  returnTarget(@Body() body: ReturnTargetRequestDto): ReturnTargetResultDto {
+  returnTarget(@Body(new ZodValidationPipe(ReturnTargetRequestDto)) body: ReturnTargetRequestDto): ReturnTargetResultDto {
     return { token: this.sessions.signReturnToken(body.target) };
   }
 

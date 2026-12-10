@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Req } from "@nestjs/common";
 import { ApiBody, ApiHeader, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import {
   AttributeReferralRequestSchema,
   AttributeReferralResultSchema,
@@ -72,7 +72,7 @@ export class ReferralsController {
   // TODO(spec): IdempotencyInterceptor is still a pass-through; attribution is idempotent by refereeId meanwhile.
   attribute(
     @CurrentContractor() id: string,
-    @Body() body: AttributeReferralRequestDto,
+    @Body(new ZodValidationPipe(AttributeReferralRequestDto)) body: AttributeReferralRequestDto,
     @Req() req: HttpReq,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- documented header, enforced by the interceptor
     @Headers("idempotency-key") _key: string,
@@ -94,7 +94,7 @@ export class ReferralsController {
   @ApiOkResponse({ type: IntroducerLookupResultDto })
   lookup(
     @CurrentContractor() id: string,
-    @Body() body: IntroducerLookupRequestDto,
+    @Body(new ZodValidationPipe(IntroducerLookupRequestDto)) body: IntroducerLookupRequestDto,
     @Req() req: HttpReq,
   ): Promise<IntroducerLookupResultDto> {
     return this.referrals.lookupMember(id, body.email, req.ip);
@@ -106,7 +106,7 @@ export class ReferralsController {
   @ApiOkResponse({ type: AttributeReferralResultDto })
   setIntroducer(
     @CurrentContractor() id: string,
-    @Body() body: SetIntroducerRequestDto,
+    @Body(new ZodValidationPipe(SetIntroducerRequestDto)) body: SetIntroducerRequestDto,
     @Req() req: HttpReq,
   ): Promise<AttributeReferralResultDto> {
     return this.referrals.setIntroducer(id, body.code, { source: body.source, ...evidenceCtx(req) });
