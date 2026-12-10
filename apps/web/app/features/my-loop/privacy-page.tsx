@@ -202,7 +202,7 @@ function YourData() {
           Deleting your account signs you out everywhere, removes your profile, CVs and details, and can’t be undone. Type DELETE to confirm.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <input aria-label="Type DELETE to confirm" className="rounded-lg border border-[#465366] bg-transparent p-2 text-xs text-fg" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+          <input aria-label="Type DELETE to confirm" placeholder="Type DELETE" className="rounded-lg border border-[#465366] bg-transparent p-2 text-xs text-fg placeholder:text-[#89a4b5]" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
           <button type="button" className={BTN_DANGER} disabled={confirmText !== "DELETE" || del.isPending} onClick={erase}>
             Delete my account
           </button>
