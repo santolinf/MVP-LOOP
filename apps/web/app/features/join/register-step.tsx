@@ -132,10 +132,14 @@ export function RegisterStep() {
       );
     } catch (e) {
       const s = typeof e === "object" && e !== null ? (e as { status?: number }).status : undefined;
-      if (s === 429) setCooldown(RESEND_SECONDS);
+      if (s === 429) {
+        setCooldown(RESEND_SECONDS);
+        // An unused code still works, so accept one: without `sentTo` the form would refuse it.
+        setSentTo(email);
+      }
       setError(
         s === 429
-          ? "A code was sent recently. Please wait a moment before asking for another, or use the one we emailed you."
+          ? "We haven't sent a new code, because one was asked for very recently. If you have one you haven't used, enter it below. Otherwise wait a minute and resend."
           : "We couldn't send your code. Please check your email address and try again.",
       );
     } finally {
