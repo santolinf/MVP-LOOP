@@ -22,6 +22,7 @@ import {
   UpdateConsentsRequestSchema,
   UpdatePreferencesRequestSchema,
 } from "@loop/contracts";
+import { SessionService } from "../auth/session.service.js";
 import { ConsentService } from "../consent/consent.service.js";
 import { CurrentContractor } from "./current-contractor.js";
 import { DetailsService } from "./details.service.js";
@@ -67,6 +68,7 @@ export class MeController {
     @Inject(JoinProfileService) private readonly joinProfile: JoinProfileService,
     @Inject(PhotoService) private readonly photo: PhotoService,
     @Inject(DeviceService) private readonly devices: DeviceService,
+    @Inject(SessionService) private readonly sessions: SessionService,
   ) {}
 
   @Get()
@@ -83,13 +85,15 @@ export class MeController {
   @ApiOkResponse({ type: MeDto })
   @ApiHeader({ name: "Idempotency-Key", required: true })
   // TODO(spec): IdempotencyInterceptor is still a pass-through; replay protection lands with it.
-  confirm(
+  async confirm(
     @CurrentContractor() id: string,
     @Body(new ZodValidationPipe(ConfirmAvailabilityDto)) body: ConfirmAvailabilityDto,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- documented header, enforced by the interceptor
     @Headers("idempotency-key") _key: string,
+    @Req() req: { sessionId?: string },
   ): Promise<MeDto> {
-    return this.me.confirmAvailability(id, body);
+    // The server decides the source from the session; clients never choose it.
+    const fromApp = !!req.sessionId && (await this.sessions.clientTypeOf(req.sessionId)) === "MOBILE_APP";
+    return this.me.confirmAvailability(id, body, new Date(), fromApp ? "APP" : "WEB");
   }
 
   /** App sessions only. Replaces the device record for the caller's session; repeating a request is harmless. */
