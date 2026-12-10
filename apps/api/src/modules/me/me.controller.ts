@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, Post, Put, Req } from "@nestjs/common";
 import { ApiBody, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import {
   ConfirmAvailabilityRequestSchema,
   ConsentListSchema,
@@ -85,7 +85,7 @@ export class MeController {
   // TODO(spec): IdempotencyInterceptor is still a pass-through; replay protection lands with it.
   confirm(
     @CurrentContractor() id: string,
-    @Body() body: ConfirmAvailabilityDto,
+    @Body(new ZodValidationPipe(ConfirmAvailabilityDto)) body: ConfirmAvailabilityDto,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- documented header, enforced by the interceptor
     @Headers("idempotency-key") _key: string,
   ): Promise<MeDto> {
@@ -100,7 +100,7 @@ export class MeController {
   @ApiOkResponse({ type: RegisterDeviceResultDto })
   registerDevice(
     @CurrentContractor() id: string,
-    @Body() body: RegisterDeviceDto,
+    @Body(new ZodValidationPipe(RegisterDeviceDto)) body: RegisterDeviceDto,
     @Req() req: { sessionId?: string },
     @Headers("x-device-id") installId: string | undefined,
   ): Promise<RegisterDeviceResultDto> {
@@ -119,7 +119,7 @@ export class MeController {
   @ApiOperation({ operationId: "updatePreferences" })
   @ApiBody({ type: UpdatePreferencesDto })
   @ApiOkResponse({ type: PreferencesDto })
-  updatePreferences(@CurrentContractor() id: string, @Body() body: UpdatePreferencesDto): Promise<PreferencesDto> {
+  updatePreferences(@CurrentContractor() id: string, @Body(new ZodValidationPipe(UpdatePreferencesDto)) body: UpdatePreferencesDto): Promise<PreferencesDto> {
     return this.preferences.replace(id, body);
   }
 
@@ -137,7 +137,7 @@ export class MeController {
   @ApiOkResponse({ type: ConsentListDto })
   updateConsents(
     @CurrentContractor() id: string,
-    @Body() body: UpdateConsentsDto,
+    @Body(new ZodValidationPipe(UpdateConsentsDto)) body: UpdateConsentsDto,
     @Req() req: { ip?: string },
   ): Promise<ConsentListDto> {
     return this.consents.update(id, body, req.ip);
@@ -155,7 +155,7 @@ export class MeController {
   @ApiOperation({ operationId: "updateManualProfile" })
   @ApiBody({ type: ManualProfileDto })
   @ApiOkResponse({ type: ManualProfileDto })
-  updateManualProfile(@CurrentContractor() id: string, @Body() body: ManualProfileDto): Promise<ManualProfileDto> {
+  updateManualProfile(@CurrentContractor() id: string, @Body(new ZodValidationPipe(ManualProfileDto)) body: ManualProfileDto): Promise<ManualProfileDto> {
     return this.profile.replace(id, body);
   }
 
@@ -171,7 +171,7 @@ export class MeController {
   @ApiOperation({ operationId: "updateProfileDetails" })
   @ApiBody({ type: ProfileDetailsDto })
   @ApiOkResponse({ type: ProfileDetailsDto })
-  updateProfileDetails(@CurrentContractor() id: string, @Body() body: ProfileDetailsDto): Promise<ProfileDetailsDto> {
+  updateProfileDetails(@CurrentContractor() id: string, @Body(new ZodValidationPipe(ProfileDetailsDto)) body: ProfileDetailsDto): Promise<ProfileDetailsDto> {
     return this.details.replace(id, body);
   }
 
@@ -187,7 +187,7 @@ export class MeController {
   @ApiOperation({ operationId: "updateJoinProfile" })
   @ApiBody({ type: JoinProfileDto })
   @ApiOkResponse({ type: JoinProfileDto })
-  updateJoinProfile(@CurrentContractor() id: string, @Body() body: JoinProfileDto): Promise<JoinProfileDto> {
+  updateJoinProfile(@CurrentContractor() id: string, @Body(new ZodValidationPipe(JoinProfileDto)) body: JoinProfileDto): Promise<JoinProfileDto> {
     return this.joinProfile.replace(id, body);
   }
 
@@ -195,7 +195,7 @@ export class MeController {
   @ApiOperation({ operationId: "updateName" })
   @ApiBody({ type: UpdateNameDto })
   @ApiOkResponse({ type: NameDto })
-  updateName(@CurrentContractor() id: string, @Body() body: UpdateNameDto): Promise<NameDto> {
+  updateName(@CurrentContractor() id: string, @Body(new ZodValidationPipe(UpdateNameDto)) body: UpdateNameDto): Promise<NameDto> {
     return this.details.updateName(id, body);
   }
 
@@ -211,7 +211,7 @@ export class MeController {
   @ApiOperation({ operationId: "presignMyPhoto", summary: "Presigned URL to upload a JPG, PNG or WebP (max 3 MB) straight to storage" })
   @ApiBody({ type: PhotoPresignRequestDto })
   @ApiOkResponse({ type: PhotoPresignResponseDto })
-  presignPhoto(@CurrentContractor() id: string, @Body() body: PhotoPresignRequestDto): Promise<PhotoPresignResponseDto> {
+  presignPhoto(@CurrentContractor() id: string, @Body(new ZodValidationPipe(PhotoPresignRequestDto)) body: PhotoPresignRequestDto): Promise<PhotoPresignResponseDto> {
     return this.photo.presign(id, body);
   }
 
@@ -220,7 +220,7 @@ export class MeController {
   @ApiOperation({ operationId: "completeMyPhoto", summary: "Verify, scan and attach the uploaded photograph" })
   @ApiBody({ type: PhotoCompleteRequestDto })
   @ApiOkResponse({ type: PhotoDto })
-  completePhoto(@CurrentContractor() id: string, @Body() body: PhotoCompleteRequestDto): Promise<PhotoDto> {
+  completePhoto(@CurrentContractor() id: string, @Body(new ZodValidationPipe(PhotoCompleteRequestDto)) body: PhotoCompleteRequestDto): Promise<PhotoDto> {
     return this.photo.complete(id, body);
   }
 

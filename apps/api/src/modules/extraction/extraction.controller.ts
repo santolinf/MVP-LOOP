@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, ParseUUIDPipe, Post, Req } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from "@nestjs/swagger";
-import { createZodDto } from "nestjs-zod";
+import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import { ConfirmExtractedFieldRequestSchema, ExtractedFieldSchema, ExtractionReviewSchema } from "@loop/contracts";
 import { DraftService } from "../cv/draft.service.js";
 import type { CvOwner } from "../cv/eligibility.service.js";
@@ -64,7 +64,7 @@ export class ExtractionController {
   async confirm(
     @Param("id", new ParseUUIDPipe()) id: string,
     @Param("fieldId") fieldId: string,
-    @Body() body: ConfirmExtractedFieldRequestDto,
+    @Body(new ZodValidationPipe(ConfirmExtractedFieldRequestDto)) body: ConfirmExtractedFieldRequestDto,
     @Req() req: HttpReq,
     @Headers("x-draft-token") draftToken?: string,
   ) {
