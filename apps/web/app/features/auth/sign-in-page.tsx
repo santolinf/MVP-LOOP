@@ -23,6 +23,8 @@ export function SignInPage() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
+  // What happened to the last request, once on the code step.
+  const [delivery, setDelivery] = useState<"SENT" | "RESENT" | "HELD">("SENT");
   const [error, setError] = useState<string | null>(null);
   const requestOtp = useRequestOtp();
   const verifyOtp = useVerifyOtp();
@@ -34,20 +36,23 @@ export function SignInPage() {
     if (me) navigate(returnTargetFor(next) ? (next ?? DEFAULT_SIGNED_IN_PATH) : DEFAULT_SIGNED_IN_PATH, { replace: true });
   }, [me, next, navigate]);
 
-  async function sendCode(e: FormEvent) {
-    e.preventDefault();
+  async function requestCode() {
     if (!email.trim() || busy) return;
     setError(null);
     try {
       await requestOtp.mutateAsync({ data: { email: email.trim(), purpose: "SIGN_IN", clientType: "WEB" } });
-      setSent(true);
+      setDelivery(sent ? "RESENT" : "SENT");
     } catch (err) {
-      setError(
-        statusOf(err) === 429
-          ? "A code was sent recently. Please wait a minute before asking for another, or use the one we emailed you."
-          : "We couldn't send a code. Please check your email address and try again.",
-      );
+      if (statusOf(err) !== 429) return setError("We couldn't send a code. Please check your email address and try again.");
+      // Refused as too soon, not as wrong: an unused code, perhaps asked for from the app, still works, so offer the field.
+      setDelivery("HELD");
     }
+    setSent(true);
+  }
+
+  function sendCode(e: FormEvent) {
+    e.preventDefault();
+    void requestCode();
   }
 
   async function verify(e: FormEvent) {
@@ -113,7 +118,9 @@ export function SignInPage() {
           <form onSubmit={verify} className="grid gap-4">
             {/* Same wording whether or not the address is registered, so this page does not reveal who is a member. */}
             <p role="status" className="text-fg">
-              If {email.trim()} is registered, we've emailed it a code.
+              {delivery === "HELD"
+                ? `We haven't sent a new code, because one was asked for ${email.trim()} very recently. If you have one you haven't used, enter it below. Each code works once, so otherwise wait a minute and send a new one.`
+                : `If ${email.trim()} is registered, we've emailed it a ${delivery === "RESENT" ? "new " : ""}code.`}
             </p>
             <label>
               <span className="mb-1 block font-semibold">Your code</span>
@@ -131,6 +138,9 @@ export function SignInPage() {
                 {error}
               </p>
             )}
+            <button type="button" className="justify-self-start text-sm underline disabled:opacity-40" disabled={busy} onClick={() => void requestCode()}>
+              Send a new code
+            </button>
             <div className="flex items-center justify-between gap-3">
               <button
                 type="button"

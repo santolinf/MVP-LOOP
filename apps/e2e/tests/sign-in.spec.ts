@@ -53,10 +53,11 @@ test("@api signed-out visitor signs in, resumes at the page they wanted, and sig
   await page.getByLabel("Email").fill(email);
   // Registering just sent a code, so the 60s resend cooldown applies; the page says so, then we wait it out.
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("alert")).toContainText("A code was sent recently");
+  await expect(page.getByRole("status")).toContainText("We haven't sent a new code");
+  await expect(page.getByLabel("Your code")).toBeVisible();
   await page.waitForTimeout(61_000);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText(email);
+  await page.getByRole("button", { name: "Send a new code" }).click();
+  await expect(page.getByRole("status")).toContainText(`emailed it a new code`);
 
   // A wrong code is rejected without revealing why.
   await page.getByLabel("Your code").fill("000000");
