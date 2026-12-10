@@ -47,7 +47,7 @@ Each phase is a shippable increment, small enough for one or two PRs per spec ar
 | 8 | Messaging engine, reminders and inbox | G3 | Email provider, templates, delivery log, cadence engine, one-touch confirm, LOOP messages vs notifications |
 | 9 | Introductions, Founding and £50 rewards | G3 | Introducer at registration, locked attribution, lifetime count, transactional Founding, reward ledger |
 | 10 | Admin (operations) | G3→G4 | RBAC, contractor search, availability queue, reminders config, introducer override, reward approval, audited actions |
-| 11 | Contractor App | later | **11A in progress** (server auth, device registry, Expo skeleton): [plan](phases/phase-11a-contractor-app-plan.md), [ADR 0015](adr/0015-contractor-app-stack.md). 11B (push, universal links, attestation, parity) not scheduled |
+| 11 | Contractor App | later | **11A done** (server auth, device registry, Expo skeleton): [plan](phases/phase-11a-contractor-app-plan.md), [ADR 0015](adr/0015-contractor-app-stack.md). 11B [proposed](phases/phase-11b-contractor-app-plan.md), not started |
 | 12 | Admin (full) and comms | G4 | Communications, Founding tracking, review queues |
 | 13 | Commercial (flagged off) | G5 | Agency portal, payouts, profit participation, Radar — design only until enabled |
 
@@ -207,8 +207,8 @@ Prototype tabs: Overview, Contractors, Availability queue, Introductions & Found
 - Admin manages LOOP team message templates and notification templates (versioned).
 - **Every view of personal data and every change writes an `AuditEvent`**; audit log is append-only and not editable from the UI.
 
-### Phase 11 — Contractor App (11A in progress)
-**Status:** 11A (refresh-token reuse detection, device registry, supported app versions, non-browser API client transport, `apps/mobile` Expo skeleton) is in progress. See the [11A execution plan](phases/phase-11a-contractor-app-plan.md) and [ADR 0015](adr/0015-contractor-app-stack.md). 11B (push, universal links, attestation, My LOOP parity, store release) is not scheduled.
+### Phase 11 — Contractor App (11A done)
+**Status:** 11A (refresh-token reuse detection, device registry, supported app versions, non-browser API client transport, `apps/mobile` Expo skeleton) is done. See the [11A execution plan](phases/phase-11a-contractor-app-plan.md) and [ADR 0015](adr/0015-contractor-app-stack.md). The [11B plan](phases/phase-11b-contractor-app-plan.md) (My LOOP on the phone, push, universal links, TestFlight) is proposed and not started; attestation, joining in the app and public store release are proposed for 11C.
 
 The seams kept so far, which make the app additive:
 - `/api/v1` stays backward-compatible and the generated OpenAPI client remains the only contract.
