@@ -15,6 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  RedeemConfirmLinkDto,
   RedeemConfirmLinkResultDto
 } from '../model';
 
@@ -23,6 +24,26 @@ import { customFetch } from '../../fetcher';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 export type redeemConfirmLinkResponse200 = {
@@ -48,14 +69,14 @@ export const getRedeemConfirmLinkUrl = () => {
 /**
  * @summary Confirm availability is unchanged from an emailed link
  */
-export const redeemConfirmLink = async ( options?: Parameters<typeof customFetch>[1]): Promise<redeemConfirmLinkResponse> => {
+export const redeemConfirmLink = async (redeemConfirmLinkDto: RedeemConfirmLinkDto, options?: Parameters<typeof customFetch>[1]): Promise<redeemConfirmLinkResponse> => {
 
   return customFetch<redeemConfirmLinkResponse>(getRedeemConfirmLinkUrl(),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(redeemConfirmLinkDto)
   }
 );}
 
@@ -66,8 +87,8 @@ export const redeemConfirmLink = async ( options?: Parameters<typeof customFetch
 export const getRedeemConfirmLinkMutationKey = () => ['redeemConfirmLink'] as const;
 
 export const getRedeemConfirmLinkMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemConfirmLink>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof redeemConfirmLink>>, TError,void, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemConfirmLink>>, TError,RedeemConfirmLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof redeemConfirmLink>>, TError,RedeemConfirmLinkMutationVariables, TContext> => {
 
 const mutationKey = getRedeemConfirmLinkMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -79,10 +100,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeemConfirmLink>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeemConfirmLink>>, RedeemConfirmLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  redeemConfirmLink(requestOptions)
+          return  redeemConfirmLink(data,requestOptions)
         }
 
 
@@ -93,17 +114,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type RedeemConfirmLinkMutationResult = NonNullable<Awaited<ReturnType<typeof redeemConfirmLink>>>
-
+    export type RedeemConfirmLinkMutationBody = RedeemConfirmLinkDto
     export type RedeemConfirmLinkMutationError = unknown
-
+    export type RedeemConfirmLinkMutationVariables = {data: RedeemConfirmLinkDto}
 
     /** @summary Confirm availability is unchanged from an emailed link */
 export const useRedeemConfirmLink = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemConfirmLink>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemConfirmLink>>, TError,RedeemConfirmLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof redeemConfirmLink>>,
         TError,
-        void,
+        RedeemConfirmLinkMutationVariables,
         TContext
       > => {
       return useMutation(getRedeemConfirmLinkMutationOptions(options), queryClient);

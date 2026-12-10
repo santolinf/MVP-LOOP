@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Inject, Post } from "@nestjs/common";
-import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { createZodDto } from "nestjs-zod";
 import { londonDate } from "@loop/domain";
 import { prisma } from "@loop/db";
@@ -31,6 +31,7 @@ export class ConfirmLinkController {
   @Post("redeem")
   @HttpCode(200)
   @ApiOperation({ operationId: "redeemConfirmLink", summary: "Confirm availability is unchanged from an emailed link" })
+  @ApiBody({ type: RedeemConfirmLinkDto })
   @ApiOkResponse({ type: RedeemConfirmLinkResultDto })
   async redeem(@Body() body: RedeemConfirmLinkDto, now = new Date()): Promise<RedeemConfirmLinkResultDto> {
     const claim = await this.links.claim(body.token, now);

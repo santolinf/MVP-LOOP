@@ -280,6 +280,7 @@ export * from './publicConfigDtoAppAndroid';
 export * from './publicConfigDtoAppIos';
 export * from './publicConfigDtoFlags';
 export * from './publicConfigDtoFounding';
+export * from './redeemConfirmLinkDto';
 export * from './redeemConfirmLinkResultDto';
 export * from './redeemConfirmLinkResultDtoOutcome';
 export * from './redeemConfirmLinkResultDtoReason';
