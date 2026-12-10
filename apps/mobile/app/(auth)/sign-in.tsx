@@ -25,6 +25,10 @@ export default function SignIn() {
         params: { email: input.data.email, expiresIn: String(data.expiresInSeconds), resendAfter: String(data.resendAfterSeconds) },
       });
     } catch (e) {
+      // Refused as too soon, not as wrong: an unused code, perhaps asked for on the website, still works.
+      if ((e as { status?: number }).status === 429) {
+        return router.push({ pathname: "/verify", params: { email: input.data.email, held: "1" } });
+      }
       setError(problemMessage(e));
     }
   }

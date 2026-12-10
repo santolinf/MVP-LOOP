@@ -9,7 +9,8 @@ import { Button, LinkButton } from "../../src/components/button";
 import { colours, styles } from "../../src/theme";
 
 export default function Verify() {
-  const params = useLocalSearchParams<{ email: string; expiresIn: string; resendAfter: string }>();
+  const params = useLocalSearchParams<{ email: string; expiresIn?: string; resendAfter?: string; held?: string }>();
+  const [held, setHeld] = useState(params.held === "1");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(Number(params.resendAfter) || 60);
@@ -41,6 +42,7 @@ export default function Verify() {
     setError(null);
     try {
       const { data } = await resend.mutateAsync({ data: { email: params.email, purpose: "SIGN_IN", clientType: "MOBILE_APP" } });
+      setHeld(false);
       setWait(data.resendAfterSeconds);
       setExpiresIn(data.expiresInSeconds);
     } catch (e) {
@@ -52,7 +54,9 @@ export default function Verify() {
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <Text accessibilityRole="header" style={styles.title}>Enter your code</Text>
       <Text style={styles.muted}>
-        If {params.email} has a LOOP account, a code is on its way. It lasts {Math.round(expiresIn / 60)} minutes.
+        {held
+          ? `We haven't sent a new code, because one was asked for ${params.email} very recently. If you have one you haven't used, enter it below.`
+          : `If ${params.email} has a LOOP account, a code is on its way. It lasts ${Math.round(expiresIn / 60)} minutes.`}
       </Text>
       <TextInput
         accessibilityLabel="Sign-in code"
