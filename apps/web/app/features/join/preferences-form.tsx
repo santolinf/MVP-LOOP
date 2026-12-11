@@ -12,34 +12,11 @@ import {
   type JoinProfileDto,
   type ProfileDetailsDto,
 } from "@loop/api-client";
+import { preferenceProblems } from "@loop/domain";
+import { IR35_OPTIONS, LOCATION_OPTIONS, LONDON_AREA_OPTIONS, TRAVEL_OPTIONS, WORK_PATTERN_OPTIONS } from "@loop/ui/preference-options";
 import { BTN_OUTLINE, BTN_SOLID, Muted } from "../marketing/primitives";
 import { Check, ConfirmBox, Note, OptionGroup, Radio, TextField, toggle, INPUT } from "./form-bits";
 import { PlacePicker } from "./place-picker";
-
-const IR35 = [["INSIDE", "Inside"], ["OUTSIDE", "Outside"], ["EITHER", "Both"]] as const;
-const LOCATIONS = [
-  ["ANYWHERE", "Anywhere in the UK"],
-  ["LONDON", "London"],
-  ["SOUTH_EAST", "South East England"],
-  ["SOUTH_WEST", "South West England"],
-  ["MIDLANDS", "Midlands"],
-  ["NORTH_WEST", "North West England"],
-  ["NORTH_EAST", "North East England"],
-  ["YORKSHIRE", "Yorkshire & Humber"],
-  ["SCOTLAND", "Scotland"],
-  ["WALES", "Wales"],
-  ["NORTHERN_IRELAND", "Northern Ireland"],
-] as const;
-const LONDON_AREAS = [
-  ["ANYWHERE_LONDON", "Anywhere in London"],
-  ["CENTRAL", "Central London"],
-  ["NORTH", "North London"],
-  ["SOUTH", "South London"],
-  ["EAST", "East London"],
-  ["WEST", "West London"],
-] as const;
-const TRAVEL_LABELS = { YES: "Yes", NO: "No", DEPENDS: "Depends on location and frequency" } as const;
-const PATTERNS = [["REMOTE", "Remote"], ["HYBRID", "Hybrid"], ["ONSITE", "On-site"]] as const;
 
 type Yn = "yes" | "no" | null;
 const yn = (b: boolean | null): Yn => (b === null ? null : b ? "yes" : "no");
@@ -86,34 +63,6 @@ function draftFrom(j: JoinProfileDto, d: ProfileDetailsDto): Draft {
     hybridDays: j.hybridDays ? String(j.hybridDays) : "",
     travel: j.occasionalTravel ?? null,
   };
-}
-
-/** What stops the Preferences step from continuing, worded for the contractor. Empty means ready. */
-export function preferenceProblems(d: Draft): string[] {
-  const out: string[] = [];
-  const target = Number(d.targetRate);
-  const min = Number(d.minRate);
-  // Blank and invalid are different problems (CF03): say which, so "0" or "-1" is not told to "enter" a rate.
-  if (!d.targetRate.trim()) out.push("Enter your target day rate.");
-  else if (!(target > 0)) out.push("Your target day rate must be greater than zero.");
-  if (!d.minRate.trim()) out.push("Enter your minimum acceptable day rate.");
-  else if (!(min > 0)) out.push("Your minimum day rate must be greater than zero.");
-  if (target > 0 && min > target) out.push("Your minimum day rate can't be higher than your target day rate.");
-  if (!d.ir35) out.push("Choose your IR35 preference.");
-  if (d.umbrella === null) out.push("Tell us whether you currently use an umbrella company.");
-  else if (d.umbrella === "yes" && !d.umbrellaProvider.trim()) out.push("Enter your umbrella company name.");
-  if (d.pendingPlace) out.push(`You typed “${d.pendingPlace}” but haven't chosen it. Select it from the matching suggestions (or clear the box) before continuing.`);
-  const hasLocation = d.locations.length > 0 || d.otherPlaces.length > 0;
-  if ((d.patterns.includes("HYBRID") || d.patterns.includes("ONSITE")) && !hasLocation)
-    out.push("Select at least one work location or enter a town/city for Hybrid or On-site work.");
-  else if (!hasLocation) out.push("Select at least one work location or enter a town or city.");
-  else if (!d.locationsConfirmed) out.push("Confirm the locations you would consider working.");
-  if (d.clearance === null) out.push("Tell us whether you hold security clearance.");
-  if (d.patterns.length === 0) out.push("Select at least one work pattern.");
-  if (d.patterns.includes("HYBRID") && !d.hybridDays) out.push("Choose the maximum on-site days per week you would accept for hybrid work.");
-  if (d.remoteUk === "yes" && d.patterns.length > 0 && !d.patterns.includes("REMOTE"))
-    out.push("You said you'd consider fully remote contracts anywhere in the UK, so select Remote as a work pattern too (or change that answer).");
-  return out;
 }
 
 export async function savePreferences(d: Draft, joined: JoinProfileDto, details: ProfileDetailsDto): Promise<void> {
@@ -202,7 +151,7 @@ function Form({
       <TextField label="Target day rate (£)" type="number" required value={d.targetRate} placeholder="e.g. 600" onChange={(v) => set("targetRate", v)} />
       <TextField label="Minimum acceptable day rate (£)" type="number" required value={d.minRate} placeholder="e.g. 500" onChange={(v) => set("minRate", v)} />
       <OptionGroup legend="IR35 preference" required>
-        {IR35.map(([v, label]) => (
+        {IR35_OPTIONS.map(([v, label]) => (
           <Radio key={v} name="ir35" label={label} checked={d.ir35 === v} onChange={() => set("ir35", v)} />
         ))}
       </OptionGroup>
@@ -211,7 +160,7 @@ function Form({
         <TextField label="Umbrella company name" required value={d.umbrellaProvider} placeholder="Enter umbrella company name" maxLength={120} onChange={(v) => set("umbrellaProvider", v)} />
       )}
       <OptionGroup legend="Where would you consider working?" help="Only select regions where you would genuinely consider attending a workplace regularly. You can specify individual towns or cities below.">
-        {LOCATIONS.map(([v, label]) => (
+        {LOCATION_OPTIONS.map(([v, label]) => (
           <Check key={v} label={label} checked={d.locations.includes(v)} onChange={(on) => set("locations", toggle(d.locations, v, on))} />
         ))}
       </OptionGroup>
@@ -219,7 +168,7 @@ function Form({
       {d.locations.includes("LONDON") && (
         <>
           <OptionGroup legend="London — which areas would you work in?" help="Select all that apply.">
-            {LONDON_AREAS.map(([v, label]) => (
+            {LONDON_AREA_OPTIONS.map(([v, label]) => (
               <Check key={v} label={label} checked={d.londonAreas.includes(v)} onChange={(on) => set("londonAreas", toggle(d.londonAreas, v, on))} />
             ))}
           </OptionGroup>
@@ -240,13 +189,13 @@ function Form({
         setD((x) => ({ ...x, remoteUk: v, patterns: v === "yes" && !x.patterns.includes("REMOTE") ? [...x.patterns, "REMOTE"] : x.patterns })),
       )}
       <OptionGroup legend="Would you consider occasional travel for client meetings?" help="Remote work with occasional visits is different from fully remote work.">
-        {(["YES", "NO", "DEPENDS"] as const).map((v) => (
-          <Radio key={v} name="occasionalTravel" label={TRAVEL_LABELS[v]} checked={d.travel === v} onChange={() => set("travel", v)} />
+        {TRAVEL_OPTIONS.map(([v, label]) => (
+          <Radio key={v} name="occasionalTravel" label={label} checked={d.travel === v} onChange={() => set("travel", v)} />
         ))}
       </OptionGroup>
       {yesNo("Do you hold security clearance?", "securityCleared", d.clearance, (v) => set("clearance", v), true)}
       <OptionGroup legend="Work pattern preference" help="Select all that suit you." required>
-        {PATTERNS.map(([v, label]) => (
+        {WORK_PATTERN_OPTIONS.map(([v, label]) => (
           <Check key={v} label={label} checked={d.patterns.includes(v)} onChange={(on) => set("patterns", toggle(d.patterns, v, on))} />
         ))}
       </OptionGroup>
