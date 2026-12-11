@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Text } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useQueryClient } from "@tanstack/react-query";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   getGetJoinProfileQueryKey,
   getGetMeQueryKey,
@@ -17,8 +16,11 @@ import {
 import { MAX_FUTURE_DATE_DAYS, addLondonDays } from "@loop/domain";
 import { problemMessage } from "../../src/api/problem";
 import { SITUATIONS, formProblem, situationOf, toRequest, type FormValues } from "../../src/availability/situation";
-import { Button, LinkButton } from "../../src/components/button";
+import { Button } from "../../src/components/button";
+import { Choices } from "../../src/components/choices";
 import { DateField } from "../../src/components/date-field";
+import { Screen } from "../../src/components/screen";
+import { TextField } from "../../src/components/text-field";
 import { colours, styles } from "../../src/theme";
 
 function Form({ me, noticePeriod, earliestStart }: { me: MeDto; noticePeriod: string; earliestStart: string | null }) {
@@ -67,22 +69,11 @@ function Form({ me, noticePeriod, earliestStart }: { me: MeDto; noticePeriod: st
 
   return (
     <>
-      <View accessibilityRole="radiogroup" style={styles.field}>
-        {SITUATIONS.map((o) => {
-          const selected = values.situation === o.value;
-          return (
-            <Pressable
-              key={o.value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              onPress={() => set({ situation: o.value })}
-              style={[styles.option, selected && styles.optionSelected]}
-            >
-              <Text style={styles.text}>{o.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Choices
+        options={SITUATIONS.map((o) => [o.value, o.label] as const)}
+        selected={[values.situation]}
+        onChange={([situation]) => situation && set({ situation })}
+      />
       {values.situation === "in-contract" ? (
         <>
           <DateField label="Expected contract end date" value={values.contractEndDate} onChange={(d) => set({ contractEndDate: d })} maximumDate={latest} />
@@ -94,18 +85,7 @@ function Form({ me, noticePeriod, earliestStart }: { me: MeDto; noticePeriod: st
       ) : null}
       {values.situation === "permanent" ? (
         <>
-          <View style={styles.field}>
-            <Text style={styles.muted}>Notice period</Text>
-            <TextInput
-              accessibilityLabel="Notice period"
-              maxLength={60}
-              onChangeText={(t) => set({ noticePeriod: t })}
-              placeholder="e.g. 4 weeks"
-              placeholderTextColor={colours.muted}
-              style={styles.input}
-              value={values.noticePeriod}
-            />
-          </View>
+          <TextField label="Notice period" maxLength={60} placeholder="e.g. 4 weeks" value={values.noticePeriod} onChangeText={(t) => set({ noticePeriod: t })} />
           <DateField label="Earliest possible start date" value={values.earliestStart} onChange={(d) => set({ earliestStart: d })} />
         </>
       ) : null}
@@ -121,19 +101,13 @@ export default function Availability() {
   const failed = me.error ?? join.error;
 
   return (
-    <SafeAreaView style={styles.page}>
-      <KeyboardAvoidingView behavior="padding" style={styles.page}>
-        <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-          <Text accessibilityRole="header" style={styles.title}>Your availability</Text>
-          {failed ? <Text style={styles.error}>{problemMessage(failed)}</Text> : null}
-          {me.data && join.data ? (
-            <Form me={me.data.data} noticePeriod={join.data.data.noticePeriodText ?? ""} earliestStart={join.data.data.earliestStartDate ?? null} />
-          ) : failed ? null : (
-            <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" />
-          )}
-          <LinkButton label="Back" onPress={() => router.back()} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <Screen title="Your availability">
+      {failed ? <Text style={styles.error}>{problemMessage(failed)}</Text> : null}
+      {me.data && join.data ? (
+        <Form me={me.data.data} noticePeriod={join.data.data.noticePeriodText ?? ""} earliestStart={join.data.data.earliestStartDate ?? null} />
+      ) : failed ? null : (
+        <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" />
+      )}
+    </Screen>
   );
 }

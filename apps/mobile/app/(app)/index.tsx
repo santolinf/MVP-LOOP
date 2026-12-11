@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, Text } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useQueryClient } from "@tanstack/react-query";
-import { getGetMeQueryKey, useConfirmAvailability, useGetMe, type MeDto } from "@loop/api-client";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { getGetMeQueryKey, useConfirmAvailability, useGetMe, useListLoopMessages, useListNotifications, type MeDto } from "@loop/api-client";
 import { problemMessage } from "../../src/api/problem";
 import { session } from "../../src/app-context";
 import { formatDay } from "../../src/availability/dates";
@@ -56,12 +57,32 @@ function Confirm({ me }: { me: MeDto }) {
   );
 }
 
+function Links() {
+  const messages = useListLoopMessages();
+  const notifications = useListNotifications();
+  const unread = (messages.data?.data.unreadCount ?? 0) + (notifications.data?.data.unreadCount ?? 0);
+  return (
+    <>
+      <LinkButton label={unread > 0 ? `Messages (${unread} unread)` : "Messages"} onPress={() => router.push("/messages")} />
+      <LinkButton label="Preferences" onPress={() => router.push("/preferences")} />
+      <LinkButton label="Emails and consents" onPress={() => router.push("/consents")} />
+      <LinkButton label="Profile and CV" onPress={() => router.push("/profile")} />
+    </>
+  );
+}
+
 export default function Home() {
   const me = useGetMe();
+  const qc = useQueryClient();
   const data = me.data?.data;
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.page}>
+      {/* Pull down to pick up changes made on the website. */}
+      <ScrollView
+        contentContainerStyle={styles.home}
+        refreshControl={<RefreshControl refreshing={me.isRefetching} onRefresh={() => void qc.invalidateQueries()} tintColor={colours.lime} />}
+      >
       <Text accessibilityRole="header" style={styles.title}>My LOOP</Text>
       {me.isPending ? <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" /> : null}
       {me.isError ? (
@@ -81,9 +102,11 @@ export default function Home() {
               : ""}
           </Text>
           <Confirm me={data} />
+          <Links />
         </>
       ) : null}
       <LinkButton label="Sign out" onPress={() => void session.signOut()} />
-    </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }

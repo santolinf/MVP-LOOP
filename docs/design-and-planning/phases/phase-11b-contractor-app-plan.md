@@ -2,7 +2,7 @@
 
 > Part of [Phase 11](phase-11-deferred-contractor-app.md) in the [master plan](../LOOP_V33_Phased_Implementation_Plan.md).
 > Follows [Phase 11A](phase-11a-contractor-app-plan.md). Stack: [ADR 0015](../adr/0015-contractor-app-stack.md).
-> Status: **In progress**, 10 Dec 2026. WP0 done; WP1 in review. iOS first. Stops for review after each WP.
+> Status: **In progress**, 10 Dec 2026. WP0 and WP1 done; WP2 in review. iOS first. Stops for review after each WP.
 > Agreed: D11 (scope split). D12: the Apple Developer account is ready; bundle ID and link scheme are still to be fixed.
 
 ## 1. Goal
@@ -79,6 +79,10 @@ facts lead to sign-in. e2e covers both. "Sign out everywhere" signs the app out.
 
 - Inbox and notifications with read state, work preferences, and communication consents.
 - Profile and CV are read-only, with a link to edit on the website.
+- Preferences are the website's form, editable except extra towns and London boroughs (agreed 11 Dec 2026). The form's
+  rules are shared from `@loop/domain` and its option labels from `@loop/ui`. The older `/me/preferences` is not used.
+- Server (`develop`): consent changes from app sessions are recorded as `APP`.
+- The website's Messages page showed fixed text rather than the inbox; fixed separately on `develop`.
 
 **Acceptance:** consent changes apply to the next send; marketing and operational consent stay separate.
 
