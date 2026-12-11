@@ -7,6 +7,7 @@ import {
   getGetMeQueryKey,
   getGetReviewQueryKey,
   useDeleteMyAccount,
+  useRequestDeleteAccountCode,
   useGetConsents,
   useLogoutAll,
   usePauseProfile,
@@ -156,9 +157,18 @@ function Devices() {
   );
 }
 
+function statusOf(e: unknown): number | undefined {
+  const s = (e as { status?: unknown; response?: { status?: unknown } } | null) ?? {};
+  const v = s.status ?? s.response?.status;
+  return typeof v === "number" ? v : undefined;
+}
+
 function YourData() {
   const navigate = useNavigate();
   const del = useDeleteMyAccount();
+  const requestCode = useRequestDeleteAccountCode();
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [confirmText, setConfirmText] = useState("");
 
@@ -178,13 +188,31 @@ function YourData() {
     }
   }
 
+  async function sendCode() {
+    setError(null);
+    try {
+      await requestCode.mutateAsync();
+      setCodeSent(true);
+    } catch (e) {
+      setError(
+        statusOf(e) === 429
+          ? "We sent a code very recently. Use that one, or wait a minute and ask for a new one."
+          : "We couldn’t email you a code. Please try again.",
+      );
+    }
+  }
+
   async function erase() {
     setError(null);
     try {
-      await del.mutateAsync({ data: { confirm: true } });
+      await del.mutateAsync({ data: { confirm: true, code: code.trim() } });
       navigate("/", { replace: true });
-    } catch {
-      setError("We couldn’t start deleting your account. Please try again.");
+    } catch (e) {
+      setError(
+        statusOf(e) === 403
+          ? "That code didn’t work. Check it and try again, or ask for a new one."
+          : "We couldn’t start deleting your account. Please try again.",
+      );
     }
   }
 
@@ -199,11 +227,17 @@ function YourData() {
       </div>
       <div>
         <p className="mb-2 text-xs text-[#a0b8c6]">
-          Deleting your account signs you out everywhere, removes your profile, CVs and details, and can’t be undone. Type DELETE to confirm.
+          Deleting your account signs you out everywhere, removes your profile, CVs and details, and can’t be undone. We’ll email a one-time code to confirm it’s you, then type DELETE.
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={BTN_SMALL} disabled={requestCode.isPending} onClick={sendCode}>
+            {codeSent ? "Send a new code" : "Email me a code"}
+          </button>
+          {codeSent && (
+            <input aria-label="Code from your email" inputMode="numeric" autoComplete="one-time-code" placeholder="Code" className="w-28 rounded-lg border border-[#465366] bg-transparent p-2 text-xs text-fg placeholder:text-[#89a4b5]" value={code} onChange={(e) => setCode(e.target.value)} />
+          )}
           <input aria-label="Type DELETE to confirm" placeholder="Type DELETE" className="rounded-lg border border-[#465366] bg-transparent p-2 text-xs text-fg placeholder:text-[#89a4b5]" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
-          <button type="button" className={BTN_DANGER} disabled={confirmText !== "DELETE" || del.isPending} onClick={erase}>
+          <button type="button" className={BTN_DANGER} disabled={confirmText !== "DELETE" || !/^\d{4,10}$/.test(code.trim()) || del.isPending} onClick={erase}>
             Delete my account
           </button>
         </div>

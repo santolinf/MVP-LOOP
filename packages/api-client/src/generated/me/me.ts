@@ -33,6 +33,7 @@ import type {
   CvVersionListDto,
   DataExportDto,
   DeleteAccountDto,
+  DeletionCodeResultDto,
   GoLiveResultDto,
   JoinProfileDto,
   LoopMessageDto,
@@ -3409,7 +3410,90 @@ export function useExportMyData<TData = Awaited<ReturnType<typeof exportMyData>>
 
 
 
-export type deleteMyAccountResponse200 = {
+export type requestDeleteAccountCodeResponse200 = {
+  data: DeletionCodeResultDto
+  status: 200
+}
+
+export type requestDeleteAccountCodeResponseSuccess = (requestDeleteAccountCodeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type requestDeleteAccountCodeResponse = (requestDeleteAccountCodeResponseSuccess)
+
+export const getRequestDeleteAccountCodeUrl = () => {
+
+
+
+
+  return `/api/v1/me/delete-account/code`
+}
+
+/**
+ * @summary Email a one-time code needed to delete your account
+ */
+export const requestDeleteAccountCode = async ( options?: Parameters<typeof customFetch>[1]): Promise<requestDeleteAccountCodeResponse> => {
+
+  return customFetch<requestDeleteAccountCodeResponse>(getRequestDeleteAccountCodeUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRequestDeleteAccountCodeMutationKey = () => ['requestDeleteAccountCode'] as const;
+
+export const getRequestDeleteAccountCodeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestDeleteAccountCode>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestDeleteAccountCode>>, TError,void, TContext> => {
+
+const mutationKey = getRequestDeleteAccountCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestDeleteAccountCode>>, void> = () => {
+
+
+          return  requestDeleteAccountCode(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestDeleteAccountCodeMutationResult = NonNullable<Awaited<ReturnType<typeof requestDeleteAccountCode>>>
+
+    export type RequestDeleteAccountCodeMutationError = unknown
+
+
+    /** @summary Email a one-time code needed to delete your account */
+export const useRequestDeleteAccountCode = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestDeleteAccountCode>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestDeleteAccountCode>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRequestDeleteAccountCodeMutationOptions(options), queryClient);
+    }
+    export type deleteMyAccountResponse200 = {
   data: PrivacyResultDto
   status: 200
 }
@@ -3430,7 +3514,7 @@ export const getDeleteMyAccountUrl = () => {
 }
 
 /**
- * @summary Sign out everywhere and queue permanent erasure of your account
+ * @summary Sign out everywhere and queue permanent erasure of your account; needs the emailed code
  */
 export const deleteMyAccount = async (deleteAccountDto: DeleteAccountDto, options?: Parameters<typeof customFetch>[1]): Promise<deleteMyAccountResponse> => {
 
@@ -3481,7 +3565,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteMyAccountMutationError = unknown
     export type DeleteMyAccountMutationVariables = {data: DeleteAccountDto}
 
-    /** @summary Sign out everywhere and queue permanent erasure of your account */
+    /** @summary Sign out everywhere and queue permanent erasure of your account; needs the emailed code */
 export const useDeleteMyAccount = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,DeleteMyAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
