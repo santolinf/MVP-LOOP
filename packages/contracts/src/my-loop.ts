@@ -80,7 +80,8 @@ export type ResolveCvChangeRequest = z.infer<typeof ResolveCvChangeRequestSchema
 
 // ---- Privacy ---------------------------------------------------------------------------------
 
-export const DeleteAccountRequestSchema = z.object({ confirm: z.literal(true) }).strict();
+/** `code` is the one-time code emailed by POST /me/delete-account/code (D16). */
+export const DeleteAccountRequestSchema = z.object({ confirm: z.literal(true), code: z.string().trim().min(4).max(10) }).strict();
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
 
 export const PrivacyResultSchema = z.object({ status: z.enum(["PAUSED", "ACTIVE", "WITHDRAWN", "ERASURE_REQUESTED", "CV_DELETED"]) });

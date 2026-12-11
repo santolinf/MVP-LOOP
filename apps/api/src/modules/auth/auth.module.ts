@@ -28,6 +28,6 @@ import { AUTH_SETTINGS, SessionService, type AuthSettings } from "./session.serv
     OtpService,
     AuditService,
   ],
-  exports: [SessionService, AUTH_SETTINGS, EMAIL_SENDER],
+  exports: [SessionService, OtpService, AUTH_SETTINGS, EMAIL_SENDER],
 })
 export class AuthModule {}

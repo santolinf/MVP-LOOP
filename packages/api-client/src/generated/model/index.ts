@@ -200,6 +200,7 @@ export * from './cvVersionListDtoItemsItem';
 export * from './dataExportDto';
 export * from './dataExportDtoData';
 export * from './deleteAccountDto';
+export * from './deletionCodeResultDto';
 export * from './downloadCvUploadDisposition';
 export * from './downloadCvUploadParams';
 export * from './eligibilityRequestDto';

@@ -7,4 +7,9 @@
 
 export interface DeleteAccountDto {
   confirm: true;
+  /**
+     * @minLength 4
+     * @maxLength 10
+     */
+  code: string;
 }

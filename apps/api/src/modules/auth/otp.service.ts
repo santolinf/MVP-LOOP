@@ -1,6 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { ConflictException, BadRequestException, HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import { Prisma, prisma } from "@loop/db";
+import { ConflictException, BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { Prisma, prisma, type OtpPurpose } from "@loop/db";
 import { CONSENT_WORDING, checkOtpUsable, decideOtpSend, generateOtpCode, normaliseEmail, normaliseUkMobile, routeForReturnTarget } from "@loop/domain";
 import type { AuthResult, OtpRequest, OtpRequestResult, OtpVerify } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
@@ -51,10 +51,15 @@ export class OtpService {
     return this.hmac(`code:${emailHash}:${code}`);
   }
 
-  /** Always answers `accepted`; whether an email goes out is invisible to the caller. */
-  async request(input: OtpRequest, ip: string | undefined, now = new Date()): Promise<OtpRequestResult> {
+  /** Rate-limits, then stores a hashed code. Limits count every purpose, so they behave the same for unknown emails. */
+  private async issue(
+    email: string,
+    purpose: OtpPurpose,
+    clientType: OtpRequest["clientType"],
+    ip: string | undefined,
+    now: Date,
+  ): Promise<{ code: string; cfg: Awaited<ReturnType<typeof loadOtpConfig>> }> {
     const cfg = await loadOtpConfig();
-    const email = normaliseEmail(input.email);
     const emailHash = this.emailHash(email);
     const since = new Date(now.getTime() - HOUR_MS);
 
@@ -70,18 +75,24 @@ export class OtpService {
     );
     if (!decision.allowed) throw new OtpRateLimitedException(decision.retryAfterSeconds);
 
-    // A row is written for every accepted request, so limits behave the same for unknown emails.
     const code = generateOtpCode((max) => randomInt(max), cfg.codeLength);
     await prisma.emailOtp.create({
       data: {
         emailHash,
-        purpose: input.purpose,
+        purpose,
         codeHash: this.codeHash(emailHash, code),
         expiresAt: new Date(now.getTime() + cfg.ttlMinutes * 60_000),
-        clientType: input.clientType,
+        clientType,
         requestIp: ip,
       },
     });
+    return { code, cfg };
+  }
+
+  /** Always answers `accepted`; whether an email goes out is invisible to the caller. */
+  async request(input: OtpRequest, ip: string | undefined, now = new Date()): Promise<OtpRequestResult> {
+    const email = normaliseEmail(input.email);
+    const { code, cfg } = await this.issue(email, input.purpose, input.clientType, ip, now);
 
     const existing = await prisma.contractor.findUnique({ where: { email }, select: { id: true } });
     // Registering with an existing email sends a sign-in code; signing in with an unknown email sends nothing.
@@ -92,6 +103,54 @@ export class OtpService {
     }
 
     return { accepted: true, resendAfterSeconds: cfg.resendCooldownSeconds, expiresInSeconds: cfg.ttlMinutes * 60 };
+  }
+
+  /** An account with no email cannot receive a code, so it cannot confirm a deletion this way. */
+  private async emailOf(contractorId: string): Promise<string> {
+    const contractor = await prisma.contractor.findUnique({ where: { id: contractorId }, select: { email: true } });
+    if (!contractor) throw new UnauthorizedException(GENERIC_FAILURE);
+    if (!contractor.email) throw new BadRequestException("Your account has no email address to send a code to");
+    return contractor.email;
+  }
+
+  /** D16: emails a one-time code to the signed-in contractor's own address, to confirm deleting the account. */
+  async requestAccountDeletionCode(
+    contractorId: string,
+    clientType: OtpRequest["clientType"],
+    ip: string | undefined,
+    now = new Date(),
+  ): Promise<OtpRequestResult> {
+    const email = await this.emailOf(contractorId);
+    const { code, cfg } = await this.issue(email, "DELETE_ACCOUNT", clientType, ip, now);
+    await this.deliver(email, renderOtpEmail({ kind: "DELETE_ACCOUNT", code, ttlMinutes: cfg.ttlMinutes }));
+    return { accepted: true, resendAfterSeconds: cfg.resendCooldownSeconds, expiresInSeconds: cfg.ttlMinutes * 60 };
+  }
+
+  /** Checks and consumes the latest code of a purpose; every failure is the same generic 401. */
+  private async consume(emailHash: string, purpose: OtpPurpose, code: string, now: Date, cfg: Awaited<ReturnType<typeof loadOtpConfig>>): Promise<void> {
+    const fail = (): UnauthorizedException => new UnauthorizedException(GENERIC_FAILURE);
+    const row = await prisma.emailOtp.findFirst({ where: { emailHash, purpose }, orderBy: { createdAt: "desc" } });
+    if (!row) throw fail();
+    if (checkOtpUsable(row, now, cfg) !== "USABLE") throw fail();
+
+    // Count the attempt before comparing so parallel guesses cannot exceed the limit.
+    const counted = await prisma.emailOtp.update({ where: { id: row.id }, data: { attempts: { increment: 1 } }, select: { attempts: true } });
+    if (counted.attempts > cfg.maxAttempts) throw fail();
+    if (!safeEqual(this.codeHash(emailHash, code), row.codeHash)) throw fail();
+
+    const consumed = await prisma.emailOtp.updateMany({ where: { id: row.id, consumedAt: null }, data: { consumedAt: now } });
+    if (consumed.count !== 1) throw fail();
+  }
+
+  /** D16: consumes the deletion code for this contractor, or throws a generic 403. */
+  async verifyAccountDeletionCode(contractorId: string, code: string, now = new Date()): Promise<void> {
+    const email = await this.emailOf(contractorId);
+    try {
+      await this.consume(this.emailHash(email), "DELETE_ACCOUNT", code, now, await loadOtpConfig());
+    } catch (e) {
+      // 403, not 401: clients treat a 401 as an expired session and would refresh or sign out over a mistyped code.
+      throw e instanceof UnauthorizedException ? new ForbiddenException(GENERIC_FAILURE) : e;
+    }
   }
 
   private async deliver(to: string, message: ReturnType<typeof renderOtpEmail>): Promise<void> {
@@ -117,17 +176,7 @@ export class OtpService {
       if (!mobile) throw new BadRequestException("A UK mobile number is required");
     }
 
-    const row = await prisma.emailOtp.findFirst({ where: { emailHash, purpose: input.purpose }, orderBy: { createdAt: "desc" } });
-    if (!row) throw fail();
-    if (checkOtpUsable(row, now, cfg) !== "USABLE") throw fail();
-
-    // Count the attempt before comparing so parallel guesses cannot exceed the limit.
-    const counted = await prisma.emailOtp.update({ where: { id: row.id }, data: { attempts: { increment: 1 } }, select: { attempts: true } });
-    if (counted.attempts > cfg.maxAttempts) throw fail();
-    if (!safeEqual(this.codeHash(emailHash, input.code), row.codeHash)) throw fail();
-
-    const consumed = await prisma.emailOtp.updateMany({ where: { id: row.id, consumedAt: null }, data: { consumedAt: now } });
-    if (consumed.count !== 1) throw fail();
+    await this.consume(emailHash, input.purpose, input.code, now, cfg);
 
     let contractor = await prisma.contractor.findUnique({ where: { email }, select: { id: true, firstAppSignInAt: true } });
     const registered = !contractor;

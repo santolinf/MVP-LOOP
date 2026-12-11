@@ -1772,6 +1772,28 @@
         ]
       }
     },
+    "/api/v1/me/delete-account/code": {
+      "post": {
+        "operationId": "requestDeleteAccountCode",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionCodeResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Email a one-time code needed to delete your account",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/delete-account": {
       "post": {
         "operationId": "deleteMyAccount",
@@ -1798,7 +1820,7 @@
             }
           }
         },
-        "summary": "Sign out everywhere and queue permanent erasure of your account",
+        "summary": "Sign out everywhere and queue permanent erasure of your account; needs the emailed code",
         "tags": [
           "me"
         ]
@@ -6369,6 +6391,32 @@
           "data"
         ]
       },
+      "DeletionCodeResultDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "resendAfterSeconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "accepted",
+          "resendAfterSeconds",
+          "expiresInSeconds"
+        ]
+      },
       "DeleteAccountDto": {
         "type": "object",
         "properties": {
@@ -6377,10 +6425,16 @@
             "enum": [
               true
             ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 10
           }
         },
         "required": [
-          "confirm"
+          "confirm",
+          "code"
         ],
         "additionalProperties": false
       },
