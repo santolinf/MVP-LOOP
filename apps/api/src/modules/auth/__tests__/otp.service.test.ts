@@ -66,7 +66,7 @@ vi.mock("@loop/db", () => {
         }),
       },
       contractor: {
-        findUnique: vi.fn(async ({ where }: { where: { email: string } }) => h.contractors.find((c) => c.email === where.email) ?? null),
+        findUnique: vi.fn(async ({ where }: { where: { email?: string; id?: string } }) => h.contractors.find((c) => c.email === where.email || c.id === where.id) ?? null),
         create: vi.fn(async ({ data }: { data: { email: string; phone: string } }) => {
           if (h.contractors.some((c) => c.phone === data.phone)) {
             const { Prisma } = await import("@loop/db");
@@ -439,6 +439,53 @@ describe("OtpService", () => {
       advance(61);
       await app();
       expect(h.contractors[0]?.firstAppSignInAt).toBe(first);
+    });
+  });
+
+  describe("account deletion code (D16)", () => {
+    beforeEach(() => {
+      h.contractors.push({ id: "c0", email: "known@example.com", phone: "+447700900009", firstAppSignInAt: null });
+    });
+    const ask = () => svc.requestAccountDeletionCode("c0", "WEB", "1.1.1.1", h.clock.now);
+
+    it("emails the code to the account's own address", async () => {
+      await ask();
+      expect(sender.send).toHaveBeenCalledTimes(1);
+      expect(sender.send.mock.calls[0]?.[0]).toBe("known@example.com");
+      expect((sender.send.mock.calls[0]?.[1] as { subject: string }).subject).toContain("deletion code");
+    });
+
+    it("accepts the right code once, then refuses it", async () => {
+      await ask();
+      const code = sentCode();
+      await expect(svc.verifyAccountDeletionCode("c0", code, h.clock.now)).resolves.toBeUndefined();
+      await expect(svc.verifyAccountDeletionCode("c0", code, h.clock.now)).rejects.toMatchObject({ status: 403 });
+    });
+
+    it("refuses a wrong code and an expired one", async () => {
+      await ask();
+      const code = sentCode();
+      await expect(svc.verifyAccountDeletionCode("c0", code === "000000" ? "111111" : "000000", h.clock.now)).rejects.toMatchObject({ status: 403 });
+      advance(601);
+      await expect(svc.verifyAccountDeletionCode("c0", code, h.clock.now)).rejects.toMatchObject({ status: 403 });
+    });
+
+    it("refuses when no deletion code was requested, even with a valid sign-in code", async () => {
+      await request("known@example.com");
+      await expect(svc.verifyAccountDeletionCode("c0", sentCode(), h.clock.now)).rejects.toMatchObject({ status: 403 });
+    });
+
+    it("cannot be used to sign in", async () => {
+      await ask();
+      await expect(
+        svc.verify({ email: "known@example.com", code: sentCode(), purpose: "SIGN_IN", clientType: "WEB" } as never, h.clock.now),
+      ).rejects.toMatchObject({ status: 401 });
+    });
+
+    it("shares the resend cooldown", async () => {
+      await ask();
+      advance(10);
+      await expect(ask()).rejects.toBeInstanceOf(OtpRateLimitedException);
     });
   });
 });
