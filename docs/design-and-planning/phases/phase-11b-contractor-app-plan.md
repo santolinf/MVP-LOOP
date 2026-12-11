@@ -2,7 +2,7 @@
 
 > Part of [Phase 11](phase-11-deferred-contractor-app.md) in the [master plan](../LOOP_V33_Phased_Implementation_Plan.md).
 > Follows [Phase 11A](phase-11a-contractor-app-plan.md). Stack: [ADR 0015](../adr/0015-contractor-app-stack.md).
-> Status: **In progress**, 10 Dec 2026. WP0 and WP1 done; WP2 in review. iOS first. Stops for review after each WP.
+> Status: **In progress**, 10 Dec 2026. WP0, WP1 and WP2 done; WP3 in review. iOS first. Stops for review after each WP.
 > Agreed: D11 (scope split). D12: the Apple Developer account is ready; bundle ID and link scheme are still to be fixed.
 
 ## 1. Goal
@@ -90,6 +90,12 @@ facts lead to sign-in. e2e covers both. "Sign out everywhere" signs the app out.
 
 - Pause, unpause, data export and delete account.
 - D16: a one-time code before deletion, on web and app. Treat it as a change to an existing endpoint under rule 15.
+
+**Decisions made in WP3**
+
+- D16 accepted and built on `develop` (#74): `POST /me/delete-account/code` emails a code; delete needs `{ confirm, code }`. A wrong code is a 403, not a 401, so clients do not refresh or sign out over a typo.
+- Data export uses the built-in iOS share sheet with the JSON as text, so no file or sharing package is added. A saved `.json` file would need `expo-file-system` and `expo-sharing`; decide if testers ask for it.
+- After a successful delete the app clears its local sign-in and returns to sign-in.
 
 **Acceptance:** deletion in the app signs out every session and removes devices; the erasure job runs as it does today.
 
