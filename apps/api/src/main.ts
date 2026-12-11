@@ -3,8 +3,8 @@ import "reflect-metadata";
 import { ConfigError, loadEnv, type Env } from "./config/index.js";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { PgBoss } from "pg-boss";
 import { AppModule } from "./app.module.js";
+import { createBoss } from "./common/job-boss.js";
 import { ProblemFilter } from "./common/problem.filter.js";
 import { buildCsp, cors, inlineScriptHashes, securityHeaders } from "./common/security.js";
 import { registerCvOrphanCleanup } from "./jobs/cv-orphan-cleanup.job.js";
@@ -47,7 +47,7 @@ async function bootstrap() {
     await app.listen(env.PORT);
   }
   if (env.APP_ROLE !== "api") {
-    const boss = new PgBoss(env.DATABASE_URL);
+    const boss = createBoss(env.DATABASE_URL);
     await boss.start();
     await registerJobs(boss);
     await registerReminderSweep(boss);
