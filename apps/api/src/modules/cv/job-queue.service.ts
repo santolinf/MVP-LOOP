@@ -1,5 +1,6 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { PgBoss } from "pg-boss";
+import { Injectable } from "@nestjs/common";
+import type { PgBoss } from "pg-boss";
+import { createBoss } from "../../common/job-boss.js";
 import { loadEnv } from "../../config/index.js";
 
 export const JOB_QUEUE = Symbol("JOB_QUEUE");
@@ -19,14 +20,12 @@ export interface JobQueue {
 /** Lazily starts a pg-boss producer (the API process does not run the worker's instance). */
 @Injectable()
 export class JobQueueService implements JobQueue {
-  private readonly logger = new Logger(JobQueueService.name);
   private boss: Promise<PgBoss> | undefined;
   private readonly queues = new Set<string>();
 
   private start(): Promise<PgBoss> {
     this.boss ??= (async () => {
-      const boss = new PgBoss(loadEnv().DATABASE_URL);
-      boss.on("error", (err: Error) => this.logger.error(`pg-boss error: ${err.message}`));
+      const boss = createBoss(loadEnv().DATABASE_URL);
       await boss.start();
       return boss;
     })();
