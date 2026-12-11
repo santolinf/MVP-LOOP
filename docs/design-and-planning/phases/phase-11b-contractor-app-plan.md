@@ -2,7 +2,8 @@
 
 > Part of [Phase 11](phase-11-deferred-contractor-app.md) in the [master plan](../LOOP_V33_Phased_Implementation_Plan.md).
 > Follows [Phase 11A](phase-11a-contractor-app-plan.md). Stack: [ADR 0015](../adr/0015-contractor-app-stack.md).
-> Status: **Proposed**, 10 Dec 2026. Nothing here is built. iOS first. Stops for review after each WP.
+> Status: **In progress**, 10 Dec 2026. WP0 done; WP1 in review. iOS first. Stops for review after each WP.
+> Agreed: D11 (scope split). D12: the Apple Developer account is ready; bundle ID and link scheme are still to be fixed.
 
 ## 1. Goal
 
@@ -67,7 +68,10 @@ facts lead to sign-in. e2e covers both. "Sign out everywhere" signs the app out.
 ### WP1 — Availability in the app (`mobile`)
 
 - "Still the same" in one tap, and an update form for employment situation and dates.
-- Validation from `@loop/contracts`; status, colour and next-check date come from the API response.
+- Validation from `@loop/contracts`, with date limits from `@loop/domain` as on the website; status and colour come from
+  the API response. The next-check date is left out: the API does not return one (agreed 10 Dec 2026).
+- Dates are picked with `@react-native-community/datetimepicker` (approved 10 Dec 2026).
+- Server (`develop`): confirmations from app sessions are recorded as `APP`, not `WEB`.
 
 **Acceptance:** a change in the app shows on web and Admin on the next read, with the same audit trail.
 

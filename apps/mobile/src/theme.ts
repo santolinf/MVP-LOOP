@@ -26,4 +26,9 @@ export const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: colours.bg, fontSize: 16, fontWeight: "700" },
   link: { color: colours.cyan, fontSize: 16, textAlign: "center", padding: 8 },
+  page: { flex: 1, backgroundColor: colours.bg },
+  form: { flexGrow: 1, padding: 24, gap: 16 },
+  field: { gap: 8 },
+  option: { backgroundColor: colours.panel, borderColor: colours.line, borderWidth: 1, borderRadius: 10, padding: 14 },
+  optionSelected: { borderColor: colours.lime, borderWidth: 2 },
 });
