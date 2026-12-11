@@ -71,6 +71,11 @@ export class MeController {
     @Inject(SessionService) private readonly sessions: SessionService,
   ) {}
 
+  /** The server records where a change came from by looking at the session; clients never choose it. */
+  private async sourceOf(sessionId: string | undefined): Promise<"APP" | "WEB"> {
+    return sessionId && (await this.sessions.clientTypeOf(sessionId)) === "MOBILE_APP" ? "APP" : "WEB";
+  }
+
   @Get()
   @ApiOperation({ operationId: "getMe" })
   @ApiOkResponse({ type: MeDto })
@@ -91,9 +96,7 @@ export class MeController {
     @Headers("idempotency-key") _key: string,
     @Req() req: { sessionId?: string },
   ): Promise<MeDto> {
-    // The server decides the source from the session; clients never choose it.
-    const fromApp = !!req.sessionId && (await this.sessions.clientTypeOf(req.sessionId)) === "MOBILE_APP";
-    return this.me.confirmAvailability(id, body, new Date(), fromApp ? "APP" : "WEB");
+    return this.me.confirmAvailability(id, body, new Date(), await this.sourceOf(req.sessionId));
   }
 
   /** App sessions only. Replaces the device record for the caller's session; repeating a request is harmless. */
@@ -139,12 +142,12 @@ export class MeController {
   @ApiOperation({ operationId: "updateConsents", summary: "Grant or withdraw consents (nothing is ever granted by default)" })
   @ApiBody({ type: UpdateConsentsDto })
   @ApiOkResponse({ type: ConsentListDto })
-  updateConsents(
+  async updateConsents(
     @CurrentContractor() id: string,
     @Body(new ZodValidationPipe(UpdateConsentsDto)) body: UpdateConsentsDto,
-    @Req() req: { ip?: string },
+    @Req() req: { ip?: string; sessionId?: string },
   ): Promise<ConsentListDto> {
-    return this.consents.update(id, body, req.ip);
+    return this.consents.update(id, body, req.ip, new Date(), await this.sourceOf(req.sessionId));
   }
 
   @Get("profile/manual")
