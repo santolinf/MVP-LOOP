@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { BadRequestException, ForbiddenException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, NotFoundException, Inject, Injectable } from "@nestjs/common";
 import { prisma } from "@loop/db";
-import type { RegisterDevice, RegisterDeviceResult } from "@loop/contracts";
+import type { RegisterDevice, NotificationSettings, RegisterDeviceResult } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
 import { SessionService } from "../auth/session.service.js";
 
@@ -67,5 +67,28 @@ export class DeviceService {
       pushTokenRegistered: !!device.pushToken,
       lastSeenAt: device.lastSeenAt.toISOString(),
     };
+  }
+
+  /** The contractor's own push switch. It is separate from email consent and from the phone's permission. */
+  async notificationSettings(contractorId: string): Promise<NotificationSettings> {
+    const c = await prisma.contractor.findUnique({ where: { id: contractorId }, select: { pushRemindersEnabled: true } });
+    if (!c) throw new NotFoundException("Contractor not found");
+    return { push: c.pushRemindersEnabled };
+  }
+
+  async updateNotificationSettings(contractorId: string, input: NotificationSettings): Promise<NotificationSettings> {
+    const before = await this.notificationSettings(contractorId);
+    if (before.push !== input.push) {
+      await prisma.contractor.update({ where: { id: contractorId }, data: { pushRemindersEnabled: input.push } });
+      await this.audit.record({
+        actorId: contractorId,
+        entityType: "Contractor",
+        entityId: contractorId,
+        action: "notifications.push_changed",
+        before: { push: before.push },
+        after: { push: input.push },
+      });
+    }
+    return { push: input.push };
   }
 }

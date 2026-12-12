@@ -49,6 +49,20 @@ describe("quiet hours (Europe/London)", () => {
 });
 
 describe("decideSend", () => {
+  const one = [due("a", "AVAILABLE_NOW_CHECK", "2026-10-26")];
+  it.each([
+    ["email only", {}, ["EMAIL"]],
+    ["email and push", { pushReachable: true }, ["EMAIL", "PUSH"]],
+    ["push only without email consent", { pushReachable: true, operationalConsent: false }, ["PUSH"]],
+    ["push only when the address is suppressed", { pushReachable: true, emailSuppressed: true }, ["PUSH"]],
+  ])("chooses channels: %s", (_name, over, channels) => {
+    expect(decideSend(input({ due: one, ...over })).channels).toEqual(channels);
+  });
+  it("never pushes to an erased account, and keeps the daily cap and quiet hours for push", () => {
+    expect(decideSend(input({ due: one, pushReachable: true, erased: true })).send).toBeNull();
+    expect(decideSend(input({ due: one, pushReachable: true, sentToday: true })).channels).toEqual([]);
+    expect(decideSend(input({ due: one, pushReachable: true, now: at("2026-10-26T21:30:00Z") })).send).toBeNull();
+  });
   it("sends the highest priority reminder and defers the rest", () => {
     const d = decideSend(
       input({ due: [due("a", "PROFILE_REVIEW", "2026-10-26"), due("b", "CONTRACT_END_PROMPT", "2026-10-26"), due("c", "AVAILABLE_NOW_CHECK", "2026-10-26")] }),

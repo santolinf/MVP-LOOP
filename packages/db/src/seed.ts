@@ -9,6 +9,7 @@ const FLAGS = [
   "reminders.paused",
   "auth.attestation",
   "founding.require_app_signin",
+  "push.enabled",
 ];
 
 // TODO(spec): Q3 thresholds and plan 3.3 reminder defaults; editable at runtime.

@@ -56,6 +56,8 @@ export interface SendInput {
   operationalConsent: boolean;
   emailSuppressed: boolean;
   erased: boolean;
+  /** Push is switched on, the contractor wants it and at least one of their devices can receive it. */
+  pushReachable?: boolean;
   staleAfterDays: ReminderConfig["staleAfterDays"];
 }
 
@@ -64,6 +66,8 @@ export interface SendDecision {
   stale: DueReminder[];
   /** The one reminder to send now. */
   send: DueReminder | null;
+  /** Where to send it. Push adds to email and never replaces it (D15); either can be available without the other. */
+  channels: ("EMAIL" | "PUSH")[];
   /** Left pending to compete again later. */
   deferred: DueReminder[];
   blocked?: BlockReason;
@@ -80,25 +84,25 @@ function rank(t: ReminderType): number {
 export function decideSend(i: SendInput): SendDecision {
   const stale = i.due.filter((r) => londonDaysBetween(r.dueAt, i.now) > i.staleAfterDays);
   const live = i.due.filter((r) => !stale.includes(r));
-  const base: SendDecision = { stale, send: null, deferred: live };
+  const base: SendDecision = { stale, send: null, channels: [], deferred: live };
 
-  const blocked: BlockReason | undefined = i.erased
-    ? "ERASED"
-    : !i.hasEmail
-      ? "NO_EMAIL"
-      : !i.operationalConsent
-        ? "NO_OPERATIONAL_CONSENT"
-        : i.emailSuppressed
-          ? "EMAIL_SUPPRESSED"
-          : undefined;
-  if (blocked) return { ...base, blocked };
+  if (i.erased) return { ...base, blocked: "ERASED" };
+  const emailBlocked: BlockReason | undefined = !i.hasEmail
+    ? "NO_EMAIL"
+    : !i.operationalConsent
+      ? "NO_OPERATIONAL_CONSENT"
+      : i.emailSuppressed
+        ? "EMAIL_SUPPRESSED"
+        : undefined;
+  const channels: SendDecision["channels"] = [...(emailBlocked ? [] : ["EMAIL" as const]), ...(i.pushReachable ? ["PUSH" as const] : [])];
+  if (channels.length === 0) return { ...base, blocked: emailBlocked };
   if (live.length === 0) return base;
   if (isQuietHours(i.now)) return { ...base, heldUntil: nextSendTime(i.now) };
   if (i.sentToday) return base;
 
   const ordered = [...live].sort((a, b) => rank(a.type) - rank(b.type) || a.dueAt.getTime() - b.dueAt.getTime());
   const [winner, ...rest] = ordered;
-  return { stale, send: winner ?? null, deferred: rest };
+  return { stale, send: winner ?? null, channels: winner ? channels : [], deferred: rest };
 }
 
 export function isSameLondonDay(a: Date, b: Date): boolean {

@@ -21,6 +21,7 @@ import { factsFor } from "../me/me.service.js";
 import { ConfirmLinkService, factsOf, MESSAGING_SETTINGS, type MessagingSettings } from "./confirm-link.service.js";
 import { DeliveryService } from "./delivery.service.js";
 import { escalationPatch } from "./escalation.js";
+import { renderPush } from "./push-templates.js";
 import { loadTemplateOverride } from "./template-store.js";
 import { REMINDER_TEMPLATES, renderReminder } from "./templates.js";
 
@@ -49,7 +50,8 @@ export interface SweepResult {
 /**
  * The Phase 8 cadence engine. Per contractor it (1) keeps the grey-since marker and escalation current, (2) reconciles
  * stored ScheduledReminders with what `planReminders` says should exist, cancelling the obsolete, and (3) sends at most
- * one routine reminder, checking consent and suppression at send time. All the rules are in `@loop/domain`.
+ * one routine reminder (by email, push or both), checking consent and suppression at send time. All the rules are in
+ * `@loop/domain`.
  */
 @Injectable()
 export class RemindersService {
@@ -239,21 +241,26 @@ export class RemindersService {
     const dueRows = await prisma.scheduledReminder.findMany({ where: { contractorId: c.id, status: "PENDING", dueAt: { lte: now } } });
     if (dueRows.length === 0) return "NONE";
 
-    // Consent and suppression are read now, at send time, not when the reminder was scheduled.
-    const [active, suppressed, lastSent] = await Promise.all([
+    // Consent, suppression and devices are read now, at send time, not when the reminder was scheduled.
+    const [active, suppressed, lastSent, devices] = await Promise.all([
       this.consents.active(c.id),
       c.email ? prisma.emailSuppression.findUnique({ where: { emailHash: hashKey(c.email.toLowerCase()) } }) : null,
       prisma.message.findFirst({ where: { contractorId: c.id, kind: "REMINDER", sentAt: { not: null } }, orderBy: { sentAt: "desc" } }),
+      this.pushDevices(c),
     ]);
-    const due = dueRows.map((r) => ({ id: r.id, type: r.type as ReminderType, dueAt: r.dueAt }));
+    const sentToday = lastSent?.sentAt ? isSameLondonDay(lastSent.sentAt, now) : false;
+    // Today's reminder reached one channel but not the other: finish that one, and only that one.
+    const unfinished = sentToday ? dueRows.find((r) => r.id === lastSent?.reminderId) : undefined;
+    const due = (unfinished ? [unfinished] : dueRows).map((r) => ({ id: r.id, type: r.type as ReminderType, dueAt: r.dueAt }));
     const decision = decideSend({
       now,
       due,
-      sentToday: lastSent?.sentAt ? isSameLondonDay(lastSent.sentAt, now) : false,
+      sentToday: sentToday && !unfinished,
       hasEmail: !!c.email,
       operationalConsent: active.has("OPERATIONAL_EMAIL"),
       emailSuppressed: !!suppressed,
       erased: !!c.erasedAt,
+      pushReachable: devices.length > 0,
       staleAfterDays: cfg.config.staleAfterDays,
     });
 
@@ -264,40 +271,84 @@ export class RemindersService {
       });
     }
     const chosen = decision.send;
-    if (!chosen || !c.email) return "NONE";
+    if (!chosen) return "NONE";
 
     const template = REMINDER_TEMPLATES[chosen.type];
     // Phase 10: the latest admin-published wording wins; the message records which version it was rendered from.
     const override = await loadTemplateOverride(template.key);
-    const messageId = await this.delivery.claim(
-      { contractorId: c.id, channel: "EMAIL", kind: "REMINDER", templateKey: template.key, templateVersion: override?.version ?? template.version, reminderId: chosen.id },
-      now,
-    );
-    if (!messageId) return "NONE";
-
+    const base = {
+      contractorId: c.id,
+      kind: "REMINDER" as const,
+      templateKey: template.key,
+      templateVersion: override?.version ?? template.version,
+      reminderId: chosen.id,
+    };
     const facts = factsOf(c);
     const linkOk = LINK_ELIGIBLE.has(chosen.type) && facts !== null && !(facts.contractEndDate && londonDate(facts.contractEndDate) < londonDate(now));
-    const confirmUrl = linkOk && facts ? await this.links.issue(c.id, chosen.id, facts, now) : null;
-    const rendered = renderReminder(chosen.type, {
-      firstName: c.firstName,
-      endDate: c.contractEndDate ? londonDate(c.contractEndDate) : null,
-      confirmUrl,
-      signInUrl: `${this.settings.baseUrl.replace(/\/$/, "")}/my-loop/availability`,
-    }, override);
+    const render = (confirmUrl: string | null) =>
+      renderReminder(chosen.type, {
+        firstName: c.firstName,
+        endDate: c.contractEndDate ? londonDate(c.contractEndDate) : null,
+        confirmUrl,
+        signInUrl: `${this.settings.baseUrl.replace(/\/$/, "")}/my-loop/availability`,
+      }, override);
+    const target = TARGET_FOR[chosen.type] ?? "AVAILABILITY";
 
-    const outcome = await this.delivery.send(messageId, "EMAIL", c.email, rendered, now);
-    if (outcome === "FAILED") return "FAILED";
+    let delivered = false;
+    let failed = false;
+    // A failed or in-flight email keeps the reminder open, whatever happened to push: email is the proven channel.
+    let emailOpen = false;
+    if (decision.channels.includes("EMAIL") && c.email) {
+      const messageId = await this.delivery.claim({ ...base, channel: "EMAIL" }, now);
+      if (!messageId) emailOpen = true;
+      else {
+        const confirmUrl = linkOk && facts ? await this.links.issue(c.id, chosen.id, facts, now) : null;
+        const outcome = await this.delivery.send(messageId, { channel: "EMAIL", email: c.email, content: render(confirmUrl) }, now);
+        if (outcome === "SENT") delivered = true;
+        else {
+          failed = true;
+          emailOpen = true;
+        }
+      }
+    }
+    if (decision.channels.includes("PUSH")) {
+      const push = renderPush(chosen.type);
+      for (const device of devices) {
+        const messageId = await this.delivery.claim({ ...base, channel: "PUSH", deviceKey: device.id }, now);
+        if (!messageId) continue;
+        const outcome = await this.delivery.send(messageId, { channel: "PUSH", token: device.pushToken, ...push, target, messageId, collapseId: chosen.id }, now);
+        if (outcome === "SENT") delivered = true;
+        else if (outcome === "FAILED") failed = true;
+        else await this.forgetToken(c.id, device);
+      }
+    }
+    if (emailOpen || !delivered) return failed ? "FAILED" : "NONE";
 
-    await prisma.scheduledReminder.updateMany({ where: { id: chosen.id, status: "PENDING" }, data: { status: "SENT", resolvedAt: now } });
+    const marked = await prisma.scheduledReminder.updateMany({ where: { id: chosen.id, status: "PENDING" }, data: { status: "SENT", resolvedAt: now } });
+    if (marked.count !== 1) return "NONE";
+    const rendered = render(null);
     await prisma.notification.create({
-      data: {
-        contractorId: c.id,
-        kind: "REMINDER",
-        title: rendered.subject,
-        body: rendered.text.split("\n\n")[0] ?? rendered.subject,
-        target: TARGET_FOR[chosen.type] ?? "AVAILABILITY",
-      },
+      data: { contractorId: c.id, kind: "REMINDER", title: rendered.subject, body: rendered.text.split("\n\n")[0] ?? rendered.subject, target },
     });
     return "SENT";
+  }
+
+  /** The devices to push to: none unless push is switched on, configured and wanted. */
+  private async pushDevices(c: ContractorRow): Promise<{ id: string; pushToken: string }[]> {
+    if (!this.delivery.has("PUSH") || !c.pushRemindersEnabled) return [];
+    const flag = await prisma.featureFlag.findUnique({ where: { key: "push.enabled" } });
+    if (!flag?.enabled) return [];
+    const devices = await prisma.device.findMany({
+      where: { contractorId: c.id, platform: "IOS", pushToken: { not: null }, session: { revokedAt: null } },
+      select: { id: true, pushToken: true },
+    });
+    return devices.flatMap((d) => (d.pushToken ? [{ id: d.id, pushToken: d.pushToken }] : []));
+  }
+
+  private async forgetToken(contractorId: string, device: { id: string; pushToken: string }): Promise<void> {
+    // Matching the token too means a newer one registered meanwhile is left alone.
+    const cleared = await prisma.device.updateMany({ where: { id: device.id, pushToken: device.pushToken }, data: { pushToken: null, pushTokenUpdatedAt: new Date() } });
+    if (cleared.count === 0) return;
+    await this.audit.record({ entityType: "Device", entityId: device.id, action: "DEVICE_PUSH_TOKEN_REMOVED", after: { contractorId, reason: "reported dead by APNs" } });
   }
 }

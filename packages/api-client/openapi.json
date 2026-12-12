@@ -494,6 +494,58 @@
         ]
       }
     },
+    "/api/v1/me/notification-settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether reminders may also be sent as push notifications",
+        "tags": [
+          "me"
+        ]
+      },
+      "put": {
+        "operationId": "updateNotificationSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/device": {
       "put": {
         "operationId": "registerDevice",
@@ -4224,6 +4276,18 @@
         "required": [
           "employment",
           "availableFrom"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationSettingsDto": {
+        "type": "object",
+        "properties": {
+          "push": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "push"
         ],
         "additionalProperties": false
       },
