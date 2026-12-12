@@ -19,7 +19,7 @@ import { problemMessage } from "../../src/api/problem";
 import { config } from "../../src/app-context";
 import { Button, LinkButton } from "../../src/components/button";
 import { Choices } from "../../src/components/choices";
-import { Screen } from "../../src/components/screen";
+import { Page } from "../../src/components/page";
 import { TextField } from "../../src/components/text-field";
 import { fromStored, toDetails, toJoinProfile, type Answers } from "../../src/preferences/answers";
 import { colours, styles } from "../../src/theme";
@@ -111,13 +111,13 @@ export default function Preferences() {
   const failed = joined.error ?? details.error;
 
   return (
-    <Screen title="Preferences">
+    <Page tab="profile" header="back" title="Preferences" subtitle="Where, how and at what rate you want to work.">
       {failed ? <Text style={styles.error}>{problemMessage(failed)}</Text> : null}
       {joined.data && details.data ? (
         <Form joined={joined.data.data} details={details.data.data} />
       ) : failed ? null : (
         <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" />
       )}
-    </Screen>
+    </Page>
   );
 }

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,51 +15,90 @@ import {
 } from "@loop/api-client";
 import { MAX_FUTURE_DATE_DAYS, addLondonDays } from "@loop/domain";
 import { problemMessage } from "../../src/api/problem";
-import { SITUATIONS, formProblem, situationOf, toRequest, type FormValues } from "../../src/availability/situation";
+import { formatLongDay } from "../../src/availability/dates";
+import { endDatePassed, formProblem, toRequest, type FormValues, type Situation } from "../../src/availability/situation";
 import { Button } from "../../src/components/button";
-import { Choices } from "../../src/components/choices";
+import { ConfirmButton } from "../../src/components/confirm-button";
 import { DateField } from "../../src/components/date-field";
-import { Screen } from "../../src/components/screen";
+import { ActionRow, Card } from "../../src/components/kit";
+import { Page } from "../../src/components/page";
+import { StatusSummary } from "../../src/components/status";
 import { TextField } from "../../src/components/text-field";
 import { colours, styles } from "../../src/theme";
 
-function Form({ me, noticePeriod, earliestStart }: { me: MeDto; noticePeriod: string; earliestStart: string | null }) {
+type Change = "extend" | "early" | "finished" | "new" | "permanent" | "uncertain";
+
+const HEADINGS: Record<Change, string> = {
+  extend: "EXTEND CONTRACT",
+  early: "FINISHING EARLIER",
+  finished: "CONTRACT FINISHED",
+  new: "NEW CONTRACT",
+  permanent: "PERMANENT EMPLOYMENT",
+  uncertain: "NOT SURE YET",
+};
+
+interface FormProps {
+  change: Change;
+  me: MeDto;
+  noticePeriod: string;
+  earliestStart: string | null;
+  onSaved: (message: string) => void;
+  onCancel: () => void;
+}
+
+function ChangeForm({ change, me, noticePeriod, earliestStart, onSaved, onCancel }: FormProps) {
   const qc = useQueryClient();
-  const [values, setValues] = useState<FormValues>({
-    situation: situationOf(me),
-    availableFrom: me.availableFrom,
-    contractEndDate: me.contractEndDate,
-    noticePeriod,
-    earliestStart,
-  });
+  const [date, setDate] = useState<string | null>(null);
+  const [notice, setNotice] = useState(noticePeriod);
+  const [earliest, setEarliest] = useState(earliestStart);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // One key per form: a retry of the same confirmation replays instead of duplicating.
-  const [idempotencyKey] = useState(() => Crypto.randomUUID());
   const saving = useRef(false);
-  const confirm = useConfirmAvailability({ request: { headers: { "Idempotency-Key": idempotencyKey } } });
-  const set = (over: Partial<FormValues>) => setValues((v) => ({ ...v, ...over }));
+  // One key per answer: a retry of the same confirmation replays instead of duplicating.
+  const sent = useRef({ answer: "", key: Crypto.randomUUID() });
+  const [request] = useState(() => ({
+    headers: {
+      get "Idempotency-Key"() {
+        return sent.current.key;
+      },
+    },
+  }));
+  const confirm = useConfirmAvailability({ request });
   const latest = addLondonDays(new Date(), MAX_FUTURE_DATE_DAYS);
+  const current = me.contractEndDate;
 
-  async function save() {
+  async function save(situation: Situation, message: string) {
     if (saving.current) return;
-    const problem = formProblem(values, new Date());
+    const values: FormValues = {
+      situation,
+      availableFrom: situation === "available-soon" ? date : null,
+      contractEndDate: situation === "in-contract" ? date : null,
+      noticePeriod: notice,
+      earliestStart: earliest,
+    };
+    const problem =
+      formProblem(values, new Date()) ??
+      (change === "extend" && date && current && date <= current ? "Choose a date later than your current end date." : null) ??
+      (change === "early" && date && current && date >= current ? "Choose a date earlier than your current end date." : null);
     if (problem) return setError(problem);
     setError(null);
     saving.current = true;
     setBusy(true);
     try {
-      await confirm.mutateAsync({ data: toRequest(values) });
+      const data = toRequest(values);
+      const answer = JSON.stringify(data);
+      if (sent.current.answer !== answer) sent.current = { answer, key: Crypto.randomUUID() };
+      await confirm.mutateAsync({ data });
       // Notice and start date belong to permanent employees only; keep the stored record in step, as the website does.
       const stored = await getJoinProfile();
-      const permanent = values.situation === "permanent";
+      const permanent = situation === "permanent";
       await updateJoinProfile({
         ...stored.data,
-        noticePeriodText: permanent ? values.noticePeriod.trim() : null,
-        earliestStartDate: permanent ? values.earliestStart : null,
+        noticePeriodText: permanent ? notice.trim() : null,
+        earliestStartDate: permanent ? earliest : null,
       });
       await Promise.all([qc.invalidateQueries({ queryKey: getGetMeQueryKey() }), qc.invalidateQueries({ queryKey: getGetJoinProfileQueryKey() })]);
-      router.back();
+      onSaved(message);
     } catch (e) {
       setError(problemMessage(e));
       saving.current = false;
@@ -67,31 +106,44 @@ function Form({ me, noticePeriod, earliestStart }: { me: MeDto; noticePeriod: st
     }
   }
 
+  const dated = change === "extend" || change === "early" || change === "new";
+
   return (
-    <>
-      <Choices
-        options={SITUATIONS.map((o) => [o.value, o.label] as const)}
-        selected={[values.situation]}
-        onChange={([situation]) => situation && set({ situation })}
-      />
-      {values.situation === "in-contract" ? (
+    <Card label={HEADINGS[change]}>
+      {change === "extend" ? <Text style={styles.body}>Just select your new expected end date. No other details required.</Text> : null}
+      {change === "early" ? <Text style={styles.body}>Select your revised expected finish date.</Text> : null}
+      {change === "new" ? <Text style={styles.body}>Enter the end date of your new assignment.</Text> : null}
+      {dated ? (
         <>
-          <DateField label="Expected contract end date" value={values.contractEndDate} onChange={(d) => set({ contractEndDate: d })} maximumDate={latest} />
-          <Text style={styles.muted}>Passing this date never marks you as available. You confirm that yourself.</Text>
+          <DateField label="New expected contract end date" value={date} onChange={setDate} minimumDate={new Date()} maximumDate={latest} />
+          <Button label="SAVE CHANGE" disabled={busy} onPress={() => void save("in-contract", date ? `Your expected contract end date is now ${formatLongDay(date)}.` : "")} />
         </>
       ) : null}
-      {values.situation === "available-soon" ? (
-        <DateField label="Available from" value={values.availableFrom} onChange={(d) => set({ availableFrom: d })} minimumDate={new Date()} maximumDate={latest} />
-      ) : null}
-      {values.situation === "permanent" ? (
+      {change === "finished" ? (
         <>
-          <TextField label="Notice period" maxLength={60} placeholder="e.g. 4 weeks" value={values.noticePeriod} onChangeText={(t) => set({ noticePeriod: t })} />
-          <DateField label="Earliest possible start date" value={values.earliestStart} onChange={(d) => set({ earliestStart: d })} />
+          <Text style={styles.body}>Are you personally confirming that you&apos;re available for new contract opportunities now? Finishing a contract never marks you Available Now by itself.</Text>
+          <Button label="YES — AVAILABLE NOW" disabled={busy} onPress={() => void save("available-now", "You confirmed you are available now.")} />
+          <Text style={styles.body}>Not yet? Tell us when you will be.</Text>
+          <DateField label="Available from" value={date} onChange={setDate} minimumDate={new Date()} maximumDate={latest} />
+          <Button secondary label="SAVE AVAILABLE FROM" disabled={busy} onPress={() => void save("available-soon", date ? `You're available from ${formatLongDay(date)}.` : "")} />
         </>
+      ) : null}
+      {change === "permanent" ? (
+        <>
+          <Text style={styles.body}>Your employment status will be shown as Permanently Employed. You can still update your contract preferences in Profile.</Text>
+          <TextField label="Notice period" maxLength={60} placeholder="e.g. 4 weeks" value={notice} onChangeText={setNotice} />
+          <DateField label="Earliest possible start date" value={earliest} onChange={setEarliest} />
+          <Button label="SAVE CHANGE" disabled={busy} onPress={() => void save("permanent", "Your status is now Permanently Employed.")} />
+        </>
+      ) : null}
+      {change === "uncertain" ? (
+        <Text style={styles.body}>
+          You don&apos;t need to choose anything. LOOP never assumes you are available: if you don&apos;t confirm, your status becomes Unconfirmed until you do.
+        </Text>
       ) : null}
       {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-      <Button label="Confirm availability" disabled={busy} onPress={() => void save()} />
-    </>
+      <Button secondary label="CANCEL" disabled={busy} onPress={onCancel} />
+    </Card>
   );
 }
 
@@ -99,15 +151,57 @@ export default function Availability() {
   const me = useGetMe();
   const join = useGetJoinProfile();
   const failed = me.error ?? join.error;
+  const [change, setChange] = useState<Change | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const data = me.data?.data;
+  const stored = join.data?.data;
+  const inContract = data?.employment === "CONTRACTING" && data.contractEndDate !== null && !endDatePassed(data, new Date());
 
   return (
-    <Screen title="Your availability">
+    <Page tab="home" header="back" title="Update availability" subtitle="Only change what's changed. Keep your availability current in seconds.">
       {failed ? <Text style={styles.error}>{problemMessage(failed)}</Text> : null}
-      {me.data && join.data ? (
-        <Form me={me.data.data} noticePeriod={join.data.data.noticePeriodText ?? ""} earliestStart={join.data.data.earliestStartDate ?? null} />
-      ) : failed ? null : (
-        <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" />
+      {!data || !stored ? (
+        failed ? null : <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" />
+      ) : done ? (
+        <Card style={styles.heroCard}>
+          <Text accessibilityRole="header" style={styles.headline}>✓ Updated</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.text}>{done}</Text>
+          <Button label="BACK TO MY LOOP" onPress={() => router.back()} />
+          <Button secondary label="MAKE ANOTHER CHANGE" onPress={() => setDone(null)} />
+        </Card>
+      ) : change ? (
+        <ChangeForm
+          change={change}
+          me={data}
+          noticePeriod={stored.noticePeriodText ?? ""}
+          earliestStart={stored.earliestStartDate ?? null}
+          onSaved={(message) => {
+            setChange(null);
+            setDone(message);
+          }}
+          onCancel={() => setChange(null)}
+        />
+      ) : (
+        <>
+          <Card label="YOUR CURRENT STATUS">
+            <StatusSummary me={data} />
+            <ConfirmButton me={data} onDone={() => setDone("Your availability has been confirmed. No changes needed.")} />
+          </Card>
+          <View>
+            <Text accessibilityRole="header" style={styles.label}>WHAT HAS CHANGED?</Text>
+            {inContract ? (
+              <>
+                <ActionRow title="Extend my contract" detail="Change your expected end date" onPress={() => setChange("extend")} />
+                <ActionRow title="Finishing earlier" detail="Update to an earlier expected end date" onPress={() => setChange("early")} />
+              </>
+            ) : null}
+            <ActionRow title="My contract has finished" detail="Confirm whether you're available now" onPress={() => setChange("finished")} />
+            <ActionRow title="Started a new contract" detail="Enter the expected end date" onPress={() => setChange("new")} />
+            <ActionRow title="Now permanently employed" detail="Keep your profile visible where appropriate" onPress={() => setChange("permanent")} />
+            <ActionRow title="I'm not sure yet" detail="What happens if you don't confirm" onPress={() => setChange("uncertain")} />
+          </View>
+        </>
       )}
-    </Screen>
+    </Page>
   );
 }

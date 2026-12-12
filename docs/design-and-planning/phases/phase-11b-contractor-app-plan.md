@@ -99,6 +99,21 @@ facts lead to sign-in. e2e covers both. "Sign out everywhere" signs the app out.
 
 **Acceptance:** deletion in the app signs out every session and removes devices; the erasure job runs as it does today.
 
+### App design alignment (`mobile`, done before WP4, which is paused)
+
+The screens were rebuilt to the approved V33 prototype (`02_CONTRACTOR_APP`): dark theme, brand header, bottom tabs
+(Home, Invite, Messages, Profile) and the pages Availability, Invite, Messages, Profile, Experience, CV, Founding and
+Settings. This replaces the earlier "profile is read only in the app" decision. New mobile dependencies, approved by
+Frank: `qrcode` (referral QR), `expo-clipboard` (copy link) and `expo-document-picker` (CV upload).
+
+Where the prototype asks for more than the API offers, the app does not pretend:
+
+- "I'm not sure yet" explains what happens; there is no way to set Unconfirmed by hand.
+- The push notification switch is disabled until WP4 and WP5.
+- Assignments have no responsibilities or technologies fields.
+- The sign-in email is not shown; the photo is changed on the website.
+- Privacy notice, terms and support contact are placeholders until they are published.
+
 ### WP4 — Push sending (server, `develop`)
 
 - Migration: `Message.reminderId` is unique today, so one reminder cannot go to two channels. Make it unique per

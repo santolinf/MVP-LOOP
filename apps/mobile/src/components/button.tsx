@@ -7,10 +7,10 @@ interface Props {
   disabled?: boolean;
 }
 
-export function Button({ label, onPress, disabled }: Props) {
+export function Button({ label, onPress, disabled, secondary }: Props & { secondary?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, disabled && styles.buttonDisabled]}>
-      <Text style={styles.buttonText}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, !secondary && styles.buttonPrimary, disabled && styles.buttonDisabled]}>
+      <Text style={[styles.buttonText, styles.centre, !secondary && styles.buttonPrimaryText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -18,7 +18,7 @@ export function Button({ label, onPress, disabled }: Props) {
 export function LinkButton({ label, onPress, disabled }: Props) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={disabled && styles.buttonDisabled}>
-      <Text style={styles.link}>{label}</Text>
+      <Text style={[styles.link, styles.centre]}>{label}</Text>
     </Pressable>
   );
 }
