@@ -83,6 +83,7 @@ export class PrivacyService {
           id: contractor.id,
           email: contractor.email,
           phone: contractor.phone,
+          pushRemindersEnabled: contractor.pushRemindersEnabled,
           firstName: contractor.firstName,
           lastName: contractor.lastName,
           employmentSituation: contractor.employmentSituation,

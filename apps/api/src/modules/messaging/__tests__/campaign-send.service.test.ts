@@ -100,7 +100,7 @@ describe("CampaignSendService.drain", () => {
     addRecipient(1);
     const r = await svc.drain(NOW);
     expect(r).toMatchObject({ held: false, sent: 1, failed: 0, skipped: 0, completed: 1 });
-    expect(delivery.send).toHaveBeenCalledWith("m1", "EMAIL", "p1@example.com", expect.objectContaining({ subject: "Hello P1" }), NOW);
+    expect(delivery.send).toHaveBeenCalledWith("m1", { channel: "EMAIL", email: "p1@example.com", content: expect.objectContaining({ subject: "Hello P1" }) }, NOW);
     expect(h.loopMessages).toHaveLength(1);
     expect(h.recipients[0]?.status).toBe("SENT");
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "campaign.completed", entityId: "k1" }));
