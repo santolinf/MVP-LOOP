@@ -11,3 +11,11 @@ export function fromIsoDay(day: string): Date {
 
 /** 2027-01-07 -> 07/01/2027 */
 export const formatDay = (day: string): string => day.split("-").reverse().join("/");
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** 2027-01-07 -> 7 January 2027 */
+export function formatLongDay(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${date ?? ""} ${MONTHS[(month ?? 1) - 1] ?? ""} ${year ?? ""}`;
+}

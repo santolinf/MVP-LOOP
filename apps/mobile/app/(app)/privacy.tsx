@@ -13,7 +13,7 @@ import {
 import { problemMessage } from "../../src/api/problem";
 import { session } from "../../src/app-context";
 import { Button } from "../../src/components/button";
-import { Screen } from "../../src/components/screen";
+import { Page } from "../../src/components/page";
 import { TextField } from "../../src/components/text-field";
 import { colours, styles } from "../../src/theme";
 
@@ -141,10 +141,10 @@ function DeleteAccount() {
 
 export default function Privacy() {
   return (
-    <Screen title="Privacy and your data">
+    <Page tab="profile" header="back" title="Privacy and your data" subtitle="Your visibility, your copy and your account.">
       <Visibility />
       <Export />
       <DeleteAccount />
-    </Screen>
+    </Page>
   );
 }
