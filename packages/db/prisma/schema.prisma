@@ -111,6 +111,8 @@ model Contractor {
   contractEndDate     DateTime?            @db.Date
   lastConfirmedAt     DateTime?            @db.Timestamptz
   confirmationSource  ConfirmationSource?
+  /// The contractor's own push switch, separate from email consent. The phone's permission is the real opt-in.
+  pushRemindersEnabled Boolean             @default(true)
   live                Boolean              @default(false)
   paused              Boolean              @default(false)
   searchSuppressed    Boolean              @default(false)
@@ -555,8 +557,10 @@ model Message {
   kind              String
   templateKey       String
   templateVersion   Int
-  /// At most one message per reminder.
-  reminderId        String?   @unique
+  /// At most one message per reminder, channel and device.
+  reminderId        String?
+  /// Push only: the Device the message went to. Empty for email, so the unique key still applies to it.
+  deviceKey         String    @default("")
   /// Phase 12: set for an admin broadcast or targeted send; at most one message per contractor per campaign.
   campaignId        String?
   /// QUEUED | SENT | FAILED | BOUNCED | COMPLAINED
@@ -566,6 +570,7 @@ model Message {
   createdAt         DateTime  @default(now()) @db.Timestamptz
 
   @@unique([campaignId, contractorId])
+  @@unique([reminderId, channel, deviceKey])
   @@index([contractorId, createdAt])
 }
 

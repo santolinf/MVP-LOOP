@@ -24,3 +24,7 @@ export const RegisterDeviceResultSchema = z.object({
   lastSeenAt: z.string().datetime(),
 });
 export type RegisterDeviceResult = z.infer<typeof RegisterDeviceResultSchema>;
+
+/** The contractor's own switches for how reminders reach them. Email is a consent; this is not. */
+export const NotificationSettingsSchema = z.object({ push: z.boolean() }).strict();
+export type NotificationSettings = z.infer<typeof NotificationSettingsSchema>;

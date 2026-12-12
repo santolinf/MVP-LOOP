@@ -130,7 +130,8 @@ export class CampaignSendService {
     }
 
     const rendered = renderCampaign({ kind, subject: campaign.subject, body: campaign.body }, c.firstName);
-    const outcome = await this.delivery.send(messageId, "EMAIL", c.email, rendered, now);
+    // Email only, so a dead push token cannot happen.
+    const outcome = (await this.delivery.send(messageId, { channel: "EMAIL", email: c.email, content: rendered }, now)) === "SENT" ? "SENT" : "FAILED";
     await prisma.campaignRecipient.updateMany({ where: { id: recipientId, status: "QUEUED" }, data: { status: outcome, messageId, processedAt: now } });
     if (outcome === "SENT") {
       // The same words appear in My LOOP: one-way, no reply path.

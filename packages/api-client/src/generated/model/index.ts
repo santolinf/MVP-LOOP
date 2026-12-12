@@ -246,6 +246,7 @@ export * from './notificationDtoKind';
 export * from './notificationListDto';
 export * from './notificationListDtoItemsItem';
 export * from './notificationListDtoItemsItemKind';
+export * from './notificationSettingsDto';
 export * from './otpRequestDto';
 export * from './otpRequestDtoClientType';
 export * from './otpRequestDtoPurpose';

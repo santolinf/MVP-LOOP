@@ -65,6 +65,13 @@ const EnvSchema = z
     EMAIL_WEBHOOK_SECRET: z.string().min(16).optional(),
     /** Shared secret for the Postmark bounce/complaint webhook (HTTP Basic auth password). */
     POSTMARK_WEBHOOK_SECRET: z.string().min(16).optional(),
+    /** Push (Phase 11B): all four or none. The key is the .p8 from the Apple developer account; keep it a secret. */
+    APNS_KEY_ID: z.string().min(1).optional(),
+    APNS_TEAM_ID: z.string().min(1).optional(),
+    APNS_PRIVATE_KEY: z.string().min(1).optional(),
+    APNS_BUNDLE_ID: z.string().min(1).optional(),
+    /** `sandbox` for development builds of the app, `production` for TestFlight and the App Store. */
+    APNS_ENVIRONMENT: z.enum(["production", "sandbox"]).default("production"),
     /** Public origin of the site, used to build links in emails. */
     APP_BASE_URL: z.string().url().default("http://localhost:3000"),
     /** Phase 8: how long a one-touch confirm link stays valid. */
@@ -164,6 +171,10 @@ const EnvSchema = z
       ctx.addIssue({ code: "custom", path: ["LLM_PROVIDER"], message: "LLM_PROVIDER=local_llm is for development and test only" });
     if (env.NODE_ENV === "production" && env.LLM_PROVIDER === "vertex" && env.VERTEX_LOCATION !== "europe-west2")
       ctx.addIssue({ code: "custom", path: ["VERTEX_LOCATION"], message: "VERTEX_LOCATION must be europe-west2 in production (UK residency)" });
+    const apns = ["APNS_KEY_ID", "APNS_TEAM_ID", "APNS_PRIVATE_KEY", "APNS_BUNDLE_ID"] as const;
+    if (apns.some((key) => env[key])) {
+      for (const key of apns) if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when push is configured` });
+    }
     if (env.NODE_ENV !== "production") return;
     for (const key of ["SESSION_SECRET", "JWT_SECRET"] as const) {
       const value = env[key];

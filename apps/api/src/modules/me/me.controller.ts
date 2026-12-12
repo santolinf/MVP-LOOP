@@ -9,6 +9,7 @@ import {
   ManualProfileSchema,
   MeSchema,
   NameSchema,
+  NotificationSettingsSchema,
   PhotoCompleteRequestSchema,
   RegisterDeviceResultSchema,
   RegisterDeviceSchema,
@@ -51,6 +52,7 @@ class PhotoDto extends createZodDto(PhotoSchema) {}
 class PhotoPresignRequestDto extends createZodDto(PhotoPresignRequestSchema) {}
 class PhotoPresignResponseDto extends createZodDto(PhotoPresignResponseSchema) {}
 class PhotoCompleteRequestDto extends createZodDto(PhotoCompleteRequestSchema) {}
+class NotificationSettingsDto extends createZodDto(NotificationSettingsSchema) {}
 class RegisterDeviceDto extends createZodDto(RegisterDeviceSchema) {}
 class RegisterDeviceResultDto extends createZodDto(RegisterDeviceResultSchema) {}
 
@@ -97,6 +99,24 @@ export class MeController {
     @Req() req: { sessionId?: string },
   ): Promise<MeDto> {
     return this.me.confirmAvailability(id, body, new Date(), await this.sourceOf(req.sessionId));
+  }
+
+  @Get("notification-settings")
+  @ApiOperation({ operationId: "getNotificationSettings", summary: "Whether reminders may also be sent as push notifications" })
+  @ApiOkResponse({ type: NotificationSettingsDto })
+  notificationSettings(@CurrentContractor() id: string): Promise<NotificationSettingsDto> {
+    return this.devices.notificationSettings(id);
+  }
+
+  @Put("notification-settings")
+  @ApiOperation({ operationId: "updateNotificationSettings" })
+  @ApiBody({ type: NotificationSettingsDto })
+  @ApiOkResponse({ type: NotificationSettingsDto })
+  updateNotificationSettings(
+    @CurrentContractor() id: string,
+    @Body(new ZodValidationPipe(NotificationSettingsDto)) body: NotificationSettingsDto,
+  ): Promise<NotificationSettingsDto> {
+    return this.devices.updateNotificationSettings(id, body);
   }
 
   /** App sessions only. Replaces the device record for the caller's session; repeating a request is harmless. */

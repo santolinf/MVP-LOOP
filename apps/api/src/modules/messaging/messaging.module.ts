@@ -4,7 +4,8 @@ import { REMINDER_REFRESH } from "../../common/reminder-refresh.js";
 import { loadEnv } from "../../config/index.js";
 import { EMAIL_SENDER, type EmailSender } from "../auth/email-sender.js";
 import { ConsentModule } from "../consent/consent.module.js";
-import { EmailChannelAdapter, MESSAGE_CHANNELS } from "./channel.js";
+import { MESSAGE_CHANNELS } from "./channel.js";
+import { createChannels } from "./channels.js";
 import { CampaignSendService } from "./campaign-send.service.js";
 import { ConfirmLinkService, MESSAGING_SETTINGS, type MessagingSettings } from "./confirm-link.service.js";
 import { DeliveryService } from "./delivery.service.js";
@@ -25,8 +26,8 @@ import { WebhookService } from "./webhook.service.js";
         return { baseUrl: env.APP_BASE_URL, confirmLinkTtlHours: env.CONFIRM_LINK_TTL_HOURS };
       },
     },
-    // EMAIL_SENDER comes from the global AuthModule. A push adapter is added to this list with the app.
-    { provide: MESSAGE_CHANNELS, inject: [EMAIL_SENDER], useFactory: (sender: EmailSender) => [new EmailChannelAdapter(sender)] },
+    // EMAIL_SENDER comes from the global AuthModule.
+    { provide: MESSAGE_CHANNELS, inject: [EMAIL_SENDER], useFactory: (sender: EmailSender) => createChannels(sender, loadEnv()) },
     { provide: REMINDER_REFRESH, useExisting: RemindersService },
     AuditService,
     CampaignSendService,
