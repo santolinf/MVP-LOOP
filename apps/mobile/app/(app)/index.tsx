@@ -67,6 +67,7 @@ function Links() {
       <LinkButton label="Preferences" onPress={() => router.push("/preferences")} />
       <LinkButton label="Emails and consents" onPress={() => router.push("/consents")} />
       <LinkButton label="Profile and CV" onPress={() => router.push("/profile")} />
+      <LinkButton label="Privacy and your data" onPress={() => router.push("/privacy")} />
     </>
   );
 }
