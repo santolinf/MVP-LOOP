@@ -491,6 +491,11 @@ model ContractorJoinProfile {
   location               String?
   locationConfirmed      Boolean   @default(false)
   noticePeriodText       String?
+  /// NOTICE_PERIODS in @loop/domain, stored as text so a new option needs no migration. Null until chosen.
+  noticePeriod           String?
+  /// Whether notice has been handed in. Null until the contractor answers.
+  noticeGiven            Boolean?
+  /// The fixed start date. Used only once notice has been given; otherwise the date is calculated (never stored).
   earliestStartDate      DateTime? @db.Date
   targetDayRatePence     Int?
   minDayRatePence        Int?
