@@ -26,6 +26,7 @@ import { Button } from "../../src/components/button";
 import { Choices } from "../../src/components/choices";
 import { Card, Pill, Row, Sheet } from "../../src/components/kit";
 import { Page, useToast } from "../../src/components/page";
+import { noticeLine } from "../../src/availability/notice";
 import { TextField } from "../../src/components/text-field";
 import { colours, styles } from "../../src/theme";
 
@@ -183,6 +184,9 @@ export default function Profile() {
             />
             <Row title="Location & work preferences" detail={location || "Not added"} action="Edit" onPress={() => router.push("/preferences")} />
             <Row title="Day rate & IR35" detail={rates || "Not added"} action="Edit" onPress={() => router.push("/preferences")} />
+            {who.employment === "PERMANENT" ? (
+              <Row title="Notice period & start date" detail={noticeLine(j)} action="Edit" onPress={() => router.push("/availability")} />
+            ) : null}
             <Row title="Security clearance" detail={d.securityClearance === "YES" ? "Yes" : d.securityClearance === "NO" ? "No" : "Not answered"} action="Edit" onPress={() => setEditing("clearance")} />
           </Card>
 

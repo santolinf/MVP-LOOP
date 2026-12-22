@@ -11,9 +11,11 @@ import {
   useConfirmAvailability,
   useGetJoinProfile,
   useGetMe,
+  type JoinProfileDto,
   type MeDto,
 } from "@loop/api-client";
 import { MAX_FUTURE_DATE_DAYS, addLondonDays } from "@loop/domain";
+import { noticePatch, savedNotice, type NoticeValue } from "@loop/ui/notice-options";
 import { problemMessage } from "../../src/api/problem";
 import { formatLongDay } from "../../src/availability/dates";
 import { endDatePassed, formProblem, toRequest, type FormValues, type Situation } from "../../src/availability/situation";
@@ -22,8 +24,9 @@ import { ConfirmButton } from "../../src/components/confirm-button";
 import { DateField } from "../../src/components/date-field";
 import { ActionRow, Card } from "../../src/components/kit";
 import { Page } from "../../src/components/page";
+import { NoticeFields } from "../../src/components/notice-fields";
+import { NoticeSummary } from "../../src/components/notice-summary";
 import { StatusSummary } from "../../src/components/status";
-import { TextField } from "../../src/components/text-field";
 import { colours, styles } from "../../src/theme";
 
 type Change = "extend" | "early" | "finished" | "new" | "permanent" | "uncertain";
@@ -40,17 +43,16 @@ const HEADINGS: Record<Change, string> = {
 interface FormProps {
   change: Change;
   me: MeDto;
-  noticePeriod: string;
-  earliestStart: string | null;
+  /** What is saved, so the notice form starts from it. */
+  profile: JoinProfileDto;
   onSaved: (message: string) => void;
   onCancel: () => void;
 }
 
-function ChangeForm({ change, me, noticePeriod, earliestStart, onSaved, onCancel }: FormProps) {
+function ChangeForm({ change, me, profile, onSaved, onCancel }: FormProps) {
   const qc = useQueryClient();
   const [date, setDate] = useState<string | null>(null);
-  const [notice, setNotice] = useState(noticePeriod);
-  const [earliest, setEarliest] = useState(earliestStart);
+  const [notice, setNotice] = useState<NoticeValue>(() => savedNotice(profile));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -73,8 +75,8 @@ function ChangeForm({ change, me, noticePeriod, earliestStart, onSaved, onCancel
       situation,
       availableFrom: situation === "available-soon" ? date : null,
       contractEndDate: situation === "in-contract" ? date : null,
-      noticePeriod: notice,
-      earliestStart: earliest,
+      notice,
+      savedStartDate: profile.earliestStartDate ?? null,
     };
     const problem =
       formProblem(values, new Date()) ??
@@ -92,11 +94,8 @@ function ChangeForm({ change, me, noticePeriod, earliestStart, onSaved, onCancel
       // Notice and start date belong to permanent employees only; keep the stored record in step, as the website does.
       const stored = await getJoinProfile();
       const permanent = situation === "permanent";
-      await updateJoinProfile({
-        ...stored.data,
-        noticePeriodText: permanent ? notice.trim() : null,
-        earliestStartDate: permanent ? earliest : null,
-      });
+      // The notice rules are shared with the website. The older free text is left alone: the server writes it from the period.
+      await updateJoinProfile({ ...stored.data, ...(noticePatch(permanent, notice) as Pick<JoinProfileDto, "noticeGiven" | "earliestStartDate"> & { noticePeriod: JoinProfileDto["noticePeriod"] }) });
       await Promise.all([qc.invalidateQueries({ queryKey: getGetMeQueryKey() }), qc.invalidateQueries({ queryKey: getGetJoinProfileQueryKey() })]);
       onSaved(message);
     } catch (e) {
@@ -131,8 +130,7 @@ function ChangeForm({ change, me, noticePeriod, earliestStart, onSaved, onCancel
       {change === "permanent" ? (
         <>
           <Text style={styles.body}>Your employment status will be shown as Permanently Employed. You can still update your contract preferences in Profile.</Text>
-          <TextField label="Notice period" maxLength={60} placeholder="e.g. 4 weeks" value={notice} onChangeText={setNotice} />
-          <DateField label="Earliest possible start date" value={earliest} onChange={setEarliest} />
+          <NoticeFields value={notice} onChange={setNotice} />
           <Button label="SAVE CHANGE" disabled={busy} onPress={() => void save("permanent", "Your status is now Permanently Employed.")} />
         </>
       ) : null}
@@ -173,8 +171,7 @@ export default function Availability() {
         <ChangeForm
           change={change}
           me={data}
-          noticePeriod={stored.noticePeriodText ?? ""}
-          earliestStart={stored.earliestStartDate ?? null}
+          profile={stored}
           onSaved={(message) => {
             setChange(null);
             setDone(message);
@@ -185,6 +182,7 @@ export default function Availability() {
         <>
           <Card label="YOUR CURRENT STATUS">
             <StatusSummary me={data} />
+            {data.employment === "PERMANENT" ? <NoticeSummary profile={stored} /> : null}
             <ConfirmButton me={data} onDone={() => setDone("Your availability has been confirmed. No changes needed.")} />
           </Card>
           <View>
@@ -197,7 +195,11 @@ export default function Availability() {
             ) : null}
             <ActionRow title="My contract has finished" detail="Confirm whether you're available now" onPress={() => setChange("finished")} />
             <ActionRow title="Started a new contract" detail="Enter the expected end date" onPress={() => setChange("new")} />
-            <ActionRow title="Now permanently employed" detail="Keep your profile visible where appropriate" onPress={() => setChange("permanent")} />
+            {data.employment === "PERMANENT" ? (
+              <ActionRow title="Update my notice period or start date" detail="Change your notice details" onPress={() => setChange("permanent")} />
+            ) : (
+              <ActionRow title="Now permanently employed" detail="Keep your profile visible where appropriate" onPress={() => setChange("permanent")} />
+            )}
             <ActionRow title="I'm not sure yet" detail="What happens if you don't confirm" onPress={() => setChange("uncertain")} />
           </View>
         </>

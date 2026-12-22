@@ -1,5 +1,6 @@
 import type { ConfirmAvailabilityRequest, Me } from "@loop/contracts";
 import { londonDate, normaliseSituation } from "@loop/domain";
+import { noticeProblem, type NoticeValue } from "@loop/ui/notice-options";
 
 /** The four situations the website offers; "available now" and "available soon" share one employment value. */
 export const SITUATIONS = [
@@ -42,8 +43,10 @@ export interface FormValues {
   situation: Situation;
   availableFrom: string | null;
   contractEndDate: string | null;
-  noticePeriod: string;
-  earliestStart: string | null;
+  /** A permanent employee's notice answers (shared with the website). */
+  notice: NoticeValue;
+  /** The fixed date already saved, which is accepted unchanged even once it has passed. */
+  savedStartDate: string | null;
 }
 
 export function toRequest(v: FormValues): ConfirmAvailabilityRequest {
@@ -57,7 +60,7 @@ export function formProblem(v: FormValues, now: Date): string | null {
   if (v.situation === "in-contract" && !v.contractEndDate) return "Choose your expected contract end date.";
   if (v.situation === "available-soon" && !v.availableFrom) return "Choose the date you are available from.";
   if (v.situation === "permanent") {
-    return !v.noticePeriod.trim() || !v.earliestStart ? "Enter your notice period and earliest possible start date." : null;
+    return noticeProblem(v.notice, { earliestStartDate: v.savedStartDate }, londonDate(now));
   }
   const issue = normaliseSituation({ ...toRequest(v), contractEndDate: toRequest(v).contractEndDate ?? null }, now).issues[0];
   if (!issue) return null;

@@ -28,8 +28,8 @@ const values = (over: Partial<FormValues>): FormValues => ({
   situation: "available-now",
   availableFrom: null,
   contractEndDate: null,
-  noticePeriod: "",
-  earliestStart: null,
+  notice: { period: "", given: null, date: "" },
+  savedStartDate: null,
   ...over,
 });
 
@@ -41,8 +41,13 @@ describe("update form", () => {
     [values({ situation: "in-contract", contractEndDate: "2031-01-01" }), "Choose your expected contract end date within the next three years."],
     [values({ situation: "available-soon" }), "Choose the date you are available from."],
     [values({ situation: "available-soon", availableFrom: "2026-12-09" }), "Choose today or a future date for the date you are available from."],
-    [values({ situation: "permanent", noticePeriod: " " }), "Enter your notice period and earliest possible start date."],
-    [values({ situation: "permanent", noticePeriod: "4 weeks", earliestStart: "2027-01-04" }), null],
+    [values({ situation: "permanent" }), "Choose your notice period."],
+    [values({ situation: "permanent", notice: { period: "FOUR_WEEKS", given: null, date: "" } }), "Tell us whether you have handed in your notice."],
+    [values({ situation: "permanent", notice: { period: "FOUR_WEEKS", given: false, date: "" } }), null],
+    [values({ situation: "permanent", notice: { period: "FOUR_WEEKS", given: true, date: "" } }), "Enter your earliest possible start date."],
+    [values({ situation: "permanent", notice: { period: "FOUR_WEEKS", given: true, date: "2027-01-04" } }), null],
+    [values({ situation: "permanent", notice: { period: "FOUR_WEEKS", given: true, date: "2026-12-01" } }), "Your earliest possible start date cannot be in the past."],
+    [values({ situation: "permanent", notice: { period: "FOUR_WEEKS", given: true, date: "2026-12-01" }, savedStartDate: "2026-12-01" }), null],
   ])("checks %o", (input, expected) => {
     expect(formProblem(input, NOW)).toBe(expected);
   });
