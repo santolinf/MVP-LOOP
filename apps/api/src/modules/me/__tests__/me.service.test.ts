@@ -64,6 +64,15 @@ describe("MeService.confirmAvailability situation rules", () => {
     expect(me.availability.colour).toBe("BLUE");
   });
 
+  it("confirming as permanent updates the timestamp and leaves the notice answer alone", async () => {
+    // The mocked database has no join-profile table: touching it would throw. Nothing written names a notice field either.
+    const later = new Date("2026-10-16T12:00:00Z");
+    await svc.confirmAvailability("c1", { employment: "PERMANENT", availableFrom: null, contractEndDate: null }, later);
+    const written = JSON.stringify(db.update.mock.calls.map((c) => c[0].data));
+    expect(written).not.toMatch(/notice|earliest/i);
+    expect(db.update.mock.calls[0]?.[0].data).toMatchObject({ lastConfirmedAt: later });
+  });
+
   it("a passed contract end date is grey, never auto-green", async () => {
     const me = await svc.confirmAvailability(
       "c1", { employment: "CONTRACTING", availableFrom: null, contractEndDate: "2026-10-01" }, now,
