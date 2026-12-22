@@ -10,7 +10,9 @@ FROM base AS build
 # React Router prerender requests http://localhost:<port>; force IPv4 so it matches the listener.
 ENV NODE_OPTIONS=--dns-result-order=ipv4first
 COPY . .
-RUN pnpm install --frozen-lockfile
+# The contractor app (apps/mobile) is not part of this image (.dockerignore), so install only what the API, web and
+# admin need, plus the root project for turbo.
+RUN pnpm install --frozen-lockfile --filter loop --filter "@loop/api..." --filter "@loop/web..." --filter "@loop/admin..."
 RUN pnpm build
 RUN pnpm --filter @loop/api deploy --prod /out
 # deploy prunes prisma (devDependency), so carry the generated client across.

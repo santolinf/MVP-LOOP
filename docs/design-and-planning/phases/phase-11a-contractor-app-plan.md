@@ -3,7 +3,7 @@
 > Part of [Phase 11](phase-11-deferred-contractor-app.md) in the [master plan](../LOOP_V33_Phased_Implementation_Plan.md).
 > Builds on [ADR 0001](../adr/0001-one-platform.md) (one platform, one API) and [ADR 0003](../adr/0003-sessions-and-tokens.md)
 > (cookie sessions now, app tokens deferred). Stack decision to record as ADR 0015 (WP0).
-> Status: **Proposed**, 6 Dec 2026. iOS first; Android later from the same codebase. Stops for review after each WP.
+> Status: **Done**, 10 Dec 2026 (proposed 6 Dec). iOS first; Android later from the same codebase. Stops for review after each WP.
 
 ## 1. Goal
 
@@ -275,10 +275,10 @@ WP7's Docker step must land before or with WP6, so the first PR that adds `apps/
 
 ## 9. Definition of done (11A)
 
-- [ ] ADR 0015 accepted; master plan, phase files, open questions and CLAUDE.md updated.
-- [ ] Refresh reuse detection, device registry and app versions shipped with unit and integration tests; client
+- [x] ADR 0015 accepted; master plan, phase files, open questions and CLAUDE.md updated.
+- [x] Refresh reuse detection, device registry and app versions shipped with unit and integration tests; client
       regenerated.
-- [ ] `@loop/api-client` works in browser and app; web and admin e2e green.
-- [ ] `apps/mobile` meets the WP6 acceptance on the iOS simulator.
-- [ ] CI green with the app included; production image free of mobile packages.
-- [ ] No feature flags enabled; no secrets committed; no tokens or PII in logs.
+- [x] `@loop/api-client` works in browser and app; web and admin e2e green.
+- [x] `apps/mobile` meets the WP6 acceptance on the iOS simulator.
+- [x] CI green with the app included; production image free of mobile packages.
+- [x] No feature flags enabled; no secrets committed; no tokens or PII in logs.

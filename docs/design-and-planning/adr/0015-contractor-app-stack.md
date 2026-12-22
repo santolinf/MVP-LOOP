@@ -1,6 +1,6 @@
 # ADR 0015: Contractor app stack
 
-Status: **Proposed** (6 Dec 2026). Becomes Accepted when the WP0 PR is approved. Delivery is tracked in the
+Status: **Accepted** (6 Dec 2026, on approval of the WP0 PR). Delivery is tracked in the
 [Phase 11A plan](../phases/phase-11a-contractor-app-plan.md) (decision D1).
 
 Builds on [ADR 0001](0001-one-platform.md) (one platform, one API) and [ADR 0003](0003-sessions-and-tokens.md)
