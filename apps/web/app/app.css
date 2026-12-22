@@ -24,6 +24,16 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* The site is dark only. Without this the browser draws native controls (the open list of a dropdown, date pickers,
+       scrollbars) in its light theme, while fields here use light text on a transparent background. */
+    color-scheme: dark;
+  }
+  /* The open list of a dropdown takes its own background, not the field's transparent one: give it the panel colour so the
+     light text stays readable on every browser (Windows and Linux browsers otherwise show white on white). */
+  select option,
+  select optgroup {
+    background-color: var(--color-panel-2);
+    color: var(--color-fg);
   }
   body {
     background: var(--color-bg);

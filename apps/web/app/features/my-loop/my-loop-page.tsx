@@ -12,6 +12,7 @@ import {
   type ProfileDetailsDto,
 } from "@loop/api-client";
 import type { AvailabilityColour } from "@loop/contracts";
+import { NOTICE_PERIOD_LABELS, describeEarliestStart } from "@loop/ui/notice-options";
 import { Muted } from "../marketing/primitives";
 import { SignInRequired } from "../auth/sign-in-required";
 import { LOCATION_LABELS, LONDON_LABELS } from "../join/review-step";
@@ -148,10 +149,14 @@ export function MyLoopPage() {
   const end = me.contractEndDate ? new Date(`${me.contractEndDate}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null;
   // Status-specific timing (C05, C06): Available from / Expected end / Earliest start, never a contract-end placeholder for the wrong status.
   const availableFrom = fmtDate(me.availableFrom);
-  const earliestStart = fmtDate(j?.earliestStartDate);
+  // The server works the date out (rolling from the notice period, or the contractor's fixed date); this only words it.
+  const start = describeEarliestStart(j?.earliestStart ?? null);
+  const earliestStart = start.date;
+  // A saved date that has not been confirmed is not shown as the date in force.
+  const inForce = j?.earliestStart && j.earliestStart.state !== "NEEDS_CONFIRMATION" ? earliestStart : null;
   const timing =
     me.employment === "PERMANENT"
-      ? { note: earliestStart ? `Earliest start: ${earliestStart}` : "Earliest start not supplied", date: earliestStart }
+      ? { note: inForce ? `Earliest start: ${inForce}` : "Earliest start to be confirmed", date: inForce }
       : me.employment === "BETWEEN_CONTRACTS"
         ? { note: availableFrom ? `Available from ${availableFrom}` : "Available now", date: availableFrom }
         : { note: end ? `Expected end: ${end}` : "No end date supplied", date: end };
@@ -280,8 +285,15 @@ export function MyLoopPage() {
                 <p className="mb-2 text-[15px] text-[#d5e5ec]">
                   Umbrella: {j?.usesUmbrella ? (j.umbrellaProvider ?? "Name to confirm") : j?.usesUmbrella === false ? "No" : "Not provided"}
                 </p>
-                <p className="mb-2 text-[15px] text-[#d5e5ec]">Notice: {j?.noticePeriodText || "Not applicable"}</p>
-                {me.employment === "PERMANENT" && <p className="mb-2 text-[15px] text-[#d5e5ec]">Earliest possible start: {earliestStart ?? "Not provided"}</p>}
+                <p className="mb-2 text-[15px] text-[#d5e5ec]">
+                  Notice: {me.employment === "PERMANENT" ? (j?.noticePeriod ? NOTICE_PERIOD_LABELS[j.noticePeriod] : j?.noticePeriodText || "Not provided") : "Not applicable"}
+                </p>
+                {me.employment === "PERMANENT" && (
+                  <p className="mb-2 text-[15px] text-[#d5e5ec]" data-testid="earliest-start">
+                    Earliest possible start: {earliestStart ?? "Not provided"}
+                    <span className={`block text-xs ${start.needsAttention ? "text-orange" : "text-[#9fb1b8]"}`}>{start.note}</span>
+                  </p>
+                )}
                 <p className="mb-3 text-xs text-[#9fb1b8]">Expected end dates never automatically mark you Available Now.</p>
                 <button type="button" onClick={() => setEditing("availability")} className={`${BTN_PRIMARY} ${BTN_SMALL}`}>
                   Update availability

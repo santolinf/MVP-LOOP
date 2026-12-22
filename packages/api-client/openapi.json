@@ -4783,11 +4783,58 @@
             "maxLength": 60,
             "nullable": true
           },
+          "noticePeriod": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "ONE_WEEK",
+              "TWO_WEEKS",
+              "FOUR_WEEKS",
+              "ONE_MONTH",
+              "SIX_WEEKS",
+              "EIGHT_WEEKS",
+              "TWO_MONTHS",
+              "THREE_MONTHS",
+              "SIX_MONTHS",
+              null
+            ],
+            "default": null,
+            "nullable": true
+          },
+          "noticeGiven": {
+            "type": "boolean",
+            "default": null,
+            "nullable": true
+          },
           "earliestStartDate": {
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "nullable": true
+          },
+          "earliestStart": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "nullable": true
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "ROLLING",
+                  "FIXED",
+                  "FIXED_PASSED",
+                  "NEEDS_CONFIRMATION"
+                ]
+              }
+            },
+            "required": [
+              "date",
+              "state"
+            ]
           },
           "targetDayRatePence": {
             "type": "integer",
@@ -7116,6 +7163,39 @@
                 "type": "string",
                 "nullable": true
               },
+              "noticePeriod": {
+                "type": "string",
+                "nullable": true
+              },
+              "noticeGiven": {
+                "type": "boolean",
+                "nullable": true
+              },
+              "earliestStart": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "nullable": true
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "ROLLING",
+                      "FIXED",
+                      "FIXED_PASSED",
+                      "NEEDS_CONFIRMATION"
+                    ]
+                  }
+                },
+                "required": [
+                  "date",
+                  "state"
+                ],
+                "nullable": true
+              },
               "securityClearance": {
                 "type": "string",
                 "nullable": true
@@ -7152,6 +7232,9 @@
               "minDayRatePence",
               "ir35Status",
               "noticePeriodText",
+              "noticePeriod",
+              "noticeGiven",
+              "earliestStart",
               "securityClearance",
               "cvVersion",
               "hasCv",

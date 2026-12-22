@@ -53,6 +53,10 @@ export const REMINDER_TEMPLATES: Record<ReminderType, TemplateDef> = {
   IN_CONTRACT_CHECK: T("reminder.in-contract", "Still on your current contract?", [
     "Hi {{firstName}}, a quick check that your contract details are still right.",
   ]),
+  NOTICE_DATE_PASSED: T("reminder.notice-date-passed", "Is your earliest start date still right?", [
+    "Hi {{firstName}}, the earliest start date you gave us has now passed.",
+    "Please update it, or let us know if your situation has changed. We never change your status until you confirm.",
+  ]),
   PERMANENT_CHECK: T("reminder.permanent", "Still open to contracting?", [
     "Hi {{firstName}}, a quick check that your details are still right and you remain open to contracting.",
   ]),

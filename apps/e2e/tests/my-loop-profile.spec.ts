@@ -608,7 +608,8 @@ test("C06: a permanent employee sees notice and earliest start, with no end-date
     endDate: null,
     cv: true,
     employment: "PERMANENT",
-    join: { noticePeriodText: "4 weeks", earliestStartDate: "2026-12-14" },
+    // As the server returns it: the date in force, and how it was worked out.
+    join: { noticePeriodText: "4 weeks", noticePeriod: "FOUR_WEEKS", noticeGiven: false, earliestStartDate: "2026-12-14", earliestStart: { date: "2026-12-14", state: "ROLLING" } },
   });
   await page.goto("/my-loop");
   await expect(page.getByTestId("status-pill")).toHaveText(/Permanently Employed/);
@@ -617,7 +618,93 @@ test("C06: a permanent employee sees notice and earliest start, with no end-date
   const current = page.getByRole("region", { name: "Current situation" });
   await expect(current).toContainText("Notice: 4 weeks");
   await expect(current).toContainText("Earliest possible start: 14 December 2026");
+  await expect(page.getByTestId("earliest-start")).toContainText("moves on each day");
   await expect(page.getByText("No end date supplied")).toHaveCount(0);
+});
+
+test("a permanent employee whose fixed start date has passed is asked to update it, and stays blue", async ({ page }) => {
+  await stubApi(page, {
+    colour: "BLUE",
+    label: "Permanently Employed",
+    endDate: null,
+    cv: true,
+    employment: "PERMANENT",
+    join: { noticePeriodText: "4 weeks", noticePeriod: "FOUR_WEEKS", noticeGiven: true, earliestStartDate: "2026-12-01", earliestStart: { date: "2026-12-01", state: "FIXED_PASSED" } },
+  });
+  await page.goto("/my-loop");
+  await expect(page.getByTestId("status-pill")).toHaveText(/Permanently Employed/);
+  await expect(page.getByTestId("earliest-start")).toContainText("1 December 2026");
+  await expect(page.getByTestId("earliest-start")).toContainText("has passed. Please update it");
+});
+
+test("an older record is asked to confirm its notice details, and its saved date is not shown as the date in force", async ({ page }) => {
+  await stubApi(page, {
+    colour: "BLUE",
+    label: "Permanently Employed",
+    endDate: null,
+    cv: true,
+    employment: "PERMANENT",
+    join: { noticePeriodText: "4 weeks", noticePeriod: "FOUR_WEEKS", noticeGiven: null, earliestStartDate: "2026-12-14", earliestStart: { date: "2026-12-14", state: "NEEDS_CONFIRMATION" } },
+  });
+  await page.goto("/my-loop");
+  await expect(page.getByTestId("earliest-start")).toContainText("Please confirm your notice period and earliest start date");
+  await expect(page.getByRole("group", { name: "Key facts" }).getByText("Earliest start to be confirmed")).toBeVisible();
+});
+
+test("a permanent employee chooses a notice period and whether notice was handed in, and the server is sent no calculated date", async ({ page }) => {
+  const calls = await stubApi(page, {
+    colour: "BLUE",
+    label: "Permanently Employed",
+    endDate: null,
+    cv: true,
+    employment: "PERMANENT",
+    join: { noticePeriodText: "4 weeks", noticePeriod: "FOUR_WEEKS", noticeGiven: null, earliestStartDate: "2026-12-14", earliestStart: { date: "2026-12-14", state: "NEEDS_CONFIRMATION" } },
+  });
+  await page.goto("/my-loop");
+  await page.getByRole("region", { name: "Current situation" }).getByRole("button", { name: "Update availability" }).click();
+  const dialog = page.getByRole("dialog", { name: "Update availability" });
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("whether you have handed in your notice");
+  // The open list of a dropdown must be readable: light text on a transparent background showed as white on white.
+  const option = await dialog.getByLabel("Notice period").locator("option").nth(1).evaluate((el) => {
+    const css = getComputedStyle(el);
+    return { background: css.backgroundColor, text: css.color };
+  });
+  expect(option.background).not.toBe("rgba(0, 0, 0, 0)");
+  expect(option.background).not.toBe(option.text);
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await dialog.getByLabel("Notice period").selectOption("ONE_MONTH");
+  await dialog.getByLabel("No", { exact: true }).check();
+  await expect(dialog.getByText("keep it up to date each day")).toBeVisible();
+  await expect(dialog.getByLabel("Earliest possible start date")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toHaveCount(0);
+  const put = calls.find((c) => c.path === "/me/profile/join" && c.method === "PUT")?.body as Record<string, unknown>;
+  expect(put).toMatchObject({ noticePeriod: "ONE_MONTH", noticeGiven: false, earliestStartDate: null });
+});
+
+test("handing in notice asks for the contractor's own date", async ({ page }) => {
+  const calls = await stubApi(page, {
+    colour: "BLUE",
+    label: "Permanently Employed",
+    endDate: null,
+    cv: true,
+    employment: "PERMANENT",
+    join: { noticePeriodText: "4 weeks", noticePeriod: "FOUR_WEEKS", noticeGiven: false, earliestStartDate: "2026-12-14", earliestStart: { date: "2026-12-14", state: "ROLLING" } },
+  });
+  await page.goto("/my-loop");
+  await page.getByRole("region", { name: "Current situation" }).getByRole("button", { name: "Update availability" }).click();
+  const dialog = page.getByRole("dialog", { name: "Update availability" });
+  await dialog.getByLabel("Yes", { exact: true }).check();
+  const date = dialog.getByLabel("Earliest possible start date");
+  await expect(date).toHaveValue("");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Enter your earliest possible start date");
+  await date.fill("2999-01-13");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toHaveCount(0);
+  const put = calls.find((c) => c.path === "/me/profile/join" && c.method === "PUT")?.body as Record<string, unknown>;
+  expect(put).toMatchObject({ noticePeriod: "FOUR_WEEKS", noticeGiven: true, earliestStartDate: "2999-01-13" });
 });
 
 test("C02: a typed but unselected town blocks Save with a clear message; a chosen suggestion is saved as a chip", async ({ page }) => {

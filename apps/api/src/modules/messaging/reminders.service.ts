@@ -164,10 +164,11 @@ export class RemindersService {
 
   private async plan(c: ContractorRow, now: Date, cfg: VersionedReminderConfig, thresholds: FreshnessThresholds) {
     const a = describeAvailability(factsFor(c, now), thresholds, now);
-    const [golive, cv, introductionCount] = await Promise.all([
+    const [golive, cv, introductionCount, join] = await Promise.all([
       prisma.auditEvent.findFirst({ where: { entityType: "Contractor", entityId: c.id, action: "golive.activated" }, orderBy: { createdAt: "desc" } }),
       prisma.cvUpload.findFirst({ where: { contractorId: c.id, status: "READY" }, orderBy: { createdAt: "desc" } }),
       prisma.referral.count({ where: { referrerId: c.id } }),
+      c.employmentSituation === "PERMANENT" ? prisma.contractorJoinProfile.findUnique({ where: { contractorId: c.id }, select: { noticeGiven: true, earliestStartDate: true } }) : null,
     ]);
     // TODO(spec): no dedicated "profile reviewed" / "CV reviewed" timestamp exists yet (decision: go-live and CV upload
     // reset these clocks). Add the confirm actions and their fields when the review flows are built.
@@ -183,6 +184,8 @@ export class RemindersService {
         registeredAt: c.createdAt,
         introductionCount,
         unconfirmedSince: c.live ? c.unconfirmedSince : null,
+        // Only a date the contractor gave themselves after handing in notice is chased. A rolling date never passes.
+        noticeFixedDate: join?.noticeGiven === true ? join.earliestStartDate : null,
       },
       cfg.config,
     );

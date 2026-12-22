@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AvailabilityColourSchema } from "./common.js";
+import { EarliestStartSchema } from "./join-profile.js";
 import { EmploymentSituationSchema } from "./me.js";
 
 /**
@@ -146,6 +147,12 @@ export const AdminContractorProfileSchema = z.object({
   minDayRatePence: nint(),
   ir35Status: nstr(),
   noticePeriodText: nstr(),
+  /** One of the notice period choices; null until chosen. */
+  noticePeriod: nstr(),
+  /** Whether notice has been handed in; null until the contractor answers. */
+  noticeGiven: z.boolean().nullable().meta({ type: "boolean", nullable: true } as never),
+  /** The earliest start date as the server works it out, for permanent employees only. */
+  earliestStart: EarliestStartSchema.nullable().meta({ nullable: true } as never),
   securityClearance: nstr(),
   cvVersion: nint(),
   hasCv: z.boolean(),

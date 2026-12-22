@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { prisma } from "@loop/db";
-import { describeAvailability, londonDate, phoneSearchVariants, type FreshnessThresholds } from "@loop/domain";
+import { describeAvailability, earliestStart, londonDate, phoneSearchVariants, type FreshnessThresholds } from "@loop/domain";
 import type {
   AdminConfirmOnBehalfSchema,
   AdminContractorDetail,
@@ -13,6 +13,7 @@ import type { z } from "zod";
 import { AuditService } from "../../common/audit.service.js";
 import { loadFreshnessThresholds } from "../../common/freshness-config.js";
 import { StorageService } from "../cv/storage.service.js";
+import { storedPeriod } from "../me/notice-answer.js";
 import { InboxService } from "../messaging/inbox.service.js";
 import { MeService, factsFor } from "../me/me.service.js";
 import type { StaffPrincipal } from "./staff-access.js";
@@ -144,13 +145,14 @@ export class AdminContractorsService {
     };
   }
 
-  private async profile(id: string, c: Contractor): Promise<AdminContractorDetail["profile"]> {
+  private async profile(id: string, c: Contractor, now: Date): Promise<AdminContractorDetail["profile"]> {
     const [join, details, fields, cv] = await Promise.all([
       prisma.contractorJoinProfile.findUnique({ where: { contractorId: id } }),
       prisma.contractorProfileDetails.findUnique({ where: { contractorId: id } }),
       prisma.confirmedProfileField.findMany({ where: { contractorId: id, key: { in: ["headline", "skill"] } }, orderBy: { fieldId: "asc" } }),
       this.latestCv(id),
     ]);
+    const notice = { period: join ? storedPeriod(join) : null };
     return {
       title: fields.find((f) => f.key === "headline")?.value ?? null,
       summary: details?.summary ?? null,
@@ -170,6 +172,10 @@ export class AdminContractorsService {
       minDayRatePence: join?.minDayRatePence ?? null,
       ir35Status: details?.ir35Status ?? null,
       noticePeriodText: join?.noticePeriodText ?? null,
+      noticePeriod: notice.period,
+      noticeGiven: join?.noticeGiven ?? null,
+      // The same calculation the contractor sees, so Admin never shows a different date.
+      earliestStart: c.employmentSituation === "PERMANENT" ? earliestStart({ noticePeriod: notice.period, noticeGiven: join?.noticeGiven ?? null, fixedDate: join?.earliestStartDate ? join.earliestStartDate.toISOString().slice(0, 10) : null }, now) : null,
       securityClearance: details?.securityClearance ?? null,
       cvVersion: cv?.versionNumber ?? null,
       hasCv: cv !== null,
@@ -231,7 +237,7 @@ export class AdminContractorsService {
     const a = describeAvailability(factsFor(c, now), thresholds, now);
     return {
       ...toRow(c, thresholds, now),
-      profile: await this.profile(id, c),
+      profile: await this.profile(id, c, now),
       phone: c.phone,
       employment: c.employmentSituation,
       availableFrom: dateOnly(c.availableFrom),
