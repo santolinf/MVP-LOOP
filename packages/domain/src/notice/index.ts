@@ -3,6 +3,7 @@
 // One shared calculation for the API, and through it the website, the app, Admin and (later) search and matching.
 // Clients never work the date out themselves (architecture rule 13). "Today" is the Europe/London calendar date.
 
+import type { EmploymentSituation } from "../availability/index.js";
 import { londonDate } from "../time/index.js";
 
 /**
@@ -127,4 +128,16 @@ export function parseNoticeText(text: string | null | undefined): NoticePeriod |
     return weeks ? "days" in length && length.days === n * 7 && n > 0 : "months" in length && length.months === n;
   });
   return (found as NoticePeriod | undefined) ?? null;
+}
+
+/**
+ * The earliest start date that future agency search and matching may use, as YYYY-MM-DD, or null when it is unknown.
+ * Only a permanent employee has one, and only while it can be relied on: calculated from notice not yet handed in, or a
+ * fixed date still ahead. A passed date, or an answer that has not been confirmed, is unknown rather than guessed.
+ * This is what is cached for search; screens use `earliestStart` so they can say why.
+ */
+export function searchEarliestStart(employment: EmploymentSituation | null, facts: NoticeFacts, now: Date): string | null {
+  if (employment !== "PERMANENT") return null;
+  const r = earliestStart(facts, now);
+  return r.state === "ROLLING" || r.state === "FIXED" ? r.date : null;
 }

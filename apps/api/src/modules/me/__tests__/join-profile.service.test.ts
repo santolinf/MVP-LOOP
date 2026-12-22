@@ -5,7 +5,7 @@ type Row = Record<string, unknown>;
 let row: Row | null = null;
 
 const db = vi.hoisted(() => ({
-  contractor: { findUnique: vi.fn() },
+  contractor: { findUnique: vi.fn(), update: vi.fn() },
   contractorJoinProfile: { findUnique: vi.fn(), upsert: vi.fn() },
   confirmedProfileField: { findFirst: vi.fn() },
 }));
@@ -14,7 +14,8 @@ vi.mock("@loop/db", () => ({ prisma: db }));
 const { JoinProfileService } = await import("../join-profile.service.js");
 const audit = { record: vi.fn() };
 const profile = { get: vi.fn(), replace: vi.fn() };
-const svc = new JoinProfileService(audit as never, profile as never);
+const reminders = { refresh: vi.fn() };
+const svc = new JoinProfileService(audit as never, profile as never, reminders as never);
 
 const stored = (over: Row = {}): Row => ({
   contractorId: "c1",
@@ -51,7 +52,8 @@ const on = (d: string) => new Date(`${d}T12:00:00Z`);
 beforeEach(() => {
   vi.clearAllMocks();
   row = null;
-  db.contractor.findUnique.mockResolvedValue({ id: "c1" });
+  db.contractor.findUnique.mockResolvedValue({ id: "c1", employmentSituation: "PERMANENT", searchEarliestStart: null });
+  reminders.refresh.mockResolvedValue(undefined);
   db.confirmedProfileField.findFirst.mockResolvedValue(null);
   db.contractorJoinProfile.findUnique.mockImplementation(async () => row);
   db.contractorJoinProfile.upsert.mockImplementation(async (a: { update: Row }) => {
@@ -159,5 +161,51 @@ describe("saving the notice answer", () => {
     expect(event.before).not.toHaveProperty("earliestStart");
     expect(event.before.earliestStartDate).toBeNull();
     expect(event.after.earliestStartDate).toBeNull();
+  });
+});
+
+describe("the date search may rely on", () => {
+  const save = (over: Record<string, unknown>, now: Date) => svc.replace("c1", { ...EMPTY_JOIN_PROFILE, ...over } as never, now);
+  const cached = () => db.contractor.update.mock.calls.at(-1)?.[0].data.searchEarliestStart as Date | null | undefined;
+
+  it("is the calculated date while notice has not been handed in", async () => {
+    await save({ noticePeriod: "FOUR_WEEKS", noticeGiven: false }, on("2026-12-16"));
+    expect(cached()).toEqual(day("2027-01-13"));
+  });
+
+  it("is the fixed date once notice has been handed in", async () => {
+    await save({ noticePeriod: "FOUR_WEEKS", noticeGiven: true, earliestStartDate: "2027-02-01" }, on("2026-12-16"));
+    expect(cached()).toEqual(day("2027-02-01"));
+  });
+
+  it("is unknown for an older app's save, which has not said whether notice was handed in", async () => {
+    db.contractor.findUnique.mockResolvedValue({ id: "c1", employmentSituation: "PERMANENT", searchEarliestStart: day("2027-01-13") });
+    await save({ noticePeriodText: "4 weeks", earliestStartDate: "2027-01-13" }, on("2026-12-16"));
+    expect(cached()).toBeNull();
+  });
+
+  it("is unknown for someone who is not permanent", async () => {
+    db.contractor.findUnique.mockResolvedValue({ id: "c1", employmentSituation: "CONTRACTING", searchEarliestStart: day("2027-01-13") });
+    await save({ noticePeriod: "FOUR_WEEKS", noticeGiven: false }, on("2026-12-16"));
+    expect(cached()).toBeNull();
+  });
+
+  it("is not rewritten when it has not changed", async () => {
+    db.contractor.findUnique.mockResolvedValue({ id: "c1", employmentSituation: "PERMANENT", searchEarliestStart: day("2027-01-13") });
+    await save({ noticePeriod: "FOUR_WEEKS", noticeGiven: false }, on("2026-12-16"));
+    expect(db.contractor.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("after a notice save", () => {
+  it("asks for the reminders to be re-planned", async () => {
+    await svc.replace("c1", { ...EMPTY_JOIN_PROFILE, noticePeriod: "FOUR_WEEKS", noticeGiven: false } as never, on("2026-12-16"));
+    expect(reminders.refresh).toHaveBeenCalledWith("c1", on("2026-12-16"));
+  });
+
+  it("still saves when re-planning fails", async () => {
+    reminders.refresh.mockRejectedValue(new Error("boom"));
+    const out = await svc.replace("c1", { ...EMPTY_JOIN_PROFILE, noticePeriod: "FOUR_WEEKS", noticeGiven: false } as never, on("2026-12-16"));
+    expect(out.noticePeriod).toBe("FOUR_WEEKS");
   });
 });

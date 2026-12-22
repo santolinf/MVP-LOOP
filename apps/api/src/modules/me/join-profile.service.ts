@@ -1,9 +1,12 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { prisma } from "@loop/db";
 import { EMPTY_JOIN_PROFILE, JoinProfileSchema, type JoinProfile } from "@loop/contracts";
 import { earliestStart } from "@loop/domain";
 import { AuditService } from "../../common/audit.service.js";
+import { logger } from "../../common/logger.js";
+import { REMINDER_REFRESH, type ReminderRefresher } from "../../common/reminder-refresh.js";
 import { NoticeDateProblem, resolveNotice, storedPeriod } from "./notice-answer.js";
+import { cachedEarliestStart, sameDay } from "./notice-search.js";
 import { ProfileService } from "./profile.service.js";
 
 type Row = NonNullable<Awaited<ReturnType<typeof prisma.contractorJoinProfile.findUnique>>>;
@@ -75,6 +78,7 @@ export class JoinProfileService {
   constructor(
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(ProfileService) private readonly profile: ProfileService,
+    @Optional() @Inject(REMINDER_REFRESH) private readonly reminders?: ReminderRefresher,
   ) {}
 
   private async headline(contractorId: string): Promise<string | null> {
@@ -104,7 +108,7 @@ export class JoinProfileService {
 
   /** Replaces the whole set. The title is written through the profile service as the headline. Naturally idempotent. */
   async replace(contractorId: string, req: JoinProfile, now = new Date()): Promise<JoinProfile> {
-    const exists = await prisma.contractor.findUnique({ where: { id: contractorId }, select: { id: true } });
+    const exists = await prisma.contractor.findUnique({ where: { id: contractorId }, select: { id: true, employmentSituation: true, searchEarliestStart: true } });
     if (!exists) throw new NotFoundException("Contractor not found");
     const before = await this.stored(contractorId);
     // earliestStart is read-only: a client may send back what it read, and it is ignored.
@@ -137,6 +141,9 @@ export class JoinProfileService {
     }
     await prisma.contractorJoinProfile.upsert({ where: { contractorId }, create: { contractorId, ...data }, update: data });
     const after = await this.stored(contractorId);
+    // The date search may rely on follows the answer just saved. Done here rather than waiting for the hourly sweep.
+    const start = cachedEarliestStart(exists.employmentSituation, { ...notice, earliestStartDate: notice.earliestStartDate ? new Date(`${notice.earliestStartDate}T00:00:00Z`) : null }, now);
+    if (!sameDay(exists.searchEarliestStart, start)) await prisma.contractor.update({ where: { id: contractorId }, data: { searchEarliestStart: start } });
     await this.audit.record({
       actorId: contractorId,
       entityType: "Contractor",
@@ -145,6 +152,12 @@ export class JoinProfileService {
       before,
       after,
     });
+    // A new answer can end the reminders that asked about the old one (or start new ones). A failure must not undo the save.
+    try {
+      await this.reminders?.refresh(contractorId, now);
+    } catch (e) {
+      logger.error({ contractorId, err: e instanceof Error ? e.name : "unknown" }, "reminder refresh failed after notice save");
+    }
     return this.get(contractorId, now);
   }
 }

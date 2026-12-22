@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOTICE_PERIODS, addNotice, earliestStart, parseNoticeText, type NoticeFacts, type NoticePeriod } from "./index.js";
+import { NOTICE_PERIODS, addNotice, earliestStart, parseNoticeText, searchEarliestStart, type NoticeFacts, type NoticePeriod } from "./index.js";
 
 describe("addNotice", () => {
   // Richard's example: four weeks on 16 December 2026 gives 13 January 2027, then one day later each day.
@@ -206,5 +206,31 @@ describe("parseNoticeText", () => {
   it("handles null and undefined", () => {
     expect(parseNoticeText(null)).toBeNull();
     expect(parseNoticeText(undefined)).toBeNull();
+  });
+});
+
+describe("searchEarliestStart: what future search and matching may rely on", () => {
+  const NOW = new Date("2026-12-16T12:00:00Z");
+  const facts = (f: Partial<NoticeFacts>): NoticeFacts => ({ noticePeriod: "FOUR_WEEKS", noticeGiven: false, fixedDate: null, ...f });
+
+  it("gives the calculated date while notice has not been handed in", () => {
+    expect(searchEarliestStart("PERMANENT", facts({}), NOW)).toBe("2027-01-13");
+  });
+  it("moves on with the day", () => {
+    expect(searchEarliestStart("PERMANENT", facts({}), new Date("2026-12-17T12:00:00Z"))).toBe("2027-01-14");
+  });
+  it("gives a fixed date that is still ahead, or today", () => {
+    expect(searchEarliestStart("PERMANENT", facts({ noticeGiven: true, fixedDate: "2027-02-01" }), NOW)).toBe("2027-02-01");
+    expect(searchEarliestStart("PERMANENT", facts({ noticeGiven: true, fixedDate: "2026-12-16" }), NOW)).toBe("2026-12-16");
+  });
+  it("is unknown once a fixed date has passed", () => {
+    expect(searchEarliestStart("PERMANENT", facts({ noticeGiven: true, fixedDate: "2026-12-15" }), NOW)).toBeNull();
+  });
+  it("is unknown for an answer that has not been confirmed", () => {
+    expect(searchEarliestStart("PERMANENT", facts({ noticeGiven: null, fixedDate: "2027-02-01" }), NOW)).toBeNull();
+    expect(searchEarliestStart("PERMANENT", facts({ noticePeriod: null }), NOW)).toBeNull();
+  });
+  it("is unknown for anyone who is not permanent, whatever is stored", () => {
+    for (const e of ["CONTRACTING", "BETWEEN_CONTRACTS", null] as const) expect(searchEarliestStart(e, facts({}), NOW)).toBeNull();
   });
 });

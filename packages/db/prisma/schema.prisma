@@ -118,6 +118,8 @@ model Contractor {
   searchSuppressed    Boolean              @default(false)
   marketingConsent    Boolean              @default(false)
   searchColour        String?
+  /// Permanent employees only: the earliest start date search may rely on (NOTICE rules in @loop/domain). Null = unknown.
+  searchEarliestStart DateTime?            @db.Date
   underlyingStatus    String?
   freshnessState      String?
   confirmationChannel String?
