@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   pushFlag: false,
   devices: [] as { id: string; pushToken: string }[],
   lastReminderId: null as string | null,
+  join: null as { noticeGiven: boolean | null; earliestStartDate: Date | null } | null,
   callTasks: [] as unknown[],
   notifications: [] as { title: string; target: string | null }[],
   n: 0,
@@ -64,6 +65,7 @@ vi.mock("@loop/db", () => ({
       }),
     },
     auditEvent: { findFirst: vi.fn(async () => null) },
+    contractorJoinProfile: { findUnique: vi.fn(async () => h.join) },
     cvUpload: { findFirst: vi.fn(async () => null) },
     referral: { count: vi.fn(async () => 1) },
     featureFlag: { findUnique: vi.fn(async () => ({ enabled: h.pushFlag })) },
@@ -126,6 +128,7 @@ beforeEach(() => {
   h.pushFlag = false;
   h.devices = [];
   h.lastReminderId = null;
+  h.join = null;
   delivery.has.mockReturnValue(true);
   consents.active.mockResolvedValue(new Set(["OPERATIONAL_EMAIL"]));
   delivery.claim.mockResolvedValue("m1");
@@ -340,5 +343,78 @@ describe("push reminders", () => {
     expect(check()?.status).toBe("SENT");
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "DEVICE_PUSH_TOKEN_REMOVED" }));
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain("tok-secret");
+  });
+});
+
+describe("a permanent employee's fixed earliest start date", () => {
+  const permanent = (over: Record<string, unknown> = {}) =>
+    contractor({ employmentSituation: "PERMANENT", lastConfirmedAt: d("2026-10-20T09:00:00Z"), ...over });
+  const planned = () => h.reminders.filter((x) => x.type === "NOTICE_DATE_PASSED");
+
+  it("is chased the day after it passes, by email with a sign-in link and not a one-touch confirm", async () => {
+    h.contractors = [permanent()];
+    h.join = { noticeGiven: true, earliestStartDate: d("2026-10-23T00:00:00Z") };
+    await svc.runSweep(NOW);
+    expect(h.reminders.filter((x) => x.status === "SENT").map((x) => x.type)).toEqual(["NOTICE_DATE_PASSED"]);
+    expect(links.issue).not.toHaveBeenCalled();
+    expect(sentContent().subject).toContain("earliest start date");
+    expect(sentContent().text).toContain("https://loop.test/my-loop/availability");
+    expect(sentContent().text).not.toContain("2026-10-23");
+  });
+
+  it("plans the day after, then 3 and 7 days later, and no more", async () => {
+    h.contractors = [permanent()];
+    h.join = { noticeGiven: true, earliestStartDate: d("2026-10-23T00:00:00Z") };
+    await svc.runSweep(NOW);
+    expect(planned().map((x) => x.dueAt.toISOString().slice(0, 10)).sort()).toEqual(["2026-10-24", "2026-10-26", "2026-10-30"]);
+  });
+
+  it.each([
+    ["notice not handed in, so the date rolls and never passes", { noticeGiven: false, earliestStartDate: null }],
+    ["not answered yet", { noticeGiven: null, earliestStartDate: d("2026-10-01T00:00:00Z") }],
+  ])("is not chased when %s", async (_name, join) => {
+    h.contractors = [permanent()];
+    h.join = join;
+    await svc.runSweep(NOW);
+    expect(planned()).toHaveLength(0);
+  });
+
+  it("is not chased for anyone who is not permanent, even with a date stored", async () => {
+    h.contractors = [contractor({ employmentSituation: "BETWEEN_CONTRACTS" })];
+    h.join = { noticeGiven: true, earliestStartDate: d("2026-10-23T00:00:00Z") };
+    await svc.runSweep(NOW);
+    expect(planned()).toHaveLength(0);
+  });
+
+  it("stops being chased when the contractor changes the date, and the new date is followed up instead", async () => {
+    h.contractors = [permanent()];
+    h.join = { noticeGiven: true, earliestStartDate: d("2026-10-23T00:00:00Z") };
+    delivery.claim.mockResolvedValue(null); // nothing goes out yet: the reminders stay pending
+    await svc.runSweep(NOW);
+    const before = planned().map((x) => x.id);
+    h.join = { noticeGiven: true, earliestStartDate: d("2026-12-01T00:00:00Z") };
+    await svc.refresh("c1", NOW);
+    expect(planned().filter((x) => before.includes(x.id)).every((x) => x.status === "CANCELLED" && x.resolution === "OBSOLETE")).toBe(true);
+    expect(planned().filter((x) => !before.includes(x.id) && x.status === "PENDING")).toHaveLength(3);
+  });
+
+  it("stops being chased when the contractor says notice has not been handed in", async () => {
+    h.contractors = [permanent()];
+    h.join = { noticeGiven: true, earliestStartDate: d("2026-10-23T00:00:00Z") };
+    delivery.claim.mockResolvedValue(null);
+    await svc.runSweep(NOW);
+    h.join = { noticeGiven: false, earliestStartDate: null };
+    await svc.refresh("c1", NOW);
+    expect(planned().filter((x) => x.status === "PENDING")).toHaveLength(0);
+  });
+
+  it("is not stopped by Still correct, which leaves the date as it was", async () => {
+    h.contractors = [permanent()];
+    h.join = { noticeGiven: true, earliestStartDate: d("2026-10-23T00:00:00Z") };
+    delivery.claim.mockResolvedValue(null);
+    await svc.runSweep(NOW);
+    Object.assign(h.contractors[0] as object, { lastConfirmedAt: NOW });
+    await svc.refresh("c1", NOW);
+    expect(planned().filter((x) => x.status === "PENDING")).toHaveLength(3);
   });
 });

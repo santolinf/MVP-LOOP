@@ -35,6 +35,28 @@ describe("planReminders (3.3)", () => {
     expect(by(r, "PERMANENT_CHECK")).toEqual(["2026-11-30"]);
     expect(by(r, "AVAILABLE_NOW_CHECK")).toEqual([]);
   });
+  describe("a permanent employee's fixed earliest start date", () => {
+    const fixed = (date: string) => planReminders(ctx({ status: "PERMANENT", noticeFixedDate: d(date) }), cfg);
+    it("is followed up the day after it passes, then 3 and 7 days later", () => {
+      expect(by(fixed("2027-01-13"), "NOTICE_DATE_PASSED")).toEqual(["2027-01-14", "2027-01-16", "2027-01-20"]);
+    });
+    it("moves with the date, so changing the date replaces the old reminders", () => {
+      const keys = (date: string) => fixed(date).filter((r) => r.type === "NOTICE_DATE_PASSED").map((r) => r.dedupeKey);
+      expect(keys("2027-01-13").some((k) => keys("2027-02-01").includes(k))).toBe(false);
+    });
+    it("is not planned without a fixed date (rolling or unanswered)", () => {
+      expect(by(planReminders(ctx({ status: "PERMANENT" }), cfg), "NOTICE_DATE_PASSED")).toEqual([]);
+      expect(by(planReminders(ctx({ status: "PERMANENT", noticeFixedDate: null }), cfg), "NOTICE_DATE_PASSED")).toEqual([]);
+    });
+    it("is not planned for anyone who is not permanent", () => {
+      for (const status of ["AVAILABLE_NOW", "IN_CONTRACT", "ENDING_SOON", "UNCONFIRMED"] as const) {
+        expect(by(planReminders(ctx({ status, contractEndDate: d("2027-03-01"), noticeFixedDate: d("2027-01-13") }), cfg), "NOTICE_DATE_PASSED")).toEqual([]);
+      }
+    });
+    it("keeps the routine permanent check as well", () => {
+      expect(by(fixed("2027-01-13"), "PERMANENT_CHECK")).toEqual(["2026-11-30"]);
+    });
+  });
   it("profile review is 90 days from profile verification, CV upload does not reset it", () => {
     const r = planReminders(ctx({ lastCvActivityAt: d("2026-10-15") }), cfg);
     expect(by(r, "PROFILE_REVIEW")).toEqual(["2026-12-30"]);

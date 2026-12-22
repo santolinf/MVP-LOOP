@@ -125,6 +125,8 @@ export class MeService {
           underlyingStatus: a.underlyingStatus,
           freshnessState: a.freshnessState,
           searchColour: a.colour,
+          // Only a permanent employee has one. Theirs is set when the notice answer is saved, so confirming leaves it alone.
+          ...(value.employment === "PERMANENT" ? {} : { searchEarliestStart: null }),
           // Phase 8: a confirmation ends escalation and lifts a suppression that escalation applied.
           ...escalationPatch(confirmed, a.freshnessState, now),
         },

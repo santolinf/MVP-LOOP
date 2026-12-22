@@ -12,6 +12,8 @@ export type ReminderType =
   | "CV_REVIEW"
   | "INTRODUCTIONS_NUDGE"
   | "FUTURE_START_PROMPT"
+  /** A permanent employee's own fixed earliest start date has passed: ask them to update it. Never changes their status. */
+  | "NOTICE_DATE_PASSED"
   /** Phase 8 escalation step 1: sent once when a LIVE contractor turns grey (unconfirmed). */
   | "UNCONFIRMED_FOLLOW_UP";
 
@@ -45,6 +47,13 @@ export const DEFAULT_REMINDER_CONFIG: ReminderConfig = {
   escalation: { callTaskAfterDays: 7, suppressAfterDays: 14 },
 };
 
+/**
+ * Days after a fixed earliest start date that the contractor is asked to update it.
+ * TODO(spec): proposed answer to question 5 in the notice-period plan (the day after, then 3 and 7 days later).
+ * Becomes a field of the reminder config once Richard has confirmed it.
+ */
+export const NOTICE_DATE_FOLLOW_UP_DAYS: readonly number[] = [1, 3, 7];
+
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -75,6 +84,8 @@ export interface ReminderContext {
   introductionCount: number;
   /** When a LIVE contractor turned grey; null/omitted when not grey or not LIVE. */
   unconfirmedSince?: Date | null;
+  /** A permanent employee's own fixed earliest start date (notice handed in); null/omitted otherwise. */
+  noticeFixedDate?: Date | null;
 }
 
 export interface PlannedReminder {
@@ -131,9 +142,15 @@ export function planReminders(ctx: ReminderContext, cfg: ReminderConfig): Planne
       }
       break;
     }
-    case "PERMANENT":
+    case "PERMANENT": {
       out.push(make("PERMANENT_CHECK", plus(confirmed, cfg.permanent.intervalDays), tag));
+      // The date is part of the key: when the contractor changes it, these stop being planned and are cancelled.
+      const fixed = ctx.noticeFixedDate;
+      if (fixed) {
+        for (const d of NOTICE_DATE_FOLLOW_UP_DAYS) out.push(make("NOTICE_DATE_PASSED", plus(fixed, d), `${dateKey(fixed)}:${d}`));
+      }
       break;
+    }
     case "UNCONFIRMED":
       break;
   }
