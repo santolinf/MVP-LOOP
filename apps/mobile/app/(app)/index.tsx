@@ -1,21 +1,26 @@
 import { ActivityIndicator, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useGetFoundingStatus, useGetMe, useGetReferralLink, useListLoopMessages, useListReferrals, type MeDto } from "@loop/api-client";
+import { useGetFoundingStatus, useGetJoinProfile, useGetMe, useGetReferralLink, useListLoopMessages, useListReferrals, type MeDto } from "@loop/api-client";
 import { problemMessage } from "../../src/api/problem";
 import { session } from "../../src/app-context";
 import { Button, LinkButton } from "../../src/components/button";
 import { ConfirmButton } from "../../src/components/confirm-button";
 import { Card, Progress, Row } from "../../src/components/kit";
 import { Page, useToast } from "../../src/components/page";
+import { NoticeSummary } from "../../src/components/notice-summary";
 import { StatusSummary } from "../../src/components/status";
 import { copyInvite, shareInvite } from "../../src/referrals";
 import { colours, styles } from "../../src/theme";
 
 function Availability({ me, onConfirmed }: { me: MeDto; onConfirmed: () => void }) {
+  // Only a permanent employee has a notice period. Shown as the server worked it out, so it moves on each day.
+  const join = useGetJoinProfile({ query: { enabled: me.employment === "PERMANENT" } });
+  const notice = join.data?.data;
   return (
     <Card label="YOUR AVAILABILITY">
       <StatusSummary me={me} />
+      {me.employment === "PERMANENT" && notice ? <NoticeSummary profile={notice} /> : null}
       <ConfirmButton me={me} onDone={onConfirmed} />
       <Button secondary label="UPDATE AVAILABILITY →" onPress={() => router.push("/availability")} />
     </Card>
