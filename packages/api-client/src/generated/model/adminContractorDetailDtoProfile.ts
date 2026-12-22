@@ -4,6 +4,7 @@
  * LOOP API
  * OpenAPI spec version: 1
  */
+import type { AdminContractorDetailDtoProfileEarliestStart } from './adminContractorDetailDtoProfileEarliestStart';
 
 export type AdminContractorDetailDtoProfile = {
   /** @nullable */
@@ -47,6 +48,12 @@ export type AdminContractorDetailDtoProfile = {
   ir35Status: string | null;
   /** @nullable */
   noticePeriodText: string | null;
+  /** @nullable */
+  noticePeriod: string | null;
+  /** @nullable */
+  noticeGiven: boolean | null;
+  /** @nullable */
+  earliestStart: AdminContractorDetailDtoProfileEarliestStart;
   /** @nullable */
   securityClearance: string | null;
   /**

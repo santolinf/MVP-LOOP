@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AvailabilityBadge } from "@loop/ui";
+import { NOTICE_PERIOD_LABELS, describeEarliestStart, type EarliestStartLike } from "@loop/ui/notice-options";
 import {
   adminGetContractorCv,
   useAdminConfirmOnBehalf,
@@ -24,6 +25,17 @@ type Filters = { colour: string; role: string; skill: string; location: string; 
 const NO_FILTERS: Filters = { colour: "", role: "", skill: "", location: "", ir35: "" };
 
 const col = columnsFor<AdminContractorListDtoItemsItem>();
+
+/** The date as the server works it out, with why, in the same wording as the contractor's own screens. */
+function EarliestStart({ start }: { start: EarliestStartLike | null }) {
+  const text = describeEarliestStart(start, "contractor");
+  return (
+    <>
+      {text.date ?? "—"}
+      <span className="muted"> · {text.note}</span>
+    </>
+  );
+}
 
 export function Contractors({ can }: { can: (p: string) => boolean }) {
   const [q, setQ] = useState("");
@@ -190,7 +202,10 @@ function Detail({ id, can, onClose }: { id: string; can: (p: string) => boolean;
             <dt>Occasional travel</dt><dd>{c.profile.occasionalTravel ? TRAVEL_LABELS[c.profile.occasionalTravel] ?? c.profile.occasionalTravel : "Not answered"}</dd>
             <dt>Day rate (target / minimum)</dt><dd>{pence(c.profile.targetDayRatePence)} / {pence(c.profile.minDayRatePence)}</dd>
             <dt>IR35</dt><dd>{c.profile.ir35Status ?? "—"}</dd>
-            <dt>Notice period</dt><dd>{c.profile.noticePeriodText ?? "—"}</dd>
+            <dt>Notice period</dt><dd>{(c.profile.noticePeriod ? NOTICE_PERIOD_LABELS[c.profile.noticePeriod] : null) ?? c.profile.noticePeriodText ?? "—"}</dd>
+            <dt>Notice handed in</dt><dd>{c.profile.noticeGiven === null ? "Not answered" : c.profile.noticeGiven ? "Yes" : "No"}</dd>
+            <dt>Earliest start</dt>
+            <dd data-testid="earliest-start">{c.employment === "PERMANENT" ? <EarliestStart start={c.profile.earliestStart} /> : "—"}</dd>
             <dt>Security clearance</dt><dd>{c.profile.securityClearance ?? "—"}</dd>
             <dt>CV</dt>
             <dd>
