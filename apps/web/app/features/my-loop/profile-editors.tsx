@@ -1,4 +1,5 @@
 import { dateProblem } from "../availability/date-problem";
+import { NoticeFields, useNotice } from "../availability/notice-fields";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -93,8 +94,7 @@ export function AvailabilityEditor({ me, onClose }: { me: MeDto; onClose: () => 
   const [situation, setSituation] = useState<Situation | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
   const [from, setFrom] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [start, setStart] = useState<string | null>(null);
+  const notice = useNotice(profile);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef(uuid());
@@ -103,10 +103,8 @@ export function AvailabilityEditor({ me, onClose }: { me: MeDto; onClose: () => 
   const current = situation ?? situationOf(me);
   const endValue = endDate ?? me.contractEndDate ?? "";
   const fromValue = from ?? me.availableFrom ?? "";
-  const noticeValue = notice ?? profile?.noticePeriodText ?? "";
-  const startValue = start ?? profile?.earliestStartDate ?? "";
   const missing =
-    (current === "in-contract" && !endValue) || (current === "available-soon" && !fromValue) || (current === "permanent" && (!noticeValue.trim() || !startValue));
+    (current === "in-contract" && !endValue) || (current === "available-soon" && !fromValue) || (current === "permanent" && notice.problem() !== null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -117,7 +115,7 @@ export function AvailabilityEditor({ me, onClose }: { me: MeDto; onClose: () => 
           ? "Enter your expected contract end date."
           : current === "available-soon"
             ? "Enter the date you are available from."
-            : "Enter your notice period and earliest possible start date.",
+            : (notice.problem() ?? ""),
       );
       return;
     }
@@ -141,8 +139,7 @@ export function AvailabilityEditor({ me, onClose }: { me: MeDto; onClose: () => 
       if (stored.status === 200) {
         await updateJoinProfile({
           ...stored.data,
-          noticePeriodText: current === "permanent" ? noticeValue.trim() : null,
-          earliestStartDate: current === "permanent" ? startValue : null,
+          ...notice.patch(current === "permanent"),
         });
       }
       await qc.invalidateQueries();
@@ -165,12 +162,7 @@ export function AvailabilityEditor({ me, onClose }: { me: MeDto; onClose: () => 
         </OptionGroup>
         {current === "in-contract" && <TextField label="Expected contract end date" type="date" required value={endValue} onChange={setEndDate} />}
         {current === "available-soon" && <TextField label="Available from" type="date" required value={fromValue} onChange={setFrom} />}
-        {current === "permanent" && (
-          <>
-            <TextField label="Notice period" required value={noticeValue} placeholder="e.g. 4 weeks" maxLength={60} onChange={setNotice} />
-            <TextField label="Earliest possible start date" type="date" required value={startValue} onChange={setStart} />
-          </>
-        )}
+        {current === "permanent" && <NoticeFields notice={notice} />}
         <p className="text-[11px] text-[#89a4b5]">Available Now requires your explicit confirmation. An end date alone will not make you green.</p>
         {error && (
           <p role="alert" className="text-xs text-red">

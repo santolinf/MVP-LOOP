@@ -29,6 +29,9 @@ const profile = {
   minDayRatePence: 62500,
   ir35Status: "EITHER",
   noticePeriodText: "4 weeks",
+  noticePeriod: "FOUR_WEEKS",
+  noticeGiven: false,
+  earliestStart: null,
   securityClearance: "NO",
   cvVersion: 2,
   hasCv: true,
@@ -104,10 +107,11 @@ async function stubAdmin(page: Page, opts: { confirmStatus?: number } = {}): Pro
       const q = url.searchParams.get("q") ?? "";
       // Mirrors the server contract for the QA case: the national form of the stored number must find Avery.
       const hit = q === "" || q === "+447700900015" || q === "07700900015";
+      if (q === "blake") return route.fulfill(json({ items: [row(OTHER, "Blake")], total: 1, page: 1, pageSize: 25 }));
       return route.fulfill(json({ items: hit ? [row(ID, "Avery")] : [], total: hit ? 1 : 0, page: 1, pageSize: 25 }));
     }
     if (path === `/contractors/${ID}` || path === `/contractors/${OTHER}`) {
-      return route.fulfill(json(path.endsWith(ID) ? detail(ID) : detail(OTHER, { employment: "PERMANENT", contractEndDate: null })));
+      return route.fulfill(json(path.endsWith(ID) ? detail(ID) : detail(OTHER, { employment: "PERMANENT", contractEndDate: null, profile: { ...profile, earliestStart: { date: "2027-01-13", state: "ROLLING" } } })));
     }
     if (path === `/contractors/${ID}/cv`) return route.fulfill(json({ url: "http://localhost:5174/admin/__e2e/cv.pdf", expiresInSeconds: 300 }));
     if (path === `/contractors/${ID}/confirm`) {
@@ -185,6 +189,26 @@ test.describe("Admin QA regressions (ADM-01 to ADM-07)", () => {
     await p.getByRole("button", { name: /View CV \(version 2\)/ }).click();
     await popup;
     expect(calls.some((c) => c.path === `/contractors/${ID}/cv`)).toBe(true);
+  });
+
+  test("a permanent employee's notice, and the earliest start date the server works out, are shown", async ({ page }) => {
+    await stubAdmin(page);
+    await page.goto(`${ADMIN}#contractors`);
+    await page.getByLabel("Search name, email or phone").fill("blake");
+    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Blake Looptest" }).click();
+    const p = page.getByTestId("profile");
+    await expect(p).toContainText("4 weeks");
+    await expect(p).toContainText("Notice handed in");
+    await expect(page.getByTestId("earliest-start")).toContainText("13 January 2027");
+    await expect(page.getByTestId("earliest-start")).toContainText("moves on each day");
+  });
+
+  test("someone who is not permanent has no earliest start in Admin", async ({ page }) => {
+    await stubAdmin(page);
+    await page.goto(`${ADMIN}#contractors`);
+    await page.getByRole("button", { name: "Avery Looptest" }).click();
+    await expect(page.getByTestId("earliest-start")).toHaveText("—");
   });
 
   test("ADM-01: the availability form is prepopulated from the saved record and does not write on open", async ({ page }) => {
