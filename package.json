@@ -19,7 +19,7 @@
     "api:generate": "pnpm --filter @loop/api openapi && pnpm --filter @loop/api-client generate"
   },
   "devDependencies": {
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.17",
     "typescript": "^6.0.3"
   }
 }
