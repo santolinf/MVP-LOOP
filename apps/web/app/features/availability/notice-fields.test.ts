@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticePatch, noticeProblem, savedNotice, type NoticeValue } from "../notice-options";
+import { noticePatch, noticeProblem, savedNotice, type NoticeValue } from "./notice-fields";
 
 const TODAY = "2026-12-16";
 const value = (over: Partial<NoticeValue> = {}): NoticeValue => ({ period: "FOUR_WEEKS", given: false, date: "", ...over });
