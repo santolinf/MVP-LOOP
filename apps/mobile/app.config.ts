@@ -20,7 +20,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: "com.join-loop.loop",
     // Raise for every upload of the same version to App Store Connect.
-    buildNumber: "2",
+    buildNumber: "3",
     supportsTablet: false,
     // Only the encryption built into iOS (HTTPS, Keychain), which is exempt from export documentation.
     config: { usesNonExemptEncryption: false },
