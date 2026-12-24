@@ -44,3 +44,7 @@ export const RedeemConfirmLinkResultSchema = z.object({
   returnTarget: z.enum(["AVAILABILITY"]).nullable(),
 });
 export type RedeemConfirmLinkResult = z.infer<typeof RedeemConfirmLinkResultSchema>;
+
+/** The signed token from a marketing email's unsubscribe link. */
+export const UnsubscribeRequestSchema = z.object({ token: z.string().min(20).max(200) }).strict();
+export const UnsubscribeResultSchema = z.object({ unsubscribed: z.boolean() });

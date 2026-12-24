@@ -12,18 +12,27 @@ import { DeliveryService } from "./delivery.service.js";
 import { InboxController } from "./inbox.controller.js";
 import { InboxService } from "./inbox.service.js";
 import { RemindersService } from "./reminders.service.js";
+import { UNSUBSCRIBE_SETTINGS, type UnsubscribeSettings } from "./unsubscribe-link.js";
+import { UnsubscribeController } from "./unsubscribe.controller.js";
 import { WebhookController } from "./webhook.controller.js";
 import { WebhookService } from "./webhook.service.js";
 
 @Module({
   imports: [ConsentModule],
-  controllers: [InboxController, WebhookController],
+  controllers: [InboxController, UnsubscribeController, WebhookController],
   providers: [
     {
       provide: MESSAGING_SETTINGS,
       useFactory: (): MessagingSettings => {
         const env = loadEnv();
         return { baseUrl: env.APP_BASE_URL, confirmLinkTtlHours: env.CONFIRM_LINK_TTL_HOURS };
+      },
+    },
+    {
+      provide: UNSUBSCRIBE_SETTINGS,
+      useFactory: (): UnsubscribeSettings => {
+        const env = loadEnv();
+        return { baseUrl: env.APP_BASE_URL, secret: env.SESSION_SECRET };
       },
     },
     // EMAIL_SENDER comes from the global AuthModule.

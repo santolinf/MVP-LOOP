@@ -68,7 +68,8 @@ import { CampaignSendService } from "../campaign-send.service.js";
 const consents = { active: vi.fn() };
 const delivery = { send: vi.fn() };
 const audit = { record: vi.fn() };
-const svc = new CampaignSendService(consents as never, delivery as never, audit as never);
+const links = { baseUrl: "https://loop.test", secret: "s".repeat(32) };
+const svc = new CampaignSendService(consents as never, delivery as never, audit as never, links);
 
 const NOW = new Date("2026-10-26T10:00:00Z"); // 10:00 London, outside quiet hours
 
@@ -104,6 +105,19 @@ describe("CampaignSendService.drain", () => {
     expect(h.loopMessages).toHaveLength(1);
     expect(h.recipients[0]?.status).toBe("SENT");
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "campaign.completed", entityId: "k1" }));
+  });
+
+  it.each([
+    ["BROADCAST", true],
+    ["TARGETED", false],
+  ])("%s email carries an unsubscribe link: %s", async (kind, expected) => {
+    addCampaign(kind);
+    addRecipient(1);
+    consents.active.mockResolvedValue(new Set(["OPERATIONAL_EMAIL", "LOOP_MARKETING"]));
+    await svc.drain(NOW);
+    const content = delivery.send.mock.calls[0]?.[1].content as { text: string; html: string };
+    expect(content.text.includes("https://loop.test/unsubscribe?t=c1.")).toBe(expected);
+    expect(content.html.includes('">Unsubscribe</a>')).toBe(expected);
   });
 
   it("holds everything during quiet hours", async () => {

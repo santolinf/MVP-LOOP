@@ -32,7 +32,7 @@ export const RegistrationDetailsSchema = z.object({
   /** UK mobile; any common format, stored as E.164. Ownership verification is Q1. */
   mobile: z.string().trim().min(10).max(20),
   termsAccepted: z.literal(true),
-  /** Deprecated (Phase 6): marketing consent is now taken at the review step. Kept optional so older clients keep working; an explicit true is still recorded as a LOOP_MARKETING grant. */
+  /** The optional marketing box. An explicit true is recorded as a LOOP_MARKETING grant; it never covers partners. */
   marketingOptIn: z.boolean().optional(),
 }).strict();
 export type RegistrationDetails = z.infer<typeof RegistrationDetailsSchema>;

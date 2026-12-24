@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -6,11 +6,10 @@ import {
   getGetMyPhotoQueryKey,
   lookupIntroducer,
   setIntroducer,
-  updateConsents,
-  getConsents,
   useRequestOtp,
   useVerifyOtp,
 } from "@loop/api-client";
+import { CONSENT_WORDING } from "@loop/domain";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
 import { readReferralCode } from "../referrals/referral-capture";
 import { clearDraft, readDraft } from "./draft-store";
@@ -19,6 +18,15 @@ import { clearJoinDrafts, readAccountDraft, readProfileDraft, setJoinNotice, wri
 import { uploadPendingPhoto } from "./photo-upload";
 import { saveProfileDraft, splitFullName } from "./profile-form";
 import { StepBar } from "./step-bar";
+
+/** Opens in a new tab, so reading a document never loses what has been typed. */
+function LegalLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} target="_blank" rel="noopener" className="font-semibold text-lime underline">
+      {children}
+    </Link>
+  );
+}
 
 /** Mirrors the server's normaliseUkMobile so a bad number is caught before a code is sent. The server decides. */
 function isUkMobile(input: string): boolean {
@@ -49,16 +57,6 @@ async function attachIntroducer(text: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/** Marketing choice ("exclusive offers"). Optional; operational email is a separate, required choice taken at GO LIVE. */
-async function grantOffers() {
-  const list = await getConsents();
-  if (list.status !== 200) return;
-  const changes = list.data.items
-    .filter((c) => (c.purpose === "LOOP_MARKETING" || c.purpose === "PARTNER_MARKETING") && !c.granted)
-    .map((c) => ({ purpose: c.purpose, granted: true, wordingVersion: c.wordingVersion }));
-  if (changes.length > 0) await updateConsents({ changes });
 }
 
 function describeExpiry(seconds: number): string {
@@ -166,7 +164,7 @@ export function RegisterStep() {
           code,
           clientType: "WEB",
           purpose: "REGISTER",
-          registration: { firstName: name.firstName, lastName: name.lastName, mobile: form.mobile.trim(), termsAccepted: true },
+          registration: { firstName: name.firstName, lastName: name.lastName, mobile: form.mobile.trim(), termsAccepted: true, marketingOptIn: form.offers },
           draftToken: readDraft()?.draftToken,
           referralCode: readReferralCode() ?? undefined,
         },
@@ -200,13 +198,6 @@ export function RegisterStep() {
     await qc.invalidateQueries({ queryKey: getGetMyPhotoQueryKey() });
     let introducerMissed = false;
     if (form.introduced === "yes" && !(await attachIntroducer(form.introducer))) introducerMissed = true;
-    if (form.offers) {
-      try {
-        await grantOffers();
-      } catch {
-        notes.push("We couldn't record your choice about offers. You can set it again when you go live.");
-      }
-    }
     if (notes.length > 0) setJoinNotice(notes.join(" "));
     if (introducerMissed) {
       // Stay here with the answer preserved; do not jump ahead and strand the attribution.
@@ -290,12 +281,11 @@ export function RegisterStep() {
             </div>
           )}
           <ConfirmBox checked={form.terms} onChange={(v) => set("terms", v)}>
-            {/* TODO(spec): link to the terms page and privacy notice once Legal provides them. Not pre-ticked. */}
-            I agree to the Terms and Conditions and acknowledge the Privacy Notice. *
+            I agree to the LOOP <LegalLink to="/terms">Contractor Terms &amp; Conditions</LegalLink> and acknowledge that I have read the LOOP{" "}
+            <LegalLink to="/privacy">Contractor Privacy Notice</LegalLink>. *
           </ConfirmBox>
           <ConfirmBox checked={form.offers} onChange={(v) => set("offers", v)}>
-            I'd like to hear about exclusive offers and useful services for contractors, including umbrella companies, insurance and financial services.
-            (Optional)
+            {CONSENT_WORDING.LOOP_MARKETING.text} (Optional)
           </ConfirmBox>
           <Muted className="text-sm">
             You can change your marketing preference at any time. Essential account and availability messages are separate.

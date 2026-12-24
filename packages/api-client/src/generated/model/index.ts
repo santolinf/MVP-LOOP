@@ -331,6 +331,8 @@ export * from './sessionListDtoItemsItemClientType';
 export * from './sessionListDtoItemsItemPlatform';
 export * from './setIntroducerRequestDto';
 export * from './setIntroducerRequestDtoSource';
+export * from './unsubscribeDto';
+export * from './unsubscribeResultDto';
 export * from './updateConsentsDto';
 export * from './updateConsentsDtoChangesItem';
 export * from './updateConsentsDtoChangesItemPurpose';

@@ -1167,6 +1167,38 @@
         ]
       }
     },
+    "/api/v1/unsubscribe": {
+      "post": {
+        "operationId": "unsubscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop LOOP marketing emails from an emailed link",
+        "tags": [
+          "unsubscribe"
+        ]
+      }
+    },
     "/api/v1/rewards": {
       "get": {
         "operationId": "listRewards",
@@ -5728,6 +5760,31 @@
           "target",
           "createdAt",
           "read"
+        ]
+      },
+      "UnsubscribeDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "UnsubscribeResultDto": {
+        "type": "object",
+        "properties": {
+          "unsubscribed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unsubscribed"
         ]
       },
       "RewardListDto": {

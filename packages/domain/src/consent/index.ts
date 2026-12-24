@@ -3,6 +3,14 @@
 export const CONSENT_PURPOSES = ["PROFILE_VISIBILITY", "OPERATIONAL_EMAIL", "LOOP_MARKETING", "PARTNER_MARKETING"] as const;
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 
+/**
+ * Acceptance of the contractor Terms (with the Privacy Notice acknowledged) is stored beside the consents as its own
+ * row. It is deliberately not a CONSENT_PURPOSES entry: it is a condition of registering, so it is never listed as a
+ * choice or withdrawn. Bump TERMS_VERSION whenever the published Terms change.
+ */
+export const TERMS_PURPOSE = "TERMS_ACCEPTANCE";
+export const TERMS_VERSION = "1.0-draft";
+
 /** Purposes that must be granted before a profile can go LIVE. Marketing never blocks. */
 export const CONSENTS_REQUIRED_FOR_LIVE: readonly ConsentPurpose[] = ["PROFILE_VISIBILITY", "OPERATIONAL_EMAIL"];
 
@@ -23,10 +31,11 @@ export const CONSENT_WORDING: Record<ConsentPurpose, { version: string; text: st
     required: true,
     text: "I agree that LOOP can email me reminders to confirm my availability and about how my LOOP profile is being used.",
   },
+  // The optional registration checkbox, as worded in the contractor legal pack (issue 81). LOOP's own messages only.
   LOOP_MARKETING: {
-    version: "v1-draft",
+    version: "v2",
     required: false,
-    text: "I would like to receive news, tips and offers from LOOP by email. I can opt out at any time.",
+    text: "I would like to receive emails and other updates from LOOP containing commercially useful information, offers and opportunities relevant to IT contractors. This may include umbrella company offers, IR35 information, contractor mortgages and financial services, insurance, pensions, accountancy, professional services, training, discounts and business opportunities. I can unsubscribe or change this preference at any time.",
   },
   PARTNER_MARKETING: {
     version: "v1-draft",

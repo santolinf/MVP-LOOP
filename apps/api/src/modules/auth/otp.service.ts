@@ -1,7 +1,7 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { ConflictException, BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Prisma, prisma, type OtpPurpose } from "@loop/db";
-import { CONSENT_WORDING, checkOtpUsable, decideOtpSend, generateOtpCode, normaliseEmail, normaliseUkMobile, routeForReturnTarget } from "@loop/domain";
+import { CONSENT_WORDING, TERMS_PURPOSE, TERMS_VERSION, checkOtpUsable, decideOtpSend, generateOtpCode, normaliseEmail, normaliseUkMobile, routeForReturnTarget } from "@loop/domain";
 import type { AuthResult, OtpRequest, OtpRequestResult, OtpVerify } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
 import { loadOtpConfig } from "../../common/auth-config.js";
@@ -245,34 +245,33 @@ export class OtpService {
     reg: NonNullable<OtpVerify["registration"]>,
   ): Promise<{ id: string; firstAppSignInAt: Date | null }> {
     try {
-      const created = await prisma.contractor.create({
-        data: {
-          email,
-          phone,
-          firstName: reg.firstName,
-          lastName: reg.lastName,
-          marketingConsent: reg.marketingOptIn === true,
-        },
-        select: { id: true, firstAppSignInAt: true },
-      });
-      if (reg.marketingOptIn === true) {
-        // Deprecated field: only an explicit true from an older client is honoured, as a versioned grant.
-        await prisma.consentRecord.create({
+      // The account and what was ticked at registration are saved together, so neither can exist without the other.
+      const created = await prisma.$transaction(async (tx) => {
+        const contractor = await tx.contractor.create({
           data: {
-            contractorId: created.id,
-            purpose: "LOOP_MARKETING",
-            wordingVersion: CONSENT_WORDING.LOOP_MARKETING.version,
-            source: "WEB",
-            grantedAt: new Date(),
+            email,
+            phone,
+            firstName: reg.firstName,
+            lastName: reg.lastName,
+            marketingConsent: reg.marketingOptIn === true,
           },
+          select: { id: true, firstAppSignInAt: true },
         });
-      }
+        const stamp = { contractorId: contractor.id, source: "WEB", grantedAt: new Date() };
+        await tx.consentRecord.create({ data: { ...stamp, purpose: TERMS_PURPOSE, wordingVersion: TERMS_VERSION } });
+        if (reg.marketingOptIn === true) {
+          await tx.consentRecord.create({
+            data: { ...stamp, purpose: "LOOP_MARKETING", wordingVersion: CONSENT_WORDING.LOOP_MARKETING.version },
+          });
+        }
+        return contractor;
+      });
       await this.audit.record({
         actorId: created.id,
         entityType: "Contractor",
         entityId: created.id,
         action: "REGISTERED",
-        after: { marketingConsent: reg.marketingOptIn === true, termsAccepted: true },
+        after: { marketingConsent: reg.marketingOptIn === true, termsAccepted: true, termsVersion: TERMS_VERSION },
       });
       return created;
     } catch (e) {

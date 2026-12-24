@@ -400,7 +400,7 @@ model CvUpload {
 model ConsentRecord {
   id             String    @id @default(uuid())
   contractorId   String
-  /// PROFILE_VISIBILITY | OPERATIONAL_EMAIL | LOOP_MARKETING | PARTNER_MARKETING (validated in @loop/domain)
+  /// PROFILE_VISIBILITY | OPERATIONAL_EMAIL | LOOP_MARKETING | PARTNER_MARKETING (validated in @loop/domain), or TERMS_ACCEPTANCE
   purpose        String
   wordingVersion String
   /// WEB | APP | ADMIN

@@ -18,3 +18,4 @@ export * from './me/me';
 export * from './public/public';
 export * from './referrals/referrals';
 export * from './rewards/rewards';
+export * from './unsubscribe/unsubscribe';
