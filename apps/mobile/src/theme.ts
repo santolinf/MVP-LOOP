@@ -32,9 +32,9 @@ export const styles = StyleSheet.create({
   content: { padding: 20, paddingTop: 16, paddingBottom: 32 },
 
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  brand: { color: colours.fg, fontSize: 35, fontWeight: "900", letterSpacing: -2 },
-  brandAccent: { color: colours.lime },
-  tagline: { color: "#b9c1c1", fontSize: 11, marginTop: 2 },
+  // Keeps the artwork's 600x166 shape.
+  logo: { width: 123, height: 34 },
+  tagline: { color: "#b9c1c1", fontSize: 11, marginTop: 6 },
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#14191b", alignItems: "center", justifyContent: "center" },
   roundGlyph: { color: colours.fg, fontSize: 21 },
   badge: { position: "absolute", top: 1, right: 1, minWidth: 17, borderRadius: 9, backgroundColor: colours.lime, paddingHorizontal: 4, alignItems: "center" },

@@ -6,6 +6,7 @@ import { useRequestOtp } from "@loop/api-client";
 import { OtpRequestSchema } from "@loop/contracts";
 import { problemMessage } from "../../src/api/problem";
 import { config } from "../../src/app-context";
+import { BrandLogo } from "../../src/components/brand-logo";
 import { Button, LinkButton } from "../../src/components/button";
 import { colours, styles } from "../../src/theme";
 
@@ -35,6 +36,7 @@ export default function SignIn() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+      <BrandLogo />
       <Text accessibilityRole="header" style={styles.title}>Sign in to LOOP</Text>
       <Text style={styles.muted}>We&apos;ll email you a sign-in code.</Text>
       <TextInput

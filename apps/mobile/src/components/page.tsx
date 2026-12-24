@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useListNotifications } from "@loop/api-client";
 import { colours, styles } from "../theme";
+import { BrandLogo } from "./brand-logo";
 import { NavBar, type Tab } from "./nav-bar";
 
 /** What sits opposite the logo. */
@@ -54,9 +55,7 @@ export function Page({ tab, title, subtitle, header = "bell", back, toast, onRef
           >
             <View style={styles.header}>
               <View accessible accessibilityLabel="LOOP. Stay current. Stay visible. Stay in the LOOP.">
-                <Text style={styles.brand}>
-                  L<Text style={styles.brandAccent}>OO</Text>P
-                </Text>
+                <BrandLogo />
                 <Text style={styles.tagline}>Stay current. Stay visible. Stay in the LOOP.</Text>
               </View>
               {header === "bell" ? <Bell /> : null}
