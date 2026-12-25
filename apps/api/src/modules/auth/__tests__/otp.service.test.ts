@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   rows: [] as Row[],
   contractors: [] as { id: string; email: string; phone: string; firstAppSignInAt: Date | null }[],
   sessionCreate: vi.fn(),
+  consents: [] as { contractorId: string; purpose: string; wordingVersion: string; source: string; grantedAt: Date }[],
 }));
 
 vi.mock("@loop/db", () => {
@@ -39,9 +40,11 @@ vi.mock("@loop/db", () => {
     (w.requestIp === undefined || r.requestIp === w.requestIp) &&
     (w.consumedAt === undefined || r.consumedAt === w.consumedAt) &&
     (w.createdAt === undefined || r.createdAt >= w.createdAt.gte);
-  return {
+  const db = {
     Prisma: { PrismaClientKnownRequestError },
     prisma: {
+      $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db.prisma)),
+      consentRecord: { create: vi.fn(async ({ data }: { data: (typeof h.consents)[number] }) => void h.consents.push(data)) },
       reminderConfig: { findUnique: vi.fn().mockResolvedValue(null) },
       session: { create: h.sessionCreate },
       emailOtp: {
@@ -84,6 +87,7 @@ vi.mock("@loop/db", () => {
       },
     },
   };
+  return db;
 });
 
 import { OtpRateLimitedException, OtpService } from "../otp.service.js";
@@ -111,6 +115,7 @@ describe("OtpService", () => {
     vi.clearAllMocks();
     h.rows.length = 0;
     h.contractors.length = 0;
+    h.consents.length = 0;
     h.clock.now = new Date("2026-10-17T12:00:00Z");
     h.sessionCreate.mockImplementation(async ({ data }: { data: { contractorId: string } }) => ({ id: "sess1", ...data }));
     svc = new OtpService(settings, sender as never, new SessionService(settings), audit as never, drafts as never, referrals as never);
@@ -315,6 +320,17 @@ describe("OtpService", () => {
       expect(h.contractors[0]).toMatchObject({ email: "new@example.com", phone: "+447700900001" });
       expect(res.contractorId).toBe(h.contractors[0]?.id);
       expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "REGISTERED", entityType: "Contractor" }));
+    });
+
+    it.each([
+      [false, ["TERMS_ACCEPTANCE"]],
+      [true, ["TERMS_ACCEPTANCE", "LOOP_MARKETING"]],
+    ])("records Terms acceptance, and marketing only when ticked (%s), never partner marketing", async (marketingOptIn, purposes) => {
+      await request("new@example.com", "REGISTER");
+      const res = await verifyReg("new@example.com", sentCode(), { ...(reg as object), marketingOptIn });
+      expect(h.consents.map((c) => c.purpose)).toEqual(purposes);
+      expect(h.consents[0]).toMatchObject({ contractorId: res.contractorId, wordingVersion: "1.0-draft", source: "WEB" });
+      expect(h.consents[0]?.grantedAt).toBeInstanceOf(Date);
     });
 
     it("requires registration details", async () => {

@@ -15,7 +15,8 @@ function buildSender(): CampaignSendService {
   const env = loadEnv();
   const audit = new AuditService();
   const sender = createEmailSenderFromEnv(env);
-  return new CampaignSendService(new ConsentService(audit), new DeliveryService([new EmailChannelAdapter(sender)]), audit);
+  const unsubscribe = { baseUrl: env.APP_BASE_URL, secret: env.SESSION_SECRET };
+  return new CampaignSendService(new ConsentService(audit), new DeliveryService([new EmailChannelAdapter(sender)]), audit, unsubscribe);
 }
 
 /** Idempotent: each (campaign, contractor) has at most one Message, so a retried or overlapping run cannot double-send. */

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/introduce", "/founding", "/join", "/join/cv", "/join/register", "/sign-in"];
+const PAGES = ["/", "/introduce", "/founding", "/join", "/join/cv", "/join/register", "/sign-in", "/terms", "/privacy"];
 
 for (const path of PAGES) {
   test.describe(`a11y ${path}`, () => {

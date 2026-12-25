@@ -6,6 +6,7 @@ import { logger } from "../../common/logger.js";
 import { hashKey } from "../../common/rate-limit.js";
 import { ConsentService } from "../consent/consent.service.js";
 import { renderCampaign } from "./campaign-email.js";
+import { UNSUBSCRIBE_SETTINGS, unsubscribeUrl, type UnsubscribeSettings } from "./unsubscribe-link.js";
 import { DeliveryService } from "./delivery.service.js";
 
 export const CAMPAIGN_SETTINGS_KEY = "campaign.settings";
@@ -39,6 +40,7 @@ export class CampaignSendService {
     @Inject(ConsentService) private readonly consents: ConsentService,
     @Inject(DeliveryService) private readonly delivery: DeliveryService,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(UNSUBSCRIBE_SETTINGS) private readonly unsubscribe: UnsubscribeSettings,
   ) {}
 
   async drain(now = new Date()): Promise<DrainResult> {
@@ -129,7 +131,7 @@ export class CampaignSendService {
       return settled;
     }
 
-    const rendered = renderCampaign({ kind, subject: campaign.subject, body: campaign.body }, c.firstName);
+    const rendered = renderCampaign({ kind, subject: campaign.subject, body: campaign.body }, c.firstName, unsubscribeUrl(this.unsubscribe, c.id));
     // Email only, so a dead push token cannot happen.
     const outcome = (await this.delivery.send(messageId, { channel: "EMAIL", email: c.email, content: rendered }, now)) === "SENT" ? "SENT" : "FAILED";
     await prisma.campaignRecipient.updateMany({ where: { id: recipientId, status: "QUEUED" }, data: { status: outcome, messageId, processedAt: now } });

@@ -71,7 +71,7 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   // 3. Account: email, mobile and a one-time code; terms are not pre-ticked.
   await expect(page).toHaveURL(/\/join\/register$/);
   await step(3);
-  const terms = page.getByLabel(/I agree to the Terms and Conditions/);
+  const terms = page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/);
   await expect(terms).not.toBeChecked();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Mobile number").fill(mobile);

@@ -57,7 +57,7 @@ const audit = { record: vi.fn() };
 const svc = new ConsentService(audit as never);
 const now = new Date("2026-10-26T10:00:00Z");
 const req = (changes: object[]) => UpdateConsentsRequestSchema.parse({ changes });
-const grant = (purpose: string) => ({ purpose, granted: true, wordingVersion: V });
+const grant = (purpose: string) => ({ purpose, granted: true, wordingVersion: CONSENT_WORDING[purpose as keyof typeof CONSENT_WORDING]?.version ?? V });
 
 beforeEach(() => {
   h.rows = [];
