@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { ActivityIndicator, Alert, Switch, Text } from "react-native";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetConsentsQueryKey, getGetMeQueryKey, useGetConsents, useGetMe, useUpdateConsents, type ConsentListDtoItemsItem } from "@loop/api-client";
 import { problemMessage } from "../../src/api/problem";
-import { session } from "../../src/app-context";
+import { config, session } from "../../src/app-context";
 import { Button } from "../../src/components/button";
 import { Card, Row, Sheet } from "../../src/components/kit";
 import { Page } from "../../src/components/page";
@@ -13,10 +14,8 @@ import { colours, styles } from "../../src/theme";
 type Purpose = ConsentListDtoItemsItem["purpose"];
 
 const INFO = {
-  privacy: ["Privacy notice", "The approved LOOP privacy notice is not published yet. It will open from here."],
   signin: ["Passwordless sign-in", "LOOP uses an email one-time verification code. Your website and app account are the same account."],
-  help: ["Help & support", "A LOOP support contact will be listed here before launch."],
-  terms: ["Terms & conditions", "The approved contractor terms, and the separate Founding and reward programme rules, are not published yet."],
+  help: ["Help & support", "Email support@join-loop.com for help, or with a privacy or data protection request."],
 } as const;
 
 const TITLES: Record<Purpose, string> = {
@@ -25,6 +24,9 @@ const TITLES: Record<Purpose, string> = {
   LOOP_MARKETING: "LOOP news",
   PARTNER_MARKETING: "Partner offers",
 };
+
+/** The Terms and Privacy Notice live on the website, so there is one copy of the text. */
+const openPage = (path: "/terms" | "/privacy") => void WebBrowser.openBrowserAsync(`${config.webBaseUrl}${path}`);
 
 export default function Settings() {
   const qc = useQueryClient();
@@ -92,7 +94,7 @@ export default function Settings() {
         {consentRow("PARTNER_MARKETING", true)}
         {consentRow("LOOP_MARKETING")}
         {consentRow("PROFILE_VISIBILITY")}
-        <Row title="Privacy notice" detail="How LOOP handles your personal information." action="View" onPress={() => setInfo("privacy")} />
+        <Row title="Privacy notice" detail="How LOOP handles your personal information." action="View" onPress={() => openPage("/privacy")} />
         <Row title="Your data" detail="Pause your profile, get a copy of your data or delete your account." action="Manage" onPress={() => router.push("/privacy")} />
       </Card>
 
@@ -104,7 +106,7 @@ export default function Settings() {
 
       <Card label="HELP">
         <Row first title="Help & support" detail="Questions about your profile, referrals or rewards?" action="Open" onPress={() => setInfo("help")} />
-        <Row title="Terms & conditions" detail="LOOP contractor terms and programme rules." action="View" onPress={() => setInfo("terms")} />
+        <Row title="Terms & conditions" detail="LOOP contractor terms." action="View" onPress={() => openPage("/terms")} />
       </Card>
 
       <Sheet visible={info !== null} title={info ? INFO[info][0] : ""} onClose={() => setInfo(null)}>
