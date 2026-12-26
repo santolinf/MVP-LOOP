@@ -76,6 +76,10 @@ export const ReviewSchema = z.object({
   /** Computed by the domain; the client only displays it. */
   canGoLive: z.boolean(),
   blockers: z.array(GoLiveBlockerSchema),
+  /** Where an unfinished registration resumes; null for someone who has been live. */
+  nextStep: z.enum(["ELIGIBILITY", "CV", "PROFILE", "AVAILABILITY", "PREFERENCES", "REVIEW"]).nullable().meta({ type: "string", nullable: true } as never),
+  /** The newest CV on file, so the profile review can offer its suggestions again. */
+  latestCvUploadId: z.string().nullable().meta({ type: "string", nullable: true } as never),
 });
 export type Review = z.infer<typeof ReviewSchema>;
 

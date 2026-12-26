@@ -1,9 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetMeQueryKey,
-  getGetMyPhotoQueryKey,
   lookupIntroducer,
   setIntroducer,
   useRequestOtp,
@@ -11,12 +10,13 @@ import {
 } from "@loop/api-client";
 import { CONSENT_WORDING } from "@loop/domain";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
+import { useMe } from "../my-loop/use-me";
 import { readReferralCode } from "../referrals/referral-capture";
-import { clearDraft, readDraft } from "./draft-store";
 import { ConfirmBox, Note, OptionGroup, Radio, TextField } from "./form-bits";
-import { clearJoinDrafts, readAccountDraft, readProfileDraft, setJoinNotice, writeAccountDraft, type AccountDraft } from "./join-draft";
-import { uploadPendingPhoto } from "./photo-upload";
-import { saveProfileDraft, splitFullName } from "./profile-form";
+import { isEligible, readEligibility } from "./eligibility-store";
+import { clearAccountDraft, readAccountDraft, writeAccountDraft, type AccountDraft } from "./join-draft";
+import { splitFullName } from "./profile-form";
+import { resumePath } from "./resume";
 import { StepBar } from "./step-bar";
 
 /** Opens in a new tab, so reading a document never loses what has been typed. */
@@ -64,13 +64,15 @@ function describeExpiry(seconds: number): string {
   return seconds >= 60 ? `${minutes} minute${minutes === 1 ? "" : "s"}` : `${seconds} seconds`;
 }
 
-/** Join step 3 (V33 "Account"): email, mobile, one-time code, introducer, terms and optional offers. No passwords. */
+/**
+ * Join step 1 (issue #41): name, email, mobile, introducer, terms and optional offers, then a one-time code. What is typed
+ * is saved with the code request, so it can be finished later on any device. No passwords.
+ */
 export function RegisterStep() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [form, setForm] = useState<AccountDraft>(() => readAccountDraft());
   const [code, setCode] = useState("");
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const requestOtp = useRequestOtp();
@@ -81,10 +83,14 @@ export function RegisterStep() {
   const [introFailed, setIntroFailed] = useState(false);
   const [introBusy, setIntroBusy] = useState(false);
   const set = <K extends keyof AccountDraft>(k: K, v: AccountDraft[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const sentTo = form.sentTo;
+  const setSentTo = (v: string) => set("sentTo", v);
+  const { me } = useMe();
+  // Set while this page creates the account, so the "already signed in" redirect doesn't jump in ahead of it.
+  const submitting = useRef(false);
   const mobileOk = isUkMobile(form.mobile);
   const emailOk = EMAIL.test(form.email.trim());
-  const profile = readProfileDraft();
-  const name = splitFullName(profile.fullName);
+  const name = splitFullName(form.fullName);
 
   useEffect(() => writeAccountDraft(form), [form]);
   useEffect(() => {
@@ -92,10 +98,14 @@ export function RegisterStep() {
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
     return () => clearTimeout(t);
   }, [cooldown]);
-  // The profile review comes first; without it there is no name to register.
+  // The eligibility questions come first.
   useEffect(() => {
-    if (!introFailed && !splitFullName(readProfileDraft().fullName)) navigate("/join/profile", { replace: true });
-  }, [navigate, introFailed]);
+    if (!me && !submitting.current && !isEligible(readEligibility())) navigate("/join", { replace: true });
+  }, [me, navigate]);
+  // Someone who already has an account carries on where they left off.
+  useEffect(() => {
+    if (me && !submitting.current) void resumePath().then((path) => navigate(path, { replace: true }));
+  }, [me, navigate]);
 
   async function retryIntroducer() {
     if (introBusy) return;
@@ -104,20 +114,40 @@ export function RegisterStep() {
     const ok = await attachIntroducer(form.introducer);
     setIntroBusy(false);
     if (!ok) return setError("We still couldn't match them. Check the email address or introduction code, or skip this for now.");
-    clearJoinDrafts();
-    navigate("/join/availability");
+    clearAccountDraft();
+    navigate("/join/cv");
+  }
+
+  /** What the account is made from, or the message saying what is still missing. */
+  function registration() {
+    if (!name) return "Enter your first and last name.";
+    if (!emailOk) return "Enter a valid email address.";
+    if (!mobileOk) return "Enter a UK mobile number, for example 07700 900123.";
+    if (form.introduced === null) return "Tell us whether someone introduced you to LOOP.";
+    if (form.introduced === "yes" && !form.introducer.trim()) return "Please enter who introduced you, or select No.";
+    if (!form.terms) return "Please accept the Terms and Conditions to continue.";
+    return {
+      firstName: name.firstName,
+      lastName: name.lastName,
+      mobile: form.mobile.trim(),
+      termsAccepted: true as const,
+      marketingOptIn: form.offers,
+      eligibilityDeclared: true as const,
+    };
   }
 
   async function sendCode() {
     if (busy) return;
     setError(null);
-    if (!emailOk) return setError("Enter a valid email address.");
-    if (!mobileOk) return setError("Enter a UK mobile number, for example 07700 900123.");
+    const details = registration();
+    if (typeof details === "string") return setError(details);
     const email = form.email.trim().toLowerCase();
     if (cooldown > 0) return setStatus(`You can ask for another code in ${cooldown}s. The code we emailed is still valid until it expires.`);
     setBusy(true);
     try {
-      const res = await requestOtp.mutateAsync({ data: { email: form.email.trim(), purpose: "REGISTER", clientType: "WEB" } });
+      const res = await requestOtp.mutateAsync({
+        data: { email: form.email.trim(), purpose: "REGISTER", clientType: "WEB", registration: details, referralCode: readReferralCode() ?? undefined },
+      });
       setSentTo(email);
       setCode("");
       setCooldown(RESEND_SECONDS);
@@ -149,27 +179,27 @@ export function RegisterStep() {
     e.preventDefault();
     if (busy) return;
     setError(null);
-    if (!emailOk || !mobileOk) return setError("Enter your email address and a UK mobile number.");
+    const details = registration();
+    if (typeof details === "string") return setError(details);
     if (!sentTo) return setError("Send yourself a code first, then enter it below.");
     if (!/^\d{4,10}$/.test(code)) return setError("Enter the code we emailed you.");
-    if (form.introduced === null) return setError("Tell us whether someone introduced you to LOOP.");
-    if (form.introduced === "yes" && !form.introducer.trim()) return setError("Please enter who introduced you, or select No.");
-    if (!form.terms) return setError("Please accept the Terms and Conditions to continue.");
-    if (!name) return setError("Add your full name on the profile review first.");
     setBusy(true);
+    submitting.current = true;
+    let registered: boolean;
     try {
-      await verifyOtp.mutateAsync({
+      const result = await verifyOtp.mutateAsync({
         data: {
           email: form.email.trim(),
           code,
           clientType: "WEB",
           purpose: "REGISTER",
-          registration: { firstName: name.firstName, lastName: name.lastName, mobile: form.mobile.trim(), termsAccepted: true, marketingOptIn: form.offers },
-          draftToken: readDraft()?.draftToken,
+          registration: details,
           referralCode: readReferralCode() ?? undefined,
         },
       });
+      registered = result.status !== 200 || result.data.registered !== false;
     } catch (err) {
+      submitting.current = false;
       const s = typeof err === "object" && err !== null ? (err as { status?: number }).status : undefined;
       setError(
         s === 409
@@ -183,36 +213,27 @@ export function RegisterStep() {
       setBusy(false);
       return;
     }
-    // The account exists now. Send the profile review answers and the choices made on this page; a failure here is
-    // recoverable from the next steps, so it must not strand the contractor on a page that cannot be submitted again.
-    clearDraft();
     await qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
-    const notes: string[] = [];
-    try {
-      await saveProfileDraft(profile);
-    } catch {
-      notes.push("We couldn't save your profile review. Please check it again before you go live.");
+    // The email already had an account: nothing typed here is applied to it.
+    if (!registered) {
+      clearAccountDraft();
+      navigate(await resumePath());
+      return;
     }
-    if (!(await uploadPendingPhoto())) notes.push("We couldn't save your profile photo. You can add it again from My LOOP.");
-    // Drop any photo answer cached before the upload finished, so My LOOP never shows "Add photograph" for a saved image (C01).
-    await qc.invalidateQueries({ queryKey: getGetMyPhotoQueryKey() });
-    let introducerMissed = false;
-    if (form.introduced === "yes" && !(await attachIntroducer(form.introducer))) introducerMissed = true;
-    if (notes.length > 0) setJoinNotice(notes.join(" "));
-    if (introducerMissed) {
+    if (form.introduced === "yes" && !(await attachIntroducer(form.introducer))) {
       // Stay here with the answer preserved; do not jump ahead and strand the attribution.
       setBusy(false);
       setIntroFailed(true);
       return;
     }
-    clearJoinDrafts();
-    navigate("/join/availability");
+    clearAccountDraft();
+    navigate("/join/cv");
   }
 
   if (introFailed)
     return (
       <section className="mx-auto max-w-[720px] px-5 py-12">
-        <StepBar step={3} />
+        <StepBar step={1} />
         <Card className="!border-[#294357] !bg-[#0b2237] !bg-none !p-8">
           <h1 className={PAGE_H1}>Your account is created</h1>
           <p role="alert" className="mb-4 text-orange">
@@ -229,8 +250,8 @@ export function RegisterStep() {
               type="button"
               className={BTN_OUTLINE}
               onClick={() => {
-                clearJoinDrafts();
-                navigate("/join/availability");
+                clearAccountDraft();
+                navigate("/join/cv");
               }}
             >
               Skip for now
@@ -245,28 +266,14 @@ export function RegisterStep() {
 
   return (
     <section className="mx-auto max-w-[720px] px-5 py-12">
-      <StepBar step={3} />
+      <StepBar step={1} />
       <Card className="!border-[#294357] !bg-[#0b2237] !bg-none !p-8">
         <h1 className={PAGE_H1}>Create your account</h1>
         <Muted className="mb-6">No passwords. Enter your email and verify with a one-time code.</Muted>
         <form onSubmit={submit} noValidate className="grid gap-5">
+          <TextField label="Full name" required value={form.fullName} autoComplete="name" maxLength={161} onChange={(v) => set("fullName", v)} />
           <TextField label="Email address" type="email" required value={form.email} placeholder="name@example.com" autoComplete="email" maxLength={254} onChange={(v) => set("email", v)} />
           <TextField label="Mobile number" type="tel" required value={form.mobile} placeholder="e.g. 07700 900000" autoComplete="tel" maxLength={20} onChange={(v) => set("mobile", v)} />
-          <Note label="Email verification">
-            <strong>Email verification</strong>
-            <p className="mb-3 mt-1 text-muted">We'll email you a one-time code to confirm it's you.</p>
-            <button type="button" className={BTN_OUTLINE} disabled={busy} onClick={sendCode}>
-              {sentTo ? (cooldown > 0 ? `Resend code (${cooldown}s)` : "Resend code") : "Email me a code"}
-            </button>
-            {status && (
-              <p role="status" className="mt-3 text-fg">
-                {status}
-              </p>
-            )}
-            <div className="mt-3">
-              <TextField label="One-time code" required value={code} placeholder="6-digit code" maxLength={10} autoComplete="one-time-code" onChange={(v) => setCode(v.trim())} />
-            </div>
-          </Note>
           <OptionGroup legend="Did someone introduce you to LOOP?">
             <Radio name="introduced" label="Yes" checked={form.introduced === "yes"} onChange={() => set("introduced", "yes")} />
             <Radio name="introduced" label="No" checked={form.introduced === "no"} onChange={() => set("introduced", "no")} />
@@ -290,6 +297,21 @@ export function RegisterStep() {
           <Muted className="text-sm">
             You can change your marketing preference at any time. Essential account and availability messages are separate.
           </Muted>
+          <Note label="Email verification">
+            <strong>Email verification</strong>
+            <p className="mb-3 mt-1 text-muted">We'll email you a one-time code to confirm it's you.</p>
+            <button type="button" className={BTN_OUTLINE} disabled={busy} onClick={sendCode}>
+              {sentTo ? (cooldown > 0 ? `Resend code (${cooldown}s)` : "Resend code") : "Email me a code"}
+            </button>
+            {status && (
+              <p role="status" className="mt-3 text-fg">
+                {status}
+              </p>
+            )}
+            <div className="mt-3">
+              <TextField label="One-time code" required value={code} placeholder="6-digit code" maxLength={10} autoComplete="one-time-code" onChange={(v) => setCode(v.trim())} />
+            </div>
+          </Note>
           <Muted className="text-sm">
             Already a member?{" "}
             <Link to="/sign-in" className="font-semibold text-lime">
@@ -302,7 +324,7 @@ export function RegisterStep() {
             </p>
           )}
           <div className="flex items-center justify-between gap-3">
-            <Link to="/join/profile" className={BTN_OUTLINE}>
+            <Link to="/join" className={BTN_OUTLINE}>
               ← Back
             </Link>
             <button type="submit" className={BTN_SOLID} disabled={busy}>

@@ -125,8 +125,8 @@ export function ReviewStep() {
       <section className="mx-auto max-w-[720px] px-5 py-12">
         <p role="alert" className="text-red">
           Your session has ended. Please{" "}
-          <Link to="/join/register" className="underline">
-            create your account
+          <Link to="/sign-in" className="underline">
+            sign in
           </Link>{" "}
           again.
         </p>

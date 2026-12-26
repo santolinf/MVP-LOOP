@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { prisma } from "@loop/db";
-import { decideGoLive, GO_LIVE_PROFILE_FIELD_KEYS, londonDate, preferenceGaps, profileGaps, type GoLiveBlocker } from "@loop/domain";
+import { decideGoLive, GO_LIVE_PROFILE_FIELD_KEYS, londonDate, nextJoinStep, preferenceGaps, profileGaps, type GoLiveBlocker } from "@loop/domain";
 import type { GoLiveResult, Review } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
 import { ConsentService } from "../consent/consent.service.js";
@@ -88,8 +88,15 @@ export class GoLiveService {
   async review(contractorId: string, now = new Date()): Promise<Review> {
     const { contractor, fields, decision } = await this.facts(contractorId);
     const me = await this.me.get(contractorId, now);
+    const blockers: GoLiveBlocker[] = decision.allowed ? [] : decision.blockers;
+    const [upload, activated] = await Promise.all([
+      prisma.cvUpload.findFirst({ where: { contractorId, status: "READY" }, orderBy: { createdAt: "desc" }, select: { id: true } }),
+      prisma.auditEvent.findFirst({ where: { entityType: "Contractor", entityId: contractorId, action: "golive.activated" }, select: { id: true } }),
+    ]);
     return {
       live: contractor.live,
+      nextStep: nextJoinStep({ everLive: contractor.live || activated !== null, hasCv: upload !== null, blockers }),
+      latestCvUploadId: upload?.id ?? null,
       visible: {
         name: [contractor.firstName, contractor.lastName].filter(Boolean).join(" "),
         profile: fields.map((f) => ({ key: f.key, label: FIELD_LABELS[f.key] ?? f.key, value: f.value })),
@@ -100,7 +107,7 @@ export class GoLiveService {
       hidden: HIDDEN,
       consents: (await this.consents.list(contractorId)).items,
       canGoLive: decision.allowed,
-      blockers: decision.allowed ? [] : decision.blockers,
+      blockers,
     };
   }
 

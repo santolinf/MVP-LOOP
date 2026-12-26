@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Spec C2 acceptance journey, in the V33 reference order (issue #18):
-// eligibility -> CV upload -> profile review -> account -> availability -> preferences -> GO LIVE -> get the app -> My LOOP -> edit my profile.
+// eligibility -> account (issue #41) -> CV upload -> profile review -> availability -> preferences -> GO LIVE -> get the app -> My LOOP -> edit my profile.
 // Needs the API, Postgres, MinIO, ClamAV and Mailpit (docker compose up -d), so it only runs with E2E_API=1.
 // The sign-in code is read from Mailpit's HTTP API; there is no test-only bypass in the product.
 const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
@@ -34,13 +34,34 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   const mobile = `07700 9${String(stamp).slice(-5)}`;
   const step = (n: number) => expect(page.getByText(`Step ${n} of 6`, { exact: true })).toBeVisible();
 
-  // 1. Eligibility, then CV upload.
+  // 1. Eligibility, then the account: name, email, mobile and a one-time code; terms are not pre-ticked.
   await page.goto("/join");
   await page.getByRole("group", { name: /UK based/ }).getByLabel("Yes").check();
   await page.getByRole("group", { name: /right to work/ }).getByLabel("Yes").check();
   await page.getByRole("button", { name: /Continue/ }).click();
-  await expect(page).toHaveURL(/\/join\/cv$/);
+  await expect(page).toHaveURL(/\/join\/register$/);
   await step(1);
+  const terms = page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/);
+  await expect(terms).not.toBeChecked();
+  await page.getByLabel("Full name").fill("Ada Lovelace");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Mobile number").fill(mobile);
+  await page.getByRole("group", { name: "Did someone introduce you to LOOP?" }).getByLabel("No").check();
+  // Everything is saved with the code request, so nothing is sent until the Terms are accepted.
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("alert")).toContainText("accept the Terms");
+  await terms.check();
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  // Sending the email can take a few seconds when the stack is busy.
+  await expect(page.getByRole("status")).toContainText(email, { timeout: 20_000 });
+  // Leaving to read the code must not lose the page, even if the browser reloads it.
+  await page.reload();
+  await page.getByLabel(/One-time code/).fill(await otpFor(email));
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  // 2. CV upload.
+  await expect(page).toHaveURL(/\/join\/cv$/);
+  await step(2);
   await page.locator('input[type="file"]').setInputFiles({
     name: "cv.pdf",
     mimeType: "application/pdf",
@@ -48,15 +69,14 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   });
   await page.getByRole("button", { name: /Continue/ }).click();
 
-  // 2. Profile review. Upload, malware scan and promotion all happen before this navigation, so allow for them.
+  // 3. Profile review. Upload, malware scan and promotion all happen before this navigation, so allow for them.
   // CV auto-population is deferred, so the contractor types the details; every starred field is required.
   await expect(page).toHaveURL(/\/join\/profile\?upload=/, { timeout: 30_000 });
-  await step(2);
+  await step(3);
   await expect(page.getByRole("heading", { name: "Review your CV profile" })).toBeVisible();
-  await page.getByLabel("Full name").fill("Ada Lovelace");
-  // The photograph is chosen before an account exists, so it is held and uploaded when registration completes.
+  await expect(page.getByLabel("Full name")).toHaveValue("Ada Lovelace");
   await page.locator('input[type="file"]').setInputFiles({ name: "ada.png", mimeType: "image/png", buffer: PNG });
-  await expect(page.getByText("Your photo will be saved when you create your account.")).toBeVisible();
+  await expect(page.getByText("Photo saved.")).toBeVisible({ timeout: 20_000 });
   await page.getByLabel("Professional title").fill("Senior platform engineer");
   await page.getByLabel(/Key skills/).fill("Kubernetes, Go");
   await page.getByLabel("Your current town or city").fill("Edinburgh");
@@ -66,21 +86,6 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   await page.getByLabel(/Key skills/).fill("Kubernetes, Go, Terraform, AWS, Linux");
   await page.getByLabel("Preferred role 1").fill("Platform Engineer");
   await page.getByLabel(/I confirm my current location is correct/).check();
-  await page.getByRole("button", { name: /Continue/ }).click();
-
-  // 3. Account: email, mobile and a one-time code; terms are not pre-ticked.
-  await expect(page).toHaveURL(/\/join\/register$/);
-  await step(3);
-  const terms = page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/);
-  await expect(terms).not.toBeChecked();
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Mobile number").fill(mobile);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  // Sending the email can take a few seconds when the stack is busy.
-  await expect(page.getByRole("status")).toContainText(email, { timeout: 20_000 });
-  await page.getByLabel(/One-time code/).fill(await otpFor(email));
-  await page.getByRole("group", { name: "Did someone introduce you to LOOP?" }).getByLabel("No").check();
-  await terms.check();
   await page.getByRole("button", { name: /Continue/ }).click();
 
   // 4. Availability (the old "About you" step no longer exists).
@@ -176,4 +181,35 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   await expect(page.getByRole("heading", { name: /Update your contract end date/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Add your latest assignment/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Confirm your profile is current/ })).toBeVisible();
+});
+
+test("@api registration started on one device resumes on another with a fresh code", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const stamp = Date.now();
+  const email = `resume+${stamp}@example.com`;
+
+  await page.goto("/join");
+  await page.getByRole("group", { name: /UK based/ }).getByLabel("Yes").check();
+  await page.getByRole("group", { name: /right to work/ }).getByLabel("Yes").check();
+  await page.getByRole("button", { name: /Continue/ }).click();
+  await page.getByLabel("Full name").fill("Grace Hopper");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Mobile number").fill(`07700 9${String(stamp + 1).slice(-5)}`);
+  await page.getByRole("group", { name: "Did someone introduce you to LOOP?" }).getByLabel("No").check();
+  await page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/).check();
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("status")).toContainText(email, { timeout: 20_000 });
+
+  // Never verified. Later, somewhere else: only the email and a fresh code. The first code blocks a resend for 60s.
+  await page.waitForTimeout(61_000);
+  const other = await browser.newContext();
+  const next = await other.newPage();
+  await next.goto("/sign-in");
+  await next.getByLabel("Email").fill(email);
+  await next.getByRole("button", { name: "Email me a code" }).click();
+  await expect(next.getByRole("status")).toContainText(email, { timeout: 20_000 });
+  await next.getByLabel("Your code").fill(await otpFor(email));
+  await next.getByLabel("Your code").press("Enter");
+  await expect(next).toHaveURL(/\/join\/cv$/);
+  await other.close();
 });

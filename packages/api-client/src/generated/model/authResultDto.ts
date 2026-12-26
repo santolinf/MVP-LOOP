@@ -16,5 +16,6 @@ export interface AuthResultDto {
      * @maximum 9007199254740991
      */
   expiresInSeconds?: number;
+  registered?: boolean;
   returnTo?: string;
 }

@@ -1,8 +1,8 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { ConflictException, BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Prisma, prisma, type OtpPurpose } from "@loop/db";
-import { CONSENT_WORDING, TERMS_PURPOSE, TERMS_VERSION, checkOtpUsable, decideOtpSend, generateOtpCode, normaliseEmail, normaliseUkMobile, routeForReturnTarget } from "@loop/domain";
-import type { AuthResult, OtpRequest, OtpRequestResult, OtpVerify } from "@loop/contracts";
+import { CONSENT_WORDING, ELIGIBILITY_WORDING_VERSION, TERMS_PURPOSE, TERMS_VERSION, checkOtpUsable, decideOtpSend, generateOtpCode, normaliseEmail, normaliseUkMobile, routeForReturnTarget } from "@loop/domain";
+import type { AuthResult, OtpRequest, OtpRequestResult, OtpVerify, RegistrationDetails } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
 import { loadOtpConfig } from "../../common/auth-config.js";
 import { logger } from "../../common/logger.js";
@@ -20,6 +20,35 @@ export class OtpRateLimitedException extends HttpException {
   constructor(readonly retryAfterSeconds: number) {
     super("Too many code requests. Try again later.", HttpStatus.TOO_MANY_REQUESTS);
   }
+}
+
+/** What a new account is made from, whether it was sent with the code or saved earlier (issue #41). */
+interface NewAccount {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  marketingOptIn: boolean;
+  termsVersion: string;
+  termsAcceptedAt: Date;
+  eligibilityDeclared: boolean;
+  referralCode: string | null;
+}
+
+const fromRequest = (reg: RegistrationDetails, phone: string, referralCode: string | undefined, now: Date): NewAccount => ({
+  firstName: reg.firstName,
+  lastName: reg.lastName,
+  phone,
+  marketingOptIn: reg.marketingOptIn === true,
+  termsVersion: TERMS_VERSION,
+  termsAcceptedAt: now,
+  eligibilityDeclared: reg.eligibilityDeclared === true,
+  referralCode: referralCode ?? null,
+});
+
+function ukMobile(input: string): string {
+  const mobile = normaliseUkMobile(input);
+  if (!mobile) throw new BadRequestException("A UK mobile number is required");
+  return mobile;
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -92,13 +121,18 @@ export class OtpService {
   /** Always answers `accepted`; whether an email goes out is invisible to the caller. */
   async request(input: OtpRequest, ip: string | undefined, now = new Date()): Promise<OtpRequestResult> {
     const email = normaliseEmail(input.email);
+    const details = input.purpose === "REGISTER" && input.registration ? input.registration : null;
+    const mobile = details ? ukMobile(details.mobile) : null;
     const { code, cfg } = await this.issue(email, input.purpose, input.clientType, ip, now);
 
     const existing = await prisma.contractor.findUnique({ where: { email }, select: { id: true } });
-    // Registering with an existing email sends a sign-in code; signing in with an unknown email sends nothing.
+    // Saved before the code goes out, so it can be finished later. Never for an email that already has an account.
+    if (!existing && details && mobile) await this.savePending(email, fromRequest(details, mobile, input.referralCode, now));
+    // Registering with an existing email sends a sign-in code; signing in with an unknown email sends nothing, unless
+    // that email started registering on the website and can finish now.
     if (existing) {
       await this.deliver(email, renderOtpEmail({ kind: "SIGN_IN", code, ttlMinutes: cfg.ttlMinutes }));
-    } else if (input.purpose === "REGISTER") {
+    } else if (input.purpose === "REGISTER" || (await this.pending(email, input.clientType))) {
       await this.deliver(email, renderOtpEmail({ kind: "REGISTER", code, ttlMinutes: cfg.ttlMinutes }));
     }
 
@@ -169,20 +203,23 @@ export class OtpService {
     const emailHash = this.emailHash(email);
     const fail = (): UnauthorizedException => new UnauthorizedException(GENERIC_FAILURE);
 
-    let mobile: string | null = null;
-    if (input.purpose === "REGISTER") {
-      if (!input.registration) throw new BadRequestException("Registration details are required");
-      mobile = normaliseUkMobile(input.registration.mobile);
-      if (!mobile) throw new BadRequestException("A UK mobile number is required");
-    }
+    // Checked before the code is used up, so a fixable problem doesn't cost the contractor their code.
+    const sent = input.purpose === "REGISTER" && input.registration ? input.registration : null;
+    const sentMobile = sent ? ukMobile(sent.mobile) : null;
+    const saved = await this.pending(email, input.clientType);
+    if (input.purpose === "REGISTER" && !sent && !saved) throw new BadRequestException("Registration details are required");
 
     await this.consume(emailHash, input.purpose, input.code, now, cfg);
 
     let contractor = await prisma.contractor.findUnique({ where: { email }, select: { id: true, firstAppSignInAt: true } });
     const registered = !contractor;
+    let referralCode = input.referralCode ?? null;
     if (!contractor) {
-      if (input.purpose !== "REGISTER" || !input.registration || !mobile) throw fail();
-      contractor = await this.createContractor(email, mobile, input.registration);
+      const account: NewAccount | null =
+        sent && sentMobile ? fromRequest(sent, sentMobile, input.referralCode ?? saved?.referralCode ?? undefined, now) : saved;
+      if (!account) throw fail();
+      referralCode = account.referralCode;
+      contractor = await this.createContractor(email, account);
     }
 
     // TODO(spec): Q15 attestation is accepted but not verified; the `auth.attestation` flag stays off until the provider is chosen.
@@ -226,44 +263,58 @@ export class OtpService {
       }
     }
 
-    if (registered && input.referralCode) {
+    if (registered && referralCode) {
       // Best-effort: a bad or stale code must never block registration. The registrant can still set an introducer later.
       try {
-        await this.referrals.attribute(contractor.id, input.referralCode, { source: "LINK", ...evidence });
+        await this.referrals.attribute(contractor.id, referralCode, { source: "LINK", ...evidence });
       } catch (e) {
         logger.error({ errorName: e instanceof Error ? e.name : "unknown" }, "Referral attribution failed");
       }
     }
 
     const target = input.returnToken ? this.sessions.verifyReturnToken(input.returnToken, now) : null;
-    return target ? { ...result, returnTo: routeForReturnTarget(target) } : result;
+    return { ...result, registered, ...(target ? { returnTo: routeForReturnTarget(target) } : {}) };
   }
 
-  private async createContractor(
-    email: string,
-    phone: string,
-    reg: NonNullable<OtpVerify["registration"]>,
-  ): Promise<{ id: string; firstAppSignInAt: Date | null }> {
+  /** The website is where registration happens, so only it can finish one. Expired records are ignored. */
+  private async pending(email: string, clientType: OtpRequest["clientType"]): Promise<NewAccount | null> {
+    if (clientType !== "WEB") return null;
+    return prisma.pendingRegistration.findUnique({ where: { email } });
+  }
+
+  private async savePending(email: string, account: NewAccount): Promise<void> {
+    // A later attempt replaces the details but not the clock, so re-requesting never earns another reminder.
+    await prisma.pendingRegistration.upsert({ where: { email }, create: { email, ...account }, update: account });
+  }
+
+  private async createContractor(email: string, reg: NewAccount): Promise<{ id: string; firstAppSignInAt: Date | null }> {
     try {
       // The account and what was ticked at registration are saved together, so neither can exist without the other.
       const created = await prisma.$transaction(async (tx) => {
         const contractor = await tx.contractor.create({
           data: {
             email,
-            phone,
+            phone: reg.phone,
             firstName: reg.firstName,
             lastName: reg.lastName,
-            marketingConsent: reg.marketingOptIn === true,
+            marketingConsent: reg.marketingOptIn,
           },
           select: { id: true, firstAppSignInAt: true },
         });
         const stamp = { contractorId: contractor.id, source: "WEB", grantedAt: new Date() };
-        await tx.consentRecord.create({ data: { ...stamp, purpose: TERMS_PURPOSE, wordingVersion: TERMS_VERSION } });
-        if (reg.marketingOptIn === true) {
+        // Dated when it was ticked, which for a saved registration is earlier than the account.
+        await tx.consentRecord.create({ data: { ...stamp, grantedAt: reg.termsAcceptedAt, purpose: TERMS_PURPOSE, wordingVersion: reg.termsVersion } });
+        if (reg.marketingOptIn) {
           await tx.consentRecord.create({
             data: { ...stamp, purpose: "LOOP_MARKETING", wordingVersion: CONSENT_WORDING.LOOP_MARKETING.version },
           });
         }
+        if (reg.eligibilityDeclared) {
+          await tx.eligibilityDeclaration.create({
+            data: { contractorId: contractor.id, ukBased: true, rightToWork: true, wordingVersion: ELIGIBILITY_WORDING_VERSION },
+          });
+        }
+        await tx.pendingRegistration.deleteMany({ where: { email } });
         return contractor;
       });
       await this.audit.record({
@@ -271,7 +322,7 @@ export class OtpService {
         entityType: "Contractor",
         entityId: created.id,
         action: "REGISTERED",
-        after: { marketingConsent: reg.marketingOptIn === true, termsAccepted: true, termsVersion: TERMS_VERSION },
+        after: { marketingConsent: reg.marketingOptIn, termsAccepted: true, termsVersion: reg.termsVersion },
       });
       return created;
     } catch (e) {

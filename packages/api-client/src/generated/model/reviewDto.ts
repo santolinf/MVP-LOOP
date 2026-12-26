@@ -6,6 +6,7 @@
  */
 import type { ReviewDtoBlockersItem } from './reviewDtoBlockersItem';
 import type { ReviewDtoConsentsItem } from './reviewDtoConsentsItem';
+import type { ReviewDtoNextStep } from './reviewDtoNextStep';
 import type { ReviewDtoVisible } from './reviewDtoVisible';
 
 export interface ReviewDto {
@@ -15,4 +16,8 @@ export interface ReviewDto {
   consents: ReviewDtoConsentsItem[];
   canGoLive: boolean;
   blockers: ReviewDtoBlockersItem[];
+  /** @nullable */
+  nextStep: ReviewDtoNextStep;
+  /** @nullable */
+  latestCvUploadId: string | null;
 }

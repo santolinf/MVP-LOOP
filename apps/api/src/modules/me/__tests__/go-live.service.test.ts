@@ -4,6 +4,8 @@ const db = vi.hoisted(() => ({
   contractor: { findUnique: vi.fn(), updateMany: vi.fn() },
   confirmedProfileField: { findMany: vi.fn() },
   eligibilityDeclaration: { count: vi.fn() },
+  cvUpload: { findFirst: vi.fn() },
+  auditEvent: { findFirst: vi.fn() },
 }));
 vi.mock("@loop/db", () => ({ prisma: db }));
 
@@ -70,6 +72,8 @@ function ready(over: { c?: object; fields?: object[]; elig?: number; active?: Co
 beforeEach(() => {
   vi.clearAllMocks();
   db.contractor.updateMany.mockResolvedValue({ count: 1 });
+  db.cvUpload.findFirst.mockResolvedValue({ id: "u1" });
+  db.auditEvent.findFirst.mockResolvedValue(null);
   consents.list.mockResolvedValue({ items: [] });
   me.get.mockResolvedValue({ id: "c1", live: true, availability });
   profile.get.mockResolvedValue({ headline: "Platform engineer", skills: ["a", "b", "c", "d", "e"] });
@@ -121,6 +125,19 @@ describe("goLive", () => {
 });
 
 describe("review", () => {
+  it("says where an unfinished registration resumes, with the CV whose suggestions to offer", async () => {
+    ready({ skills: ["a"] });
+    expect(await svc.review("c1", now)).toMatchObject({ nextStep: "PROFILE", latestCvUploadId: "u1" });
+    db.cvUpload.findFirst.mockResolvedValue(null);
+    expect((await svc.review("c1", now)).nextStep).toBe("CV");
+  });
+
+  it("never sends someone who has been live back into registration", async () => {
+    ready({ active: [] });
+    db.auditEvent.findFirst.mockResolvedValue({ id: "a1" });
+    expect((await svc.review("c1", now)).nextStep).toBeNull();
+  });
+
   it("shows exactly the visible data, what is hidden, and the domain's readiness", async () => {
     ready({ fields: [{ key: "skill", value: "Kubernetes" }, { key: "headline", value: "Platform engineer" }] });
     const r = await svc.review("c1", now);

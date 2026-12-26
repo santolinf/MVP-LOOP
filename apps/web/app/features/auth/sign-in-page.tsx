@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey, useCreateReturnTarget, useRequestOtp, useVerifyOtp } from "@loop/api-client";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
 import { useMe } from "../my-loop/use-me";
 import { DEFAULT_SIGNED_IN_PATH, returnTargetFor } from "./return-target";
+import { resumePath } from "../join/resume";
 
 const INPUT = "w-full rounded-lg border border-[#465366] bg-transparent p-3 text-fg";
 const CODE_RE = /^\d{4,10}$/;
@@ -31,9 +32,12 @@ export function SignInPage() {
   const createReturnTarget = useCreateReturnTarget();
   const busy = requestOtp.isPending || verifyOtp.isPending || createReturnTarget.isPending;
 
+  // Set while verifying, which decides where to go itself (an unfinished registration resumes).
+  const verifying = useRef(false);
+
   // Someone who is already signed in has nothing to do here.
   useEffect(() => {
-    if (me) navigate(returnTargetFor(next) ? (next ?? DEFAULT_SIGNED_IN_PATH) : DEFAULT_SIGNED_IN_PATH, { replace: true });
+    if (me && !verifying.current) navigate(returnTargetFor(next) ? (next ?? DEFAULT_SIGNED_IN_PATH) : DEFAULT_SIGNED_IN_PATH, { replace: true });
   }, [me, next, navigate]);
 
   async function requestCode() {
@@ -68,12 +72,16 @@ export function SignInPage() {
             () => undefined,
           )
         : undefined;
+      verifying.current = true;
       const result = await verifyOtp.mutateAsync({
         data: { email: email.trim(), code, clientType: "WEB", purpose: "SIGN_IN", returnToken },
       });
       await qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
-      navigate(result.data.returnTo ?? DEFAULT_SIGNED_IN_PATH, { replace: true });
+      if (result.data.returnTo) return navigate(result.data.returnTo, { replace: true });
+      const path = await resumePath();
+      navigate(path === "/my-loop" ? DEFAULT_SIGNED_IN_PATH : path, { replace: true });
     } catch (err) {
+      verifying.current = false;
       setError(
         statusOf(err) === 429
           ? "Too many attempts. Please wait a few minutes and try again."

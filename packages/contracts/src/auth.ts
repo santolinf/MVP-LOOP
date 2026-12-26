@@ -8,10 +8,28 @@ export type OtpPurposeValue = z.infer<typeof OtpPurposeSchema>;
 export const ClientTypeSchema = z.enum(["WEB", "MOBILE_APP"]);
 export type ClientTypeValue = z.infer<typeof ClientTypeSchema>;
 
+/** Registration details: sent with the REGISTER code request, and again (which wins) when the code is verified. */
+export const RegistrationDetailsSchema = z.object({
+  firstName: z.string().trim().min(1).max(80),
+  lastName: z.string().trim().min(1).max(80),
+  /** UK mobile; any common format, stored as E.164. Ownership verification is Q1. */
+  mobile: z.string().trim().min(10).max(20),
+  termsAccepted: z.literal(true),
+  /** The optional marketing box. An explicit true is recorded as a LOOP_MARKETING grant; it never covers partners. */
+  marketingOptIn: z.boolean().optional(),
+  /** The UK residency and right-to-work questions were both answered yes; recorded with the account. */
+  eligibilityDeclared: z.literal(true).optional(),
+}).strict();
+export type RegistrationDetails = z.infer<typeof RegistrationDetailsSchema>;
+
 export const OtpRequestSchema = z.object({
   email: z.string().trim().email().max(254),
   purpose: OtpPurposeSchema,
   clientType: ClientTypeSchema,
+  /** REGISTER only (issue #41): saved before the code is sent, so registration can be finished on any device. */
+  registration: RegistrationDetailsSchema.optional(),
+  /** B5: referral code from the invite link, kept with the saved details. */
+  referralCode: z.string().max(32).optional(),
 }).strict();
 export type OtpRequest = z.infer<typeof OtpRequestSchema>;
 
@@ -24,18 +42,6 @@ export const OtpRequestResultSchema = z.object({
   expiresInSeconds: z.number().int(),
 });
 export type OtpRequestResult = z.infer<typeof OtpRequestResultSchema>;
-
-/** Registration details, required when verifying a REGISTER code. */
-export const RegistrationDetailsSchema = z.object({
-  firstName: z.string().trim().min(1).max(80),
-  lastName: z.string().trim().min(1).max(80),
-  /** UK mobile; any common format, stored as E.164. Ownership verification is Q1. */
-  mobile: z.string().trim().min(10).max(20),
-  termsAccepted: z.literal(true),
-  /** The optional marketing box. An explicit true is recorded as a LOOP_MARKETING grant; it never covers partners. */
-  marketingOptIn: z.boolean().optional(),
-}).strict();
-export type RegistrationDetails = z.infer<typeof RegistrationDetailsSchema>;
 
 export const OtpAttestationSchema = z.object({
   platform: z.enum(["IOS", "ANDROID"]),
@@ -69,6 +75,8 @@ export const AuthResultSchema = z.object({
   accessToken: z.string().optional(),
   refreshToken: z.string().optional(),
   expiresInSeconds: z.number().int().optional(),
+  /** True when this verify created the account. */
+  registered: z.boolean().optional(),
   /** In-site route to resume after sign-in (from a valid `returnToken`); absent otherwise. */
   returnTo: z.string().optional(),
 });

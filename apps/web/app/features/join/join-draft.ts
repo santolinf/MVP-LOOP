@@ -1,8 +1,6 @@
-// Answers given before an account exists (profile review, account page). Kept in sessionStorage so they clear with the
-// tab, and sent to the API once registration creates the session. Nothing here is a source of truth after that.
-const PROFILE_KEY = "loop.join.profile";
+// The account page's typed answers, kept in sessionStorage so they survive a reload (someone leaving to read their code,
+// including inside an in-app browser). Nothing here is a source of truth: the server holds what was sent with the code.
 const ACCOUNT_KEY = "loop.join.account";
-const NOTICE_KEY = "loop.join.notice";
 
 export interface ProfileDraft {
   fullName: string;
@@ -19,15 +17,6 @@ export interface ProfileDraft {
   includeHomeCity: boolean;
 }
 
-export interface AccountDraft {
-  email: string;
-  mobile: string;
-  introduced: "yes" | "no" | null;
-  introducer: string;
-  terms: boolean;
-  offers: boolean;
-}
-
 export const EMPTY_PROFILE: ProfileDraft = {
   fullName: "",
   title: "",
@@ -40,45 +29,39 @@ export const EMPTY_PROFILE: ProfileDraft = {
   includeHomeCity: true,
 };
 
-export const EMPTY_ACCOUNT: AccountDraft = { email: "", mobile: "", introduced: null, introducer: "", terms: false, offers: false };
+export interface AccountDraft {
+  fullName: string;
+  email: string;
+  mobile: string;
+  introduced: "yes" | "no" | null;
+  introducer: string;
+  terms: boolean;
+  offers: boolean;
+  /** The address a code was last sent to, so a reload still accepts it. */
+  sentTo: string | null;
+}
 
-function read<T>(key: string, empty: T): T {
-  if (typeof sessionStorage === "undefined") return empty;
+export const EMPTY_ACCOUNT: AccountDraft = { fullName: "", email: "", mobile: "", introduced: null, introducer: "", terms: false, offers: false, sentTo: null };
+
+export function readAccountDraft(): AccountDraft {
+  if (typeof sessionStorage === "undefined") return EMPTY_ACCOUNT;
   try {
-    return { ...empty, ...JSON.parse(sessionStorage.getItem(key) ?? "{}") } as T;
+    return { ...EMPTY_ACCOUNT, ...JSON.parse(sessionStorage.getItem(ACCOUNT_KEY) ?? "{}") } as AccountDraft;
   } catch {
-    return empty;
+    return EMPTY_ACCOUNT;
   }
 }
 
-function write(key: string, value: unknown) {
+export function writeAccountDraft(value: AccountDraft) {
   if (typeof sessionStorage === "undefined") return;
   try {
-    sessionStorage.setItem(key, JSON.stringify(value));
+    sessionStorage.setItem(ACCOUNT_KEY, JSON.stringify(value));
   } catch {
     // Storage can be blocked; the draft then lasts only as long as the page.
   }
 }
 
-export const readProfileDraft = () => read<ProfileDraft>(PROFILE_KEY, EMPTY_PROFILE);
-export const writeProfileDraft = (v: ProfileDraft) => write(PROFILE_KEY, v);
-export const readAccountDraft = () => read<AccountDraft>(ACCOUNT_KEY, EMPTY_ACCOUNT);
-export const writeAccountDraft = (v: AccountDraft) => write(ACCOUNT_KEY, v);
-
-export function clearJoinDrafts() {
+export function clearAccountDraft() {
   if (typeof sessionStorage === "undefined") return;
-  sessionStorage.removeItem(PROFILE_KEY);
   sessionStorage.removeItem(ACCOUNT_KEY);
-}
-
-/** One-shot message carried to the next step (for example "we couldn't match your introducer"). */
-export function setJoinNotice(message: string) {
-  write(NOTICE_KEY, { message });
-}
-
-export function takeJoinNotice(): string | null {
-  if (typeof sessionStorage === "undefined") return null;
-  const v = read<{ message?: string }>(NOTICE_KEY, {});
-  sessionStorage.removeItem(NOTICE_KEY);
-  return v.message ?? null;
 }

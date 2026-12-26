@@ -292,7 +292,7 @@ export function ProfileEditor({ scope, onClose }: { scope: ProfileScope; onClose
       </p>
       <div className="grid gap-4">
         {loading && <Muted>Loading…</Muted>}
-        {withProfile && value && <ProfileForm value={value} onChange={setValue} signedIn onPhotoStage={setPhoto} />}
+        {withProfile && value && <ProfileForm value={value} onChange={setValue} onPhotoStage={setPhoto} />}
         {withProfile && extras && (
           <>
             <Field label="Professional summary">
@@ -318,7 +318,7 @@ export function ProfileEditor({ scope, onClose }: { scope: ProfileScope; onClose
             </Field>
           </>
         )}
-        {scope === "photo" && <PhotoEditor signedIn onStage={setPhoto} />}
+        {scope === "photo" && <PhotoEditor onStage={setPhoto} />}
         {problems.length > 0 && (
           <ul role="alert" className="grid gap-1 text-xs text-orange">
             {problems.map((p) => (

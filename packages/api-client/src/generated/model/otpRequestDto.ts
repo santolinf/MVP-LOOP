@@ -6,6 +6,7 @@
  */
 import type { OtpRequestDtoClientType } from './otpRequestDtoClientType';
 import type { OtpRequestDtoPurpose } from './otpRequestDtoPurpose';
+import type { OtpRequestDtoRegistration } from './otpRequestDtoRegistration';
 
 export interface OtpRequestDto {
   /**
@@ -15,4 +16,7 @@ export interface OtpRequestDto {
   email: string;
   purpose: OtpRequestDtoPurpose;
   clientType: OtpRequestDtoClientType;
+  registration?: OtpRequestDtoRegistration;
+  /** @maxLength 32 */
+  referralCode?: string;
 }

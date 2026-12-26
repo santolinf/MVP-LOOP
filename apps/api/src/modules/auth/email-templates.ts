@@ -25,3 +25,14 @@ export function renderOtpEmail({ kind, code, ttlMinutes }: OtpEmailInput): Rende
     html: `<p>${intro}</p><p style="font-size:24px;letter-spacing:4px"><strong>${code}</strong></p><p>${outro}</p>`,
   };
 }
+
+/** The one email an unverified address gets (issue #41). Names nobody: the address is not yet known to be theirs. */
+export function renderFinishSignupEmail({ joinUrl, retentionDays }: { joinUrl: string; retentionDays: number }): RenderedEmail {
+  const intro = "You started joining LOOP but haven't finished. Carry on here, on any device, with this email address:";
+  const outro = `This is the only reminder. If it wasn't you, ignore this email: we delete unfinished registrations after ${retentionDays} days.`;
+  return {
+    subject: "Finish signing up to LOOP",
+    text: `${intro}\n\n${joinUrl}\n\n${outro}\n`,
+    html: `<p>${intro}</p><p><a href="${joinUrl}">Finish signing up</a></p><p>${outro}</p>`,
+  };
+}

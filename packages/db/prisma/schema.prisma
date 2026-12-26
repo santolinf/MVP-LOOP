@@ -603,6 +603,25 @@ model EmailSuppression {
   createdAt DateTime @default(now()) @db.Timestamptz
 }
 
+/// Issue #41: what was typed before the email code was accepted. Becomes a Contractor on the code, else purged.
+model PendingRegistration {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  phone               String
+  firstName           String
+  lastName            String
+  marketingOptIn      Boolean   @default(false)
+  termsVersion        String
+  termsAcceptedAt     DateTime  @db.Timestamptz
+  eligibilityDeclared Boolean   @default(false)
+  referralCode        String?
+  /// Set when the one "finish signing up" email has been claimed for sending.
+  reminderSentAt      DateTime? @db.Timestamptz
+  createdAt           DateTime  @default(now()) @db.Timestamptz
+
+  @@index([createdAt])
+}
+
 /// Single-purpose "still the same" link. Only the SHA-256 of the token is stored.
 model ConfirmLink {
   id           String    @id @default(uuid())

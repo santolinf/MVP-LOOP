@@ -11,6 +11,7 @@ import { registerCvOrphanCleanup } from "./jobs/cv-orphan-cleanup.job.js";
 import { registerCvRescan } from "./jobs/cv-rescan.job.js";
 import { registerPrivacyErase } from "./jobs/privacy-erase.job.js";
 import { registerCvExtract } from "./jobs/cv-extract.job.js";
+import { registerPendingRegistration } from "./jobs/pending-registration.job.js";
 import { registerJobs } from "./jobs/freshness-sweep.job.js";
 import { registerCampaignSend } from "./jobs/campaign-send.job.js";
 import { registerReminderSweep } from "./jobs/reminder-sweep.job.js";
@@ -58,6 +59,7 @@ async function bootstrap() {
     await registerCvRescan(boss);
     await registerCvExtract(boss);
     await registerPrivacyErase(boss);
+    await registerPendingRegistration(boss);
   }
 }
 

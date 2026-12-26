@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { completeCvUpload, createCvDraft, presignCvUpload, recordEligibility } from "@loop/api-client";
+import { useNavigate } from "react-router";
+import { completeCvUpload, presignCvUpload } from "@loop/api-client";
 import { COPY } from "../../lib/copy";
 import { Card, Muted } from "../marketing/primitives";
 import { Note } from "./form-bits";
 import { StepBar } from "./step-bar";
 import { isEligible, readEligibility } from "./eligibility-store";
-import { clearDraft, readDraft, writeDraft, type DraftToken } from "./draft-store";
+import { useMe } from "../my-loop/use-me";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -23,32 +23,17 @@ const MIME_BY_EXT: Record<string, string> = {
 
 const UPLOAD_FAILED = "We couldn't upload your CV. Please try again.";
 
-/** Starts a server-side draft and records the gate answers against it. Stored only once both calls succeed. */
-async function startDraft(): Promise<DraftToken> {
-  const created = await createCvDraft();
-  if (created.status !== 200) throw new Error("draft failed");
-  const fresh = created.data;
-  // The gate’s answers are only stored in the browser; record them server-side so the account can adopt them.
-  // Stored only once recorded, so a failure here retries with a new draft. "v1" matches ELIGIBILITY_WORDING_VERSION.
-  const recorded = await recordEligibility(
-    { ukBased: true, rightToWork: true, wordingVersion: "v1" },
-    { headers: { "x-draft-token": fresh.draftToken } },
-  );
-  if (recorded.status !== 200) throw new Error("eligibility failed");
-  writeDraft(fresh);
-  return fresh;
-}
-
 export function CvStep() {
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { me, isPending } = useMe();
 
-  // Direct visits skip the gate: send them back to answer the eligibility questions.
+  // The account comes first (issue #41), after the eligibility questions.
   useEffect(() => {
-    if (!isEligible(readEligibility())) navigate("/join", { replace: true });
-  }, [navigate]);
+    if (!isPending && !me) navigate(isEligible(readEligibility()) ? "/join/register" : "/join", { replace: true });
+  }, [isPending, me, navigate]);
 
   function choose(f: File | undefined) {
     if (!f) return;
@@ -64,22 +49,12 @@ export function CvStep() {
     try {
       const mimeType = MIME_BY_EXT[file.name.split(".").pop()?.toLowerCase() ?? ""];
       if (!mimeType) throw new Error("unsupported");
-      const stored = readDraft();
-      let draft = stored ?? (await startDraft());
-      let presigned = await presignCvUpload({ mimeType, sizeBytes: file.size }, { headers: { "x-draft-token": draft.draftToken } });
-      // The generated client types only the documented 200, so widen to compare the real HTTP status.
-      if ((presigned.status as number) === 401 && stored) {
-        // The saved draft is no longer accepted (adopted by an account, expired or deleted server-side): start a new one once.
-        clearDraft();
-        draft = await startDraft();
-        presigned = await presignCvUpload({ mimeType, sizeBytes: file.size }, { headers: { "x-draft-token": draft.draftToken } });
-      }
+      const presigned = await presignCvUpload({ mimeType, sizeBytes: file.size });
       if (presigned.status !== 200) throw new Error("presign failed");
-      const options = { headers: { "x-draft-token": draft.draftToken } };
       const signed = presigned.data;
       const put = await fetch(signed.uploadUrl, { method: signed.method, headers: signed.headers, body: file });
       if (!put.ok) throw new Error("put failed");
-      const completed = await completeCvUpload(signed.uploadId, options);
+      const completed = await completeCvUpload(signed.uploadId);
       if (completed.status !== 200) throw new Error("complete failed");
       const done = completed.data;
       if (done.status === "REJECTED") {
@@ -96,10 +71,10 @@ export function CvStep() {
 
   return (
     <section className="mx-auto max-w-[720px] px-5 py-12">
-      <StepBar step={1} />
+      <StepBar step={2} />
       <Card className="!border-[#294357] !bg-[#0b2237] !bg-none !p-8">
         <h1 className="mb-4 text-[clamp(30px,4vw,43px)] font-black leading-[1.12] tracking-[-0.04em] text-fg">Start with your CV</h1>
-        <Muted className="mb-6">Upload a PDF or Word CV. You’ll review and correct the details before creating an account.</Muted>
+        <Muted className="mb-6">Upload a PDF or Word CV. You’ll review and correct the details before you go LIVE.</Muted>
         <label className="mb-3 flex min-h-[172px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-[#658299] bg-[#092337] p-8 text-center hover:border-lime">
           <span aria-hidden="true" className="text-2xl text-lime">⇧</span>
           <strong>Choose your CV or drop it here</strong>
@@ -128,10 +103,7 @@ export function CvStep() {
             <p className="text-fg">{COPY.aiDisclosure}</p>
           </Note>
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/join" className="inline-flex items-center gap-2.5 rounded-full border border-[#465366] px-[25px] py-3.5 font-extrabold text-fg transition-transform duration-200 hover:-translate-y-0.5">
-            ← Back
-          </Link>
+        <div className="flex items-center justify-end gap-3">
           <button type="button" disabled={!file || busy} onClick={upload} className="inline-flex items-center gap-2.5 rounded-full bg-lime px-[25px] py-3.5 font-extrabold text-[#0a1114] transition-transform duration-200 hover:-translate-y-0.5 disabled:opacity-40">
             Continue →
           </button>

@@ -3647,6 +3647,52 @@
               "WEB",
               "MOBILE_APP"
             ]
+          },
+          "registration": {
+            "type": "object",
+            "properties": {
+              "firstName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "lastName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "mobile": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 20
+              },
+              "termsAccepted": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "marketingOptIn": {
+                "type": "boolean"
+              },
+              "eligibilityDeclared": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "firstName",
+              "lastName",
+              "mobile",
+              "termsAccepted"
+            ],
+            "additionalProperties": false
+          },
+          "referralCode": {
+            "type": "string",
+            "maxLength": 32
           }
         },
         "required": [
@@ -3736,6 +3782,12 @@
               },
               "marketingOptIn": {
                 "type": "boolean"
+              },
+              "eligibilityDeclared": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
               }
             },
             "required": [
@@ -3810,6 +3862,9 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "registered": {
+            "type": "boolean"
           },
           "returnTo": {
             "type": "string"
@@ -5409,6 +5464,23 @@
                 "CONSENT_OPERATIONAL_EMAIL"
               ]
             }
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "ELIGIBILITY",
+              "CV",
+              "PROFILE",
+              "AVAILABILITY",
+              "PREFERENCES",
+              "REVIEW",
+              null
+            ],
+            "nullable": true
+          },
+          "latestCvUploadId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -5417,7 +5489,9 @@
           "hidden",
           "consents",
           "canGoLive",
-          "blockers"
+          "blockers",
+          "nextStep",
+          "latestCvUploadId"
         ]
       },
       "GoLiveResultDto": {
