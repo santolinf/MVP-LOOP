@@ -20,6 +20,16 @@ test.describe("public marketing site", () => {
   }
 });
 
+test("footer links to the Terms, the Privacy Notice and support", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("navigation", { name: "Legal and support" });
+  await expect(footer.getByRole("link", { name: "support@join-loop.com" })).toHaveAttribute("href", "mailto:support@join-loop.com");
+  await footer.getByRole("link", { name: "Terms" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Contractor Terms & Conditions" })).toBeVisible();
+  await footer.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Contractor Privacy Notice" })).toBeVisible();
+});
+
 test.describe("eligibility gate (A1)", () => {
   test("non-UK answer shows a message and blocks continuing", async ({ page }) => {
     await page.goto("/join");
