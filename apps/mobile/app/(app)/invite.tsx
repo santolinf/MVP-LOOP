@@ -6,6 +6,7 @@ import { problemMessage } from "../../src/api/problem";
 import { Button } from "../../src/components/button";
 import { Card, Progress } from "../../src/components/kit";
 import { Page, useToast } from "../../src/components/page";
+import { taggedLink } from "../../src/invite-link";
 import { copyInvite, shareInvite } from "../../src/referrals";
 import { colours, styles } from "../../src/theme";
 
@@ -89,12 +90,12 @@ export default function Invite() {
       {url ? (
         <Card label="YOUR QR CODE">
           <Text style={styles.body}>Let someone scan your code. It opens the same website registration link, not the app store.</Text>
-          <Qr value={url} size={180} />
+          <Qr value={taggedLink(url, "qr")} size={180} />
           <Button secondary label="SHOW QR CODE FULL SIZE" onPress={() => setFull(true)} />
           <Text style={styles.muted}>The person registering confirms their introducer during sign-up. The same referral record is used for links and QR codes.</Text>
           <Modal visible={full} transparent animationType="fade" onRequestClose={() => setFull(false)}>
             <Pressable accessibilityRole="button" accessibilityLabel="Close QR code" onPress={() => setFull(false)} style={[styles.backdrop, { justifyContent: "center" }]}>
-              <Qr value={url} size={300} />
+              <Qr value={taggedLink(url, "qr")} size={300} />
             </Pressable>
           </Modal>
         </Card>
