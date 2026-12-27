@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatDay, fromIsoDay, toIsoDay } from "../dates";
-import { formProblem, situationOf, stillTheSame, toRequest, type FormValues } from "../situation";
+import { formProblem, situationOf, stillTheSame, toRequest, type FormValues, stillGreyNotice } from "../situation";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 const me = (employment: "CONTRACTING" | "PERMANENT" | "BETWEEN_CONTRACTS" | null, availableFrom: string | null = null, contractEndDate: string | null = null) => ({
@@ -70,5 +70,15 @@ describe("dates", () => {
   it("keeps the same calendar day through the picker", () => {
     expect(toIsoDay(fromIsoDay("2027-03-28"))).toBe("2027-03-28");
     expect(formatDay("2027-01-07")).toBe("07/01/2027");
+  });
+});
+
+describe("stillGreyNotice", () => {
+  it("does not claim someone is up to date while the server still says grey", () => {
+    expect(stillGreyNotice("GREY")?.message).toContain("Please update your availability");
+  });
+
+  it.each(["LIME", "ORANGE", "RED", "BLUE"] as const)("leaves the usual message for %s", (colour) => {
+    expect(stillGreyNotice(colour)).toBeNull();
   });
 });
