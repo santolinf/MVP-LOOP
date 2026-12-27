@@ -98,3 +98,14 @@ test("the stop link ends CV reminders only once the button is pressed", async ({
   await button.click();
   await expect(page.getByRole("heading", { name: "Reminders stopped" })).toBeVisible();
 });
+
+test("issue #41: opening a shared link is counted with its source", async ({ page }) => {
+  const opened: unknown[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const hit = route.request().url().endsWith("/public/invitations/opened");
+    if (hit) opened.push(route.request().postDataJSON());
+    return route.fulfill(json(hit ? { ok: true } : {}, hit ? 200 : 401));
+  });
+  await page.goto("/?ref=ABCD2345&s=wa");
+  await expect.poll(() => opened[0]).toEqual({ source: "wa" });
+});

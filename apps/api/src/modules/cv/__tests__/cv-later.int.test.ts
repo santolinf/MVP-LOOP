@@ -129,6 +129,12 @@ describe("over HTTP, with the real application wiring", () => {
       expect((await post("/cv-links/status", { token: "short" })).status).toBe(400);
       expect((await post("/cv-links/uploads", { token: "y".repeat(43), mimeType: "application/pdf", sizeBytes: 10 })).status).toBe(404);
       expect((await post("/me/cv/defer")).status).toBe(401);
+      const opened = await post("/public/invitations/opened", { source: "li" });
+      expect(opened.status).toBe(200);
+      expect(opened.headers.get("set-cookie")).toMatch(/^loop_visitor=[0-9a-f-]{36};.*HttpOnly/i);
+      expect(await prisma.funnelJourney.findFirst({ where: { source: "LINKEDIN" } })).not.toBeNull();
+      const { AdminOverviewService } = await import("../../admin/admin-overview.service.js");
+      expect((await app.get(AdminOverviewService, { strict: false }).funnel("all")).steps[0]?.total).toBe(1);
       const stopped = await post("/cv-links/stop-reminders", { token: "someone-at-all.not-signed-by-us" });
       expect(await stopped.json()).toEqual({ unsubscribed: false });
       const { CvReminderService } = await import("../cv-reminder.service.js");

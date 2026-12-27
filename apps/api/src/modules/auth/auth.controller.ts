@@ -14,6 +14,7 @@ import {
   SessionListSchema,
 } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
+import { visitFrom } from "../funnel/funnel-record.js";
 import { WEB_SESSION_DAYS, AUTH_SETTINGS, SESSION_COOKIE, SessionService, type AuthSettings } from "./session.service.js";
 import { OtpRateLimitedException, OtpService } from "./otp.service.js";
 
@@ -70,7 +71,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: HttpRes,
   ): Promise<OtpRequestResultDto> {
     try {
-      return await this.otp.request(body, req.ip);
+      return await this.otp.request(body, req.ip, new Date(), visitFrom(req.headers));
     } catch (e) {
       if (e instanceof OtpRateLimitedException) res.setHeader("Retry-After", e.retryAfterSeconds);
       throw e;

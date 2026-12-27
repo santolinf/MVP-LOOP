@@ -1,4 +1,4 @@
-import { useAttributeReferral, useGetMe } from "@loop/api-client";
+import { invitationOpened, useAttributeReferral, useGetMe } from "@loop/api-client";
 import { useEffect, useRef, useState } from "react";
 import { uuid } from "../../lib/uuid";
 import { captureReferralFromUrl, clearReferralCode, readReferralCode } from "./referral-capture";
@@ -11,6 +11,11 @@ export function ReferralAttribution() {
   const sent = useRef(false);
   useEffect(() => {
     captureReferralFromUrl();
+    // Issue #41: count an opened invitation. Fire and forget: nothing on the page depends on it.
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("ref") || params.has("s")) {
+      void invitationOpened({ source: params.get("s")?.slice(0, 10) }).catch(() => undefined);
+    }
     setCode(readReferralCode());
   }, []);
 

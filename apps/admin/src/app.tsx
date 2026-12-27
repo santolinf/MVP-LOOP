@@ -6,6 +6,7 @@ import { AvailabilityQueue } from "./tabs/availability.js";
 import { Communications } from "./tabs/communications.js";
 import { Contractors } from "./tabs/contractors.js";
 import { CvFollowUp } from "./tabs/cv-follow-up.js";
+import { Funnel } from "./tabs/funnel.js";
 import { Introductions } from "./tabs/introductions.js";
 import { Overview } from "./tabs/overview.js";
 import { Reviews } from "./tabs/reviews.js";
@@ -16,6 +17,7 @@ const TABS = [
   { id: "contractors", label: "Contractors" },
   { id: "availability", label: "Availability queue" },
   { id: "cv", label: "CV follow-up" },
+  { id: "funnel", label: "Funnel" },
   { id: "introductions", label: "Introductions & Founding" },
   { id: "communications", label: "Communications" },
   { id: "reviews", label: "Review queues" },
@@ -58,6 +60,7 @@ export function App() {
         {tab === "contractors" && <Contractors can={can} />}
         {tab === "availability" && <AvailabilityQueue can={can} />}
         {tab === "cv" && <CvFollowUp can={can} />}
+        {tab === "funnel" && <Funnel />}
         {tab === "introductions" && <Introductions can={can} />}
         {tab === "communications" && <Communications can={can} />}
         {tab === "reviews" && <Reviews can={can} />}

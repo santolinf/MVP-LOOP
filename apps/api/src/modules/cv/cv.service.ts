@@ -7,6 +7,7 @@ import { AuditService } from "../../common/audit.service.js";
 import { hashKey } from "../../common/rate-limit.js";
 import type { Env } from "../../config/index.js";
 import { CV_EXTRACT_JOB, CV_EXTRACT_SEND_OPTIONS } from "../../jobs/cv-extract.job.js";
+import { recordCvIn } from "../funnel/funnel-record.js";
 import { recordCvVersion } from "./cv-changes.js";
 import { ClamavService } from "./clamav.service.js";
 import type { CvOwner } from "./eligibility.service.js";
@@ -94,7 +95,10 @@ export class CvService {
       });
       await this.auditUpload(owner, upload.id, "CV_UPLOAD_READY", { detectedType: detected, sizeBytes: size });
       // Phase 7: a signed-in upload is a new CV version; the extraction job compares it with the confirmed profile.
-      if (owner.contractorId) await recordCvVersion(owner.contractorId, upload.id);
+      if (owner.contractorId) {
+        await recordCvVersion(owner.contractorId, upload.id);
+        await recordCvIn(owner.contractorId);
+      }
       // The upload is already READY; a queue failure must not revert it. The job is idempotent and can be re-enqueued.
       try {
         await this.jobs.send(CV_EXTRACT_JOB, { uploadId: upload.id }, { ...CV_EXTRACT_SEND_OPTIONS, singletonKey: upload.id });

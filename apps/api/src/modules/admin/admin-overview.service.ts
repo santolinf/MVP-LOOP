@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { prisma } from "@loop/db";
-import type { AdminOverview } from "@loop/contracts";
-import { addLondonDays, londonDate } from "@loop/domain";
+import type { AdminFunnel, AdminOverview } from "@loop/contracts";
+import { addLondonDays, DEVICE_CLASSES, INVITE_SOURCES, londonDate, summariseFunnel } from "@loop/domain";
 
 type Query = { entityType?: string; entityId?: string; actorId?: string; action?: string; page: number; pageSize: number };
 
@@ -30,6 +30,13 @@ export class AdminOverviewService {
       founding: { allocated: counter?.allocated ?? 0, cap: counter?.cap ?? 50000 },
       growth: await this.growth(range, now),
     };
+  }
+
+  /** Issue #41: the journeys that started in the range, counted step by step. */
+  async funnel(range: "7" | "30" | "90" | "all" = "30", now = new Date()): Promise<AdminFunnel> {
+    const since = range === "all" ? null : new Date(`${londonDate(addLondonDays(now, -(Number(range) - 1)))}T00:00:00Z`);
+    const journeys = await prisma.funnelJourney.findMany({ where: since ? { createdAt: { gte: since } } : {} });
+    return { sources: [...INVITE_SOURCES], devices: [...DEVICE_CLASSES], ...summariseFunnel(journeys) };
   }
 
   /** Registrations per London day. Every day in the range is present (zero-filled) so the chart axis is continuous. */

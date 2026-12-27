@@ -1243,6 +1243,38 @@
         ]
       }
     },
+    "/api/v1/public/invitations/opened": {
+      "post": {
+        "operationId": "invitationOpened",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationOpenedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationOpenedResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/api/v1/cv/drafts": {
       "post": {
         "operationId": "createCvDraft",
@@ -2263,6 +2295,43 @@
           }
         },
         "summary": "",
+        "tags": [
+          "admin-overview"
+        ]
+      }
+    },
+    "/api/v1/admin/overview/funnel": {
+      "get": {
+        "operationId": "adminFunnel",
+        "parameters": [
+          {
+            "name": "range",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "7",
+                "30",
+                "90",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFunnelDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Registration funnel by invitation source and device",
         "tags": [
           "admin-overview"
         ]
@@ -6264,6 +6333,30 @@
           "founding"
         ]
       },
+      "InvitationOpenedDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 10
+          }
+        },
+        "additionalProperties": false
+      },
+      "InvitationOpenedResultDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
       "CvDraftDto": {
         "type": "object",
         "properties": {
@@ -7444,6 +7537,94 @@
           "queues",
           "founding",
           "growth"
+        ]
+      },
+      "AdminFunnelDto": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "bySource": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "byDevice": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "total",
+                "bySource",
+                "byDevice"
+              ]
+            }
+          },
+          "cvAddedVia": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reminderStep": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "reminderStep",
+                "count"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sources",
+          "devices",
+          "steps",
+          "cvAddedVia"
         ]
       },
       "AdminContractorListDto": {

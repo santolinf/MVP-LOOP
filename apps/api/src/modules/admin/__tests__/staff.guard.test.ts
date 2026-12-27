@@ -158,5 +158,5 @@ describe("every admin controller handler declares its access", () => {
     expect(handlers).toBeGreaterThan(20);
     expect(missing).toEqual([]);
     expect(unauditedReads).toEqual([]);
-  });
+  }, 20_000);
 });

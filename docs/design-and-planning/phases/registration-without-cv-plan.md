@@ -1,6 +1,6 @@
 # Registration without a CV to hand (issue #41)
 
-Status: work packages 1 to 3 built on `develop` (26 and 27 December 2026); 4 and 5 not started.
+Status: work packages 1 to 4 built on `develop` (26 and 27 December 2026); 5 not started.
 Sources: developer brief of 22 December (`LOOP mobile registration developer brief.pdf`), Richard's comment of
 23 December on #41, and the consolidated QA report of 24 December (section 3.3).
 
@@ -103,7 +103,20 @@ your CV" and "Stop these reminders". Rows marked *brief* are the brief's own wor
 | Day 7 (*brief*) | Last reminder: add your CV to LOOP | this is our last reminder. Your account is saved, and you can add your CV whenever you’re ready: |
 | Unreadable file | We couldn’t read your CV | we couldn’t take any text from the file you added (for example a scanned picture or a protected file). Please upload a different one here: |
 
-## 7. Open points
+## 7. How package 4 works
+
+- One `FunnelJourney` per person: a time for each step, a source tag, a coarse device class and, for a late CV, which
+  email brought it. No personal data. Erasure unlinks it from the account and keeps the counts.
+- Decided 27 December: share buttons on the website (WhatsApp, LinkedIn, Email) each tag the link (`?s=`), as do the QR
+  code and "Copy link"; a random first-party cookie (`loop_visitor`, 30 days) joins an opened link to the account; Admin
+  has a "Funnel" tab, split by source and by device.
+- LinkedIn's share page takes only the address, so the message there is the contractor's own.
+- The app's share sheet still needs its tag (`s=app`, on `mobile`). The app has no registration of its own.
+- Only accounts created after this is deployed are counted.
+- To confirm with Richard: the cookie notice must mention `loop_visitor`, and how long journeys are kept (nothing
+  removes them yet).
+
+## 8. Open points
 
 | # | Question | Proposed answer |
 | --- | --- | --- |

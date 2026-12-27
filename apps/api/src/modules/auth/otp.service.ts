@@ -11,6 +11,7 @@ import { ReferralsService, type AttributionContext } from "../referrals/referral
 import { EMAIL_SENDER, type EmailSender } from "./email-sender.js";
 import { renderOtpEmail } from "./email-templates.js";
 import { AUTH_SETTINGS, SessionService, type AuthSettings } from "./session.service.js";
+import { recordDetailsSaved, recordEmailVerified, type Visit } from "../funnel/funnel-record.js";
 
 const HOUR_MS = 3_600_000;
 const GENERIC_FAILURE = "Invalid or expired code";
@@ -24,6 +25,7 @@ export class OtpRateLimitedException extends HttpException {
 
 /** What a new account is made from, whether it was sent with the code or saved earlier (issue #41). */
 interface NewAccount {
+  journeyId?: string | null;
   firstName: string;
   lastName: string;
   phone: string;
@@ -119,7 +121,7 @@ export class OtpService {
   }
 
   /** Always answers `accepted`; whether an email goes out is invisible to the caller. */
-  async request(input: OtpRequest, ip: string | undefined, now = new Date()): Promise<OtpRequestResult> {
+  async request(input: OtpRequest, ip: string | undefined, now = new Date(), visit: Visit = { visitorId: null, userAgent: undefined }): Promise<OtpRequestResult> {
     const email = normaliseEmail(input.email);
     const details = input.purpose === "REGISTER" && input.registration ? input.registration : null;
     const mobile = details ? ukMobile(details.mobile) : null;
@@ -127,7 +129,7 @@ export class OtpService {
 
     const existing = await prisma.contractor.findUnique({ where: { email }, select: { id: true } });
     // Saved before the code goes out, so it can be finished later. Never for an email that already has an account.
-    if (!existing && details && mobile) await this.savePending(email, fromRequest(details, mobile, input.referralCode, now));
+    if (!existing && details && mobile) await this.savePending(email, fromRequest(details, mobile, input.referralCode, now), visit);
     // Registering with an existing email sends a sign-in code; signing in with an unknown email sends nothing, unless
     // that email started registering on the website and can finish now.
     if (existing) {
@@ -220,6 +222,7 @@ export class OtpService {
       if (!account) throw fail();
       referralCode = account.referralCode;
       contractor = await this.createContractor(email, account);
+      await recordEmailVerified(saved?.journeyId, contractor.id);
     }
 
     // TODO(spec): Q15 attestation is accepted but not verified; the `auth.attestation` flag stays off until the provider is chosen.
@@ -282,9 +285,13 @@ export class OtpService {
     return prisma.pendingRegistration.findUnique({ where: { email } });
   }
 
-  private async savePending(email: string, account: NewAccount): Promise<void> {
+  private async savePending(email: string, account: NewAccount, visit: Visit): Promise<void> {
     // A later attempt replaces the details but not the clock, so re-requesting never earns another reminder.
-    await prisma.pendingRegistration.upsert({ where: { email }, create: { email, ...account }, update: account });
+    const saved = await prisma.pendingRegistration.upsert({ where: { email }, create: { email, ...account }, update: account });
+    if (!saved?.journeyId) {
+      const journeyId = await recordDetailsSaved(visit);
+      if (journeyId) await prisma.pendingRegistration.updateMany({ where: { email }, data: { journeyId } });
+    }
   }
 
   private async createContractor(email: string, reg: NewAccount): Promise<{ id: string; firstAppSignInAt: Date | null }> {
