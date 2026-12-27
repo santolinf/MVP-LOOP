@@ -1275,6 +1275,58 @@
         ]
       }
     },
+    "/api/v1/public/visit-counting": {
+      "get": {
+        "operationId": "getVisitCounting",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitCountingDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "public"
+        ]
+      },
+      "put": {
+        "operationId": "setVisitCounting",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitCountingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitCountingDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/api/v1/cv/drafts": {
       "post": {
         "operationId": "createCvDraft",
@@ -6356,6 +6408,18 @@
         "required": [
           "ok"
         ]
+      },
+      "VisitCountingDto": {
+        "type": "object",
+        "properties": {
+          "counted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "counted"
+        ],
+        "additionalProperties": false
       },
       "CvDraftDto": {
         "type": "object",

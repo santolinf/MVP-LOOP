@@ -147,8 +147,8 @@ How retention works:
 Still for Richard to approve: the deletion warning email, and the two paragraphs added to the Privacy Notice
 ("How long we keep information" and "Cookies").
 
-Still to settle: whether `loop_visitor` needs an off switch on the website. Browser settings alone may not be enough
-under the current cookie rules (PECR).
+Added 27 December: "Don't count my visit" in the Privacy Notice's Cookies section, with no pop-up. It deletes the
+visitor cookie and that visit's record, and sets `loop_no_count` so nothing more is recorded from that browser.
 
 Email still to do: an account with the provider (Postmark has an adapter) in the business's name, DNS records for the
 sending domain, and the token and webhook secret in the environment.

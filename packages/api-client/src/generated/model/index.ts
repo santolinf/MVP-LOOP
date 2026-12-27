@@ -379,3 +379,4 @@ export * from './updatePreferencesDtoRegionsItem';
 export * from './updatePreferencesDtoRemote';
 export * from './updatePreferencesDtoSectorsItem';
 export * from './updatePreferencesDtoWorkTypesItem';
+export * from './visitCountingDto';

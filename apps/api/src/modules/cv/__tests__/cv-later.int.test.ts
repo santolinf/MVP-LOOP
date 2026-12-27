@@ -190,6 +190,23 @@ describe("over HTTP, with the real application wiring", () => {
       expect(await prisma.funnelJourney.findFirst({ where: { source: "LINKEDIN" } })).not.toBeNull();
       const { AdminOverviewService } = await import("../../admin/admin-overview.service.js");
       expect((await app.get(AdminOverviewService, { strict: false }).funnel("all")).steps[0]?.total).toBe(1);
+      // "Don't count my visit" forgets the visit, and the next opened link records nothing.
+      const visitor = /loop_visitor=([0-9a-f-]{36})/.exec(opened.headers.get("set-cookie") ?? "")?.[1] ?? "";
+      const off = await fetch(`${base}/public/visit-counting`, {
+        method: "PUT",
+        headers: { "content-type": "application/json", cookie: `loop_visitor=${visitor}` },
+        body: JSON.stringify({ counted: false }),
+      });
+      expect(off.headers.get("set-cookie")).toMatch(/loop_no_count=1;.*HttpOnly/i);
+      expect(await prisma.funnelJourney.findUnique({ where: { visitorId: visitor } })).toBeNull();
+      const journeys = await prisma.funnelJourney.count();
+      const again = await fetch(`${base}/public/invitations/opened`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: "loop_no_count=1" },
+        body: JSON.stringify({ source: "li" }),
+      });
+      expect(again.headers.get("set-cookie")).toBeNull();
+      expect(await prisma.funnelJourney.count()).toBe(journeys);
       const stopped = await post("/cv-links/stop-reminders", { token: "someone-at-all.not-signed-by-us" });
       expect(await stopped.json()).toEqual({ unsubscribed: false });
       const { CvReminderService } = await import("../cv-reminder.service.js");

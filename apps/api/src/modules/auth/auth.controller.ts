@@ -94,7 +94,7 @@ export class AuthController {
       ip: req.ip,
       userAgent: typeof ua === "string" ? ua.slice(0, 512) : undefined,
       deviceId: typeof device === "string" && device.length <= 128 ? device : undefined,
-    });
+    }, visitFrom(req.headers));
     if (body.clientType === "WEB") {
       res.cookie(SESSION_COOKIE, this.sessions.cookieValue(result.sessionId), {
         ...this.cookieOptions(),
