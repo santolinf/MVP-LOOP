@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { textPdf } from "./cv-fixture";
 
 // Spec C2 acceptance journey, in the V33 reference order (issue #18):
 // eligibility -> account (issue #41) -> CV upload -> profile review -> availability -> preferences -> GO LIVE -> get the app -> My LOOP -> edit my profile.
@@ -28,7 +29,7 @@ async function otpFor(email: string): Promise<string> {
 
 test("@api new contractor follows the V33 journey from eligibility to My LOOP", async ({ page }) => {
   // The whole journey (CV upload + malware scan, OTP, six steps) legitimately takes longer than the 30s default, especially against a remote stack.
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const stamp = Date.now();
   const email = `e2e+${stamp}@example.com`;
   const mobile = `07700 9${String(stamp).slice(-5)}`;
@@ -62,12 +63,8 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   // 2. CV upload.
   await expect(page).toHaveURL(/\/join\/cv$/);
   await step(2);
-  await page.locator('input[type="file"]').setInputFiles({
-    name: "cv.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"),
-  });
-  await page.getByRole("button", { name: /Continue/ }).click();
+  // Choosing the file uploads it; there is no separate button.
+  await page.locator('input[type="file"]').setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: textPdf() });
 
   // 3. Profile review. Upload, malware scan and promotion all happen before this navigation, so allow for them.
   // CV auto-population is deferred, so the contractor types the details; every starred field is required.
@@ -152,8 +149,9 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   await expect(goLive).toBeEnabled();
   await goLive.click();
 
+  // If the CV is still being read, the request is kept and completed in the background (checked every minute).
   // 7. Get the app (app-first): Founding wording, no demo/"coming soon"/bypass controls, no fake store links.
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/welcome$/, { timeout: 150_000 });
   await expect(page.getByRole("heading", { name: "Welcome to LOOP." })).toBeVisible();
   await expect(page.getByText("You're LIVE. Now stay in the LOOP.")).toBeVisible();
   await expect(page.getByText("Complete your app sign-in to become eligible for Founding Membership.")).toBeVisible();
@@ -212,4 +210,87 @@ test("@api registration started on one device resumes on another with a fresh co
   await next.getByLabel("Your code").press("Enter");
   await expect(next).toHaveURL(/\/join\/cv$/);
   await other.close();
+});
+
+/** Eligibility and the account step, up to the CV step. */
+async function createAccount(page: Page, name: string, email: string, mobile: string) {
+  await page.goto("/join");
+  await page.getByRole("group", { name: /UK based/ }).getByLabel("Yes").check();
+  await page.getByRole("group", { name: /right to work/ }).getByLabel("Yes").check();
+  await page.getByRole("button", { name: /Continue/ }).click();
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Mobile number").fill(mobile);
+  await page.getByRole("group", { name: "Did someone introduce you to LOOP?" }).getByLabel("No").check();
+  await page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/).check();
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("status")).toContainText(email, { timeout: 20_000 });
+  await page.getByLabel(/One-time code/).fill(await otpFor(email));
+  await page.getByRole("button", { name: /Continue/ }).click();
+  await expect(page).toHaveURL(/\/join\/cv$/);
+}
+
+async function uploadLinkFor(email: string): Promise<string> {
+  for (let i = 0; i < 20; i++) {
+    const found = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"add your CV"`)}`)).json()) as {
+      messages?: { ID: string }[];
+    };
+    const id = found.messages?.[0]?.ID;
+    if (id) {
+      const msg = (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()) as { Text?: string };
+      const link = msg.Text?.match(/\/add-cv\?t=[\w-]+/)?.[0];
+      if (link) return link;
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error("No upload link arrived in Mailpit");
+}
+
+test("@api do it later: finishes the other steps, then goes live when the CV arrives by the emailed link", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  const stamp = Date.now();
+  const email = `later+${stamp}@example.com`;
+  await createAccount(page, "Mary Somerville", email, `07700 9${String(stamp + 2).slice(-5)}`);
+  await page.getByRole("button", { name: "Do it later" }).click();
+
+  await expect(page).toHaveURL(/\/join\/profile$/);
+  await page.getByLabel("Professional title").fill("Data engineer");
+  await page.getByLabel(/Key skills/).fill("SQL, Python, Spark, AWS, Airflow");
+  await page.getByLabel("Preferred role 1").fill("Data Engineer");
+  await page.getByLabel("Your current town or city").fill("Edinburgh");
+  await page.getByLabel(/I confirm my current location is correct/).check();
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page).toHaveURL(/\/join\/availability$/);
+  await page.getByLabel("Available now").check();
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page).toHaveURL(/\/join\/preferences$/);
+  await page.getByLabel(/Target day rate/).fill("600");
+  await page.getByLabel(/Minimum acceptable day rate/).fill("500");
+  await page.getByRole("group", { name: /IR35 preference/ }).getByLabel("Outside").check();
+  await page.getByRole("group", { name: "Do you currently use an umbrella company?" }).getByLabel("No").check();
+  await page.getByLabel("Scotland").check();
+  await page.getByLabel(/I confirm these are the locations/).check();
+  await page.getByRole("group", { name: /security clearance/ }).getByLabel("No").check();
+  await page.getByRole("group", { name: /fully remote contracts anywhere/ }).getByLabel("Yes").check();
+  await page.getByRole("group", { name: /occasional travel/ }).getByLabel("No").check();
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page).toHaveURL(/\/join\/review$/);
+  await page.getByLabel(/information I have entered is accurate/).check();
+  for (const box of await page.getByRole("group", { name: "Your choices" }).getByRole("checkbox").all()) await box.check();
+  await page.getByRole("button", { name: /Go LIVE when my CV is in/ }).click();
+  await expect(page.getByText(/We’ll take you LIVE and email you/)).toBeVisible();
+
+  // Another device, not signed in: only the emailed link.
+  const other = await browser.newContext();
+  const phone = await other.newPage();
+  await phone.goto(await uploadLinkFor(email));
+  await phone.locator('input[type="file"]').setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: textPdf() });
+  await expect(phone.getByRole("heading", { name: /We're reading your CV|Your CV is added/ })).toBeVisible({ timeout: 30_000 });
+  await other.close();
+
+  // The waiting page notices once the background job has taken them live.
+  await expect(page).toHaveURL(/\/welcome$/, { timeout: 150_000 });
 });

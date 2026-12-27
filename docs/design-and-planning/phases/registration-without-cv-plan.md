@@ -1,6 +1,6 @@
 # Registration without a CV to hand (issue #41)
 
-Status: proposed, 26 December 2026. No code written.
+Status: work packages 1 and 2 built on `develop` (26 and 27 December 2026); 3 to 5 not started.
 Sources: developer brief of 22 December (`LOOP mobile registration developer brief.pdf`), Richard's comment of
 23 December on #41, and the consolidated QA report of 24 December (section 3.3).
 
@@ -13,6 +13,9 @@ Sources: developer brief of 22 December (`LOOP mobile registration developer bri
 | Reminders | After 1 hour, then **daily for 7 days**, then Richard phones (his comment on #41) |
 | Referrals | Unchanged: a contractor counts towards their introducer **when they go live** |
 | Passwords | None. Website and app already sign in with an emailed code (ADR 0002) |
+| AI fails to read a CV | Keep it, flag it, they type their details and **can go live** (agreed by Richard, 27 December) |
+| No text can be taken from the file | Keep it, flag it, ask for another before going live (agreed by Richard) |
+| Live contractor replaces or deletes their CV | An accepted CV stands until a new one is accepted. Deleting takes them off live until another is added; profile and referral are kept (agreed by Richard) |
 
 Two things to tell Richard:
 
@@ -63,11 +66,20 @@ Packages 1 and 2 must be released together. Package 1 changes the database (one 
 Testing in the WhatsApp and LinkedIn browsers, and code delivery to Gmail and Outlook, need a public HTTPS address and
 a real email provider (B1 and B2 in [contractor-beta-qa-record](contractor-beta-qa-record.md)).
 
-## 5. Open points
+## 5. How package 2 works
+
+- A request to go live with only the CV missing is kept (`goLiveRequestedAt`) and completed by a job that runs every
+  minute, followed by a "You're now LIVE" email. Withdrawing a required consent or asking to delete the account drops it.
+- Contractors who were already live without a CV stay live: the rule applies when going live.
+- The upload link (`/add-cv?t=…`) is stored hashed, lasts 7 days, and stops uploading once a CV is accepted. It needs no
+  sign-in and shows nothing about the account.
+- A reading still pending after 10 minutes counts as our failure, so it does not hold anyone back.
+- Not yet covered: Admin does not show the flag (package 3), and someone whose linked upload cannot be read is told on
+  that page but not by email (package 3).
+
+## 6. Open points
 
 | # | Question | Proposed answer |
 | --- | --- | --- |
-| 1 | Is a CV "processed" if the AI cannot read it? Requiring a successful read means an AI fault blocks go live | Require it, show "Action needed", and list it in Admin to resolve by hand |
-| 2 | A live contractor deletes their CV. Do they stay live? | No: back to "CV needed", with a warning before deleting |
 | 3 | How long are holding records, and accounts with no CV, kept? The privacy notice must say | Holding records 30 days; accounts, Richard to choose |
 | 4 | Wording for eight reminders. The brief has three, and Richard wants urgency about the 7 days | Draft from the brief's three for Richard to approve |

@@ -114,7 +114,12 @@ export class ConsentService {
         // Keep the legacy flag in step until nothing reads it.
         await tx.contractor.update({
           where: { id: contractorId },
-          data: { marketingConsent: after.has("LOOP_MARKETING"), ...(tookOffLive ? { live: false } : {}) },
+          data: {
+            marketingConsent: after.has("LOOP_MARKETING"),
+            ...(tookOffLive ? { live: false } : {}),
+            // A waiting request to go live must not fire after a required consent is withdrawn.
+            ...(mustLeaveLive(after) ? { goLiveRequestedAt: null } : {}),
+          },
         });
         const changed = CONSENT_PURPOSES.filter((p) => beforeActive.has(p) !== after.has(p));
         for (const purpose of changed) {

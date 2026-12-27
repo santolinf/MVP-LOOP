@@ -15,11 +15,11 @@ export type JoinStep = (typeof JOIN_STEPS)[number];
  * The first unfinished registration step, or null for someone who has been live: they are never sent back into
  * registration, even if they later come off live.
  */
-export function nextJoinStep(input: { everLive: boolean; hasCv: boolean; blockers: readonly GoLiveBlocker[] }): JoinStep | null {
+export function nextJoinStep(input: { everLive: boolean; cvStepDone: boolean; blockers: readonly GoLiveBlocker[] }): JoinStep | null {
   if (input.everLive) return null;
   const has = (...b: GoLiveBlocker[]) => b.some((x) => input.blockers.includes(x));
   if (has("ELIGIBILITY_MISSING")) return "ELIGIBILITY";
-  if (has("NAME_MISSING", "PROFILE_FIELD_MISSING", "PROFILE_INCOMPLETE")) return input.hasCv ? "PROFILE" : "CV";
+  if (has("NAME_MISSING", "PROFILE_FIELD_MISSING", "PROFILE_INCOMPLETE")) return input.cvStepDone ? "PROFILE" : "CV";
   if (has("AVAILABILITY_NOT_CONFIRMED")) return "AVAILABILITY";
   if (has("PREFERENCES_INCOMPLETE")) return "PREFERENCES";
   return "REVIEW";

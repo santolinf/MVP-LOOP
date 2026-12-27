@@ -181,10 +181,11 @@ export function ProfileStep() {
     <section className="mx-auto max-w-[720px] px-5 py-12">
       <StepBar step={3} />
       <Card className="!border-[#294357] !bg-[#0b2237] !bg-none !p-8">
-        <h1 className={PAGE_H1}>Review your CV profile</h1>
+        <h1 className={PAGE_H1}>{uploadId ? "Review your CV profile" : "Your profile"}</h1>
         <Muted className="mb-6">
-          AI will pre-populate what it can from your CV — including your name, previous job titles, relevant skills and other supported details. Review,
-          correct, confirm and add anything missing.
+          {uploadId
+            ? "AI will pre-populate what it can from your CV — including your name, previous job titles, relevant skills and other supported details. Review, correct, confirm and add anything missing."
+            : "Add your details. You can add your CV later."}
         </Muted>
         <div className="mb-6">
           <PrefillNotice

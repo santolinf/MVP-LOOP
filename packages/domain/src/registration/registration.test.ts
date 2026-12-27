@@ -14,7 +14,7 @@ describe("nextJoinStep", () => {
     ["nothing left but not yet live: review", false, true, [], "REVIEW"],
     ["a missing eligibility answer comes first", false, true, ["ELIGIBILITY_MISSING", ...ALL], "ELIGIBILITY"],
     ["someone who has been live is never sent back", true, false, ALL, null],
-  ])("%s", (_name, everLive, hasCv, blockers, expected) => {
-    expect(nextJoinStep({ everLive, hasCv, blockers })).toBe(expected);
+  ])("%s", (_name, everLive, cvStepDone, blockers, expected) => {
+    expect(nextJoinStep({ everLive, cvStepDone, blockers })).toBe(expected);
   });
 });

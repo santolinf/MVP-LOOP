@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { prisma } from "@loop/db";
+import { MAX_PROFILE_SKILLS } from "@loop/domain";
 import type { CvChangeList, CvVersionList, ResolveCvChangeRequest } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
 import { purgeCvData, recordCvVersion } from "./cv-changes.js";
@@ -86,6 +87,8 @@ export class CvVersionsService {
         return;
       }
       if (change.proposedValue === null || change.proposedFieldId === null) return;
+      // The title on the profile is read from here; the headline below is its twin.
+      if (change.key === "headline") await tx.contractorJoinProfile.updateMany({ where: { contractorId }, data: { title: change.proposedValue } });
       const updated =
         change.kind === "CHANGED" && change.previousFieldId
           ? await tx.confirmedProfileField.updateMany({
@@ -93,6 +96,19 @@ export class CvVersionsService {
               data: { value: change.proposedValue, edited: false },
             })
           : { count: 0 };
+      // The title and skills live with the typed ones (see ProfileService), or the profile would never show them.
+      if (updated.count === 0 && (change.key === "skill" || change.key === "headline")) {
+        const extractionRunId = `manual:${contractorId}`;
+        const fieldId = change.key === "headline" ? "headline" : `skill-cv-${change.id}`;
+        if (change.key === "skill" && (await tx.confirmedProfileField.count({ where: { contractorId, extractionRunId, key: "skill" } })) >= MAX_PROFILE_SKILLS)
+          throw new ConflictException("Your profile already has the most skills it can hold. Remove one first.");
+        await tx.confirmedProfileField.upsert({
+          where: { extractionRunId_fieldId: { extractionRunId, fieldId } },
+          create: { contractorId, extractionRunId, fieldId, key: change.key, value: change.proposedValue },
+          update: { value: change.proposedValue },
+        });
+        return;
+      }
       if (updated.count === 0) {
         const version = await tx.cvVersion.findUnique({ where: { id: change.cvVersionId } });
         const run = version ? await tx.extractionRun.findUnique({ where: { cvUploadId: version.cvUploadId } }) : null;
@@ -116,8 +132,23 @@ export class CvVersionsService {
     return this.pendingChanges(contractorId);
   }
 
-  /** Delete-my-CV: files, versions, suggestions and pending changes. Safe to repeat. */
-  async deleteAll(contractorId: string): Promise<number> {
+  /**
+   * Delete-my-CV: files, versions, suggestions and pending changes. Safe to repeat. Someone who is live stops being so
+   * (issue #41: no CV, not live) and goes live again when a new one is accepted.
+   */
+  async deleteAll(contractorId: string, now = new Date()): Promise<number> {
+    // Off live first, so a failure part way never leaves someone live without a CV.
+    const offLive = await prisma.contractor.updateMany({ where: { id: contractorId, live: true }, data: { live: false, goLiveRequestedAt: now } });
+    if (offLive.count === 1) {
+      await this.audit.record({
+        actorId: contractorId,
+        entityType: "Contractor",
+        entityId: contractorId,
+        action: "golive.revoked",
+        before: { live: true },
+        after: { live: false, reason: "CV deleted" },
+      });
+    }
     const removed = await purgeCvData(contractorId, this.storage);
     await this.audit.record({ actorId: contractorId, entityType: "Contractor", entityId: contractorId, action: "cv.deleted", after: { uploads: removed } });
     return removed;

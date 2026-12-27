@@ -1,5 +1,5 @@
 import { Prisma, prisma } from "@loop/db";
-import { diffCvExtraction, type FieldValue } from "@loop/domain";
+import { diffCvExtraction, diffLateFirstCv, type FieldValue } from "@loop/domain";
 import { ExtractionFieldKeySchema } from "@loop/contracts";
 
 interface RunField extends FieldValue {
@@ -38,12 +38,12 @@ export async function recordCvVersion(contractorId: string, cvUploadId: string):
 
 /**
  * Compares a newer CV's extraction with the contractor-confirmed profile and stores every difference as a PENDING
- * CvChange (A5). Never touches ConfirmedProfileField. Version 1 goes through the normal first-time review, so it
- * proposes nothing. Idempotent: a version that already has changes is left alone.
+ * CvChange (A5). Never touches ConfirmedProfileField. Version 1 with nothing confirmed yet goes through the normal
+ * first-time review, so it proposes nothing; added after the profile was typed (issue #41), it is compared. Idempotent: a version that already has changes is left alone.
  */
 export async function proposeCvChanges(cvUploadId: string): Promise<number> {
   const version = await prisma.cvVersion.findUnique({ where: { cvUploadId } });
-  if (!version || version.versionNumber <= 1) return 0;
+  if (!version) return 0;
   if ((await prisma.cvChange.count({ where: { cvVersionId: version.id } })) > 0) return 0;
   const run = await prisma.extractionRun.findUnique({ where: { cvUploadId } });
   if (!run || run.status !== "READY") return 0;
@@ -53,11 +53,15 @@ export async function proposeCvChanges(cvUploadId: string): Promise<number> {
     where: { contractorId: version.contractorId, extractionRunId: { not: run.id } },
     orderBy: { createdAt: "asc" },
   });
-  const changes = diffCvExtraction(
+  const first = version.versionNumber <= 1;
+  if (first && confirmed.length === 0) return 0;
+  const diff = first ? diffLateFirstCv : diffCvExtraction;
+  const changes = diff(
     confirmed.map((c) => ({ id: c.id, key: c.key, value: c.value })),
     proposed,
   );
   if (changes.length === 0) return 0;
+  // Keyed by the CV's own field id: a proposal's value may be tidied, its evidence is not.
   const excerpts = new Map(proposed.map((p) => [p.id, p.sourceExcerpt]));
   await prisma.cvChange.createMany({
     data: changes.map((c) => ({

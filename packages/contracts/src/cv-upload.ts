@@ -40,3 +40,15 @@ export const CvDownloadSchema = z.object({
   inline: z.boolean(),
 });
 export type CvDownload = z.infer<typeof CvDownloadSchema>;
+
+/** Issue #41, "Add your CV later". */
+export const CvDeferResultSchema = z.object({ deferred: z.literal(true) });
+
+export const CvLinkTokenSchema = z.object({ token: z.string().min(20).max(200) }).strict();
+export type CvLinkToken = z.infer<typeof CvLinkTokenSchema>;
+
+export const CvLinkPresignRequestSchema = CvPresignRequestSchema.extend({ token: z.string().min(20).max(200) }).strict();
+
+export const CvLinkStateSchema = z.enum(["NEEDED", "PROCESSING", "UNREADABLE", "DONE", "EXPIRED"]);
+export type CvLinkState = z.infer<typeof CvLinkStateSchema>;
+export const CvLinkStatusSchema = z.object({ state: CvLinkStateSchema });

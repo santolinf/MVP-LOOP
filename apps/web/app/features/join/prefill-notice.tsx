@@ -64,7 +64,7 @@ const BTN_OUTLINE = `inline-flex min-h-[44px] items-center justify-center rounde
 const FAILURE: Record<PrefillFailure, { heading: string; body: string }> = {
   UNREADABLE: {
     heading: "We couldn't read your CV",
-    body: "The file has no text we can read (for example a scanned image or a protected file). Enter your details yourself, or go back and upload a different CV.",
+    body: "The file has no text we can read (for example a scanned image or a protected file). Enter your details yourself, or go back and upload a different CV. You'll need one we can read before you go LIVE.",
   },
   TIMED_OUT: { heading: "Reading your CV took too long", body: "Your CV is saved. You can try again, or enter your details yourself." },
   AI_UNAVAILABLE: { heading: "We couldn't read your CV just now", body: "Your CV is saved. You can try again, or enter your details yourself." },

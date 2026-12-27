@@ -25,8 +25,14 @@ import type {
 
 import type {
   ConfirmExtractedFieldRequestDto,
+  CvDeferResultDto,
   CvDownloadDto,
   CvDraftDto,
+  CvLinkPresignDto,
+  CvLinkPresignResponseDto,
+  CvLinkStatusDto,
+  CvLinkTokenDto,
+  CvLinkUploadStatusDto,
   CvPresignRequestDto,
   CvPresignResponseDto,
   CvUploadStatusDto,
@@ -450,9 +456,10 @@ export const getCvUpload = async (id: string, options?: Parameters<typeof custom
 
 
 export const getGetCvUploadQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/cv/uploads/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCvUpload>>, unknown>;
     }
 
 
@@ -471,7 +478,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCvUpload>>, TError> }
 }
 
 export type GetCvUploadQueryResult = NonNullable<Awaited<ReturnType<typeof getCvUpload>>>
@@ -488,7 +495,7 @@ export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCvUpload>>, TError> }
 /** @summary Upload processing status */
 export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData>> & Pick<
@@ -499,21 +506,21 @@ export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCvUpload>>, TError> }
 /** @summary Upload processing status */
 export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCvUpload>>, TError> }
 /** @summary Upload processing status */
 export function useGetCvUpload<TData = Awaited<ReturnType<typeof getCvUpload>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCvUpload>>, TError> } {
 
   const queryOptions = getGetCvUploadQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCvUpload>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -572,9 +579,10 @@ export const downloadCvUpload = async (id: string,
 
 export const getDownloadCvUploadQueryKey = (id: string,
     params?: DownloadCvUploadParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/cv/uploads/${id}/download`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof downloadCvUpload>>, unknown>;
     }
 
 
@@ -594,7 +602,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadCvUpload>>, TError> }
 }
 
 export type DownloadCvUploadQueryResult = NonNullable<Awaited<ReturnType<typeof downloadCvUpload>>>
@@ -612,7 +620,7 @@ export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCv
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadCvUpload>>, TError> }
 /** @summary Short-lived presigned download URL */
 export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCvUpload>>, TError = unknown>(
  id: string,
@@ -624,23 +632,23 @@ export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCv
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadCvUpload>>, TError> }
 /** @summary Short-lived presigned download URL */
 export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCvUpload>>, TError = unknown>(
  id: string,
     params?: DownloadCvUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadCvUpload>>, TError> }
 /** @summary Short-lived presigned download URL */
 export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCvUpload>>, TError = unknown>(
  id: string,
     params?: DownloadCvUploadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCvUpload>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadCvUpload>>, TError> } {
 
   const queryOptions = getDownloadCvUploadQueryOptions(id,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof downloadCvUpload>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -650,7 +658,332 @@ export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCv
 
 
 
-export type getExtractionReviewResponse200 = {
+export type deferMyCvResponse200 = {
+  data: CvDeferResultDto
+  status: 200
+}
+
+export type deferMyCvResponseSuccess = (deferMyCvResponse200) & {
+  headers: Headers;
+};
+;
+
+export type deferMyCvResponse = (deferMyCvResponseSuccess)
+
+export const getDeferMyCvUrl = () => {
+
+
+
+
+  return `/api/v1/me/cv/defer`
+}
+
+/**
+ * @summary Add the CV later; emails an upload link once
+ */
+export const deferMyCv = async ( options?: Parameters<typeof customFetch>[1]): Promise<deferMyCvResponse> => {
+
+  return customFetch<deferMyCvResponse>(getDeferMyCvUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeferMyCvMutationKey = () => ['deferMyCv'] as const;
+
+export const getDeferMyCvMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deferMyCv>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deferMyCv>>, TError,void, TContext> => {
+
+const mutationKey = getDeferMyCvMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deferMyCv>>, void> = () => {
+
+
+          return  deferMyCv(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeferMyCvMutationResult = NonNullable<Awaited<ReturnType<typeof deferMyCv>>>
+
+    export type DeferMyCvMutationError = unknown
+
+
+    /** @summary Add the CV later; emails an upload link once */
+export const useDeferMyCv = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deferMyCv>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deferMyCv>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeferMyCvMutationOptions(options), queryClient);
+    }
+    export type getCvLinkStatusResponse200 = {
+  data: CvLinkStatusDto
+  status: 200
+}
+
+export type getCvLinkStatusResponseSuccess = (getCvLinkStatusResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getCvLinkStatusResponse = (getCvLinkStatusResponseSuccess)
+
+export const getGetCvLinkStatusUrl = () => {
+
+
+
+
+  return `/api/v1/cv-links/status`
+}
+
+/**
+ * @summary What an emailed upload link can still do
+ */
+export const getCvLinkStatus = async (cvLinkTokenDto: CvLinkTokenDto, options?: Parameters<typeof customFetch>[1]): Promise<getCvLinkStatusResponse> => {
+
+  return customFetch<getCvLinkStatusResponse>(getGetCvLinkStatusUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cvLinkTokenDto)
+  }
+);}
+
+
+
+
+
+export const getGetCvLinkStatusMutationKey = () => ['getCvLinkStatus'] as const;
+
+export const getGetCvLinkStatusMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getCvLinkStatus>>, TError,GetCvLinkStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getCvLinkStatus>>, TError,GetCvLinkStatusMutationVariables, TContext> => {
+
+const mutationKey = getGetCvLinkStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getCvLinkStatus>>, GetCvLinkStatusMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  getCvLinkStatus(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetCvLinkStatusMutationResult = NonNullable<Awaited<ReturnType<typeof getCvLinkStatus>>>
+    export type GetCvLinkStatusMutationBody = CvLinkTokenDto
+    export type GetCvLinkStatusMutationError = unknown
+    export type GetCvLinkStatusMutationVariables = {data: CvLinkTokenDto}
+
+    /** @summary What an emailed upload link can still do */
+export const useGetCvLinkStatus = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getCvLinkStatus>>, TError,GetCvLinkStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getCvLinkStatus>>,
+        TError,
+        GetCvLinkStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetCvLinkStatusMutationOptions(options), queryClient);
+    }
+    export type presignCvLinkUploadResponse200 = {
+  data: CvLinkPresignResponseDto
+  status: 200
+}
+
+export type presignCvLinkUploadResponseSuccess = (presignCvLinkUploadResponse200) & {
+  headers: Headers;
+};
+;
+
+export type presignCvLinkUploadResponse = (presignCvLinkUploadResponseSuccess)
+
+export const getPresignCvLinkUploadUrl = () => {
+
+
+
+
+  return `/api/v1/cv-links/uploads`
+}
+
+export const presignCvLinkUpload = async (cvLinkPresignDto: CvLinkPresignDto, options?: Parameters<typeof customFetch>[1]): Promise<presignCvLinkUploadResponse> => {
+
+  return customFetch<presignCvLinkUploadResponse>(getPresignCvLinkUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cvLinkPresignDto)
+  }
+);}
+
+
+
+
+
+export const getPresignCvLinkUploadMutationKey = () => ['presignCvLinkUpload'] as const;
+
+export const getPresignCvLinkUploadMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof presignCvLinkUpload>>, TError,PresignCvLinkUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof presignCvLinkUpload>>, TError,PresignCvLinkUploadMutationVariables, TContext> => {
+
+const mutationKey = getPresignCvLinkUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof presignCvLinkUpload>>, PresignCvLinkUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  presignCvLinkUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PresignCvLinkUploadMutationResult = NonNullable<Awaited<ReturnType<typeof presignCvLinkUpload>>>
+    export type PresignCvLinkUploadMutationBody = CvLinkPresignDto
+    export type PresignCvLinkUploadMutationError = unknown
+    export type PresignCvLinkUploadMutationVariables = {data: CvLinkPresignDto}
+
+    export const usePresignCvLinkUpload = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof presignCvLinkUpload>>, TError,PresignCvLinkUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof presignCvLinkUpload>>,
+        TError,
+        PresignCvLinkUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPresignCvLinkUploadMutationOptions(options), queryClient);
+    }
+    export type completeCvLinkUploadResponse200 = {
+  data: CvLinkUploadStatusDto
+  status: 200
+}
+
+export type completeCvLinkUploadResponseSuccess = (completeCvLinkUploadResponse200) & {
+  headers: Headers;
+};
+;
+
+export type completeCvLinkUploadResponse = (completeCvLinkUploadResponseSuccess)
+
+export const getCompleteCvLinkUploadUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/cv-links/uploads/${id}/complete`
+}
+
+export const completeCvLinkUpload = async (id: string,
+    cvLinkTokenDto: CvLinkTokenDto, options?: Parameters<typeof customFetch>[1]): Promise<completeCvLinkUploadResponse> => {
+
+  return customFetch<completeCvLinkUploadResponse>(getCompleteCvLinkUploadUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cvLinkTokenDto)
+  }
+);}
+
+
+
+
+
+export const getCompleteCvLinkUploadMutationKey = () => ['completeCvLinkUpload'] as const;
+
+export const getCompleteCvLinkUploadMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCvLinkUpload>>, TError,CompleteCvLinkUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeCvLinkUpload>>, TError,CompleteCvLinkUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteCvLinkUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeCvLinkUpload>>, CompleteCvLinkUploadMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  completeCvLinkUpload(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteCvLinkUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeCvLinkUpload>>>
+    export type CompleteCvLinkUploadMutationBody = CvLinkTokenDto
+    export type CompleteCvLinkUploadMutationError = unknown
+    export type CompleteCvLinkUploadMutationVariables = {id: string;data: CvLinkTokenDto}
+
+    export const useCompleteCvLinkUpload = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeCvLinkUpload>>, TError,CompleteCvLinkUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeCvLinkUpload>>,
+        TError,
+        CompleteCvLinkUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteCvLinkUploadMutationOptions(options), queryClient);
+    }
+    export type getExtractionReviewResponse200 = {
   data: ExtractionReviewDto
   status: 200
 }
@@ -689,9 +1022,10 @@ export const getExtractionReview = async (id: string, options?: Parameters<typeo
 
 
 export const getGetExtractionReviewQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/cv/uploads/${id}/extraction`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getExtractionReview>>, unknown>;
     }
 
 
@@ -710,7 +1044,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExtractionReview>>, TError> }
 }
 
 export type GetExtractionReviewQueryResult = NonNullable<Awaited<ReturnType<typeof getExtractionReview>>>
@@ -727,7 +1061,7 @@ export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtr
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExtractionReview>>, TError> }
 /** @summary AI profile suggestions for an uploaded CV */
 export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtractionReview>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData>> & Pick<
@@ -738,21 +1072,21 @@ export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtr
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExtractionReview>>, TError> }
 /** @summary AI profile suggestions for an uploaded CV */
 export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtractionReview>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExtractionReview>>, TError> }
 /** @summary AI profile suggestions for an uploaded CV */
 export function useGetExtractionReview<TData = Awaited<ReturnType<typeof getExtractionReview>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExtractionReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExtractionReview>>, TError> } {
 
   const queryOptions = getGetExtractionReviewQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExtractionReview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
