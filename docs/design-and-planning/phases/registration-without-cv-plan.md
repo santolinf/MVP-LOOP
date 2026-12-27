@@ -1,6 +1,6 @@
 # Registration without a CV to hand (issue #41)
 
-Status: work packages 1 to 4 built on `develop` (26 and 27 December 2026); 5 not started.
+Status: work packages 1 to 4 built on `develop` and package 5 on `mobile` (26 and 27 December 2026).
 Sources: developer brief of 22 December (`LOOP mobile registration developer brief.pdf`), Richard's comment of
 23 December on #41, and the consolidated QA report of 24 December (section 3.3).
 
@@ -111,12 +111,21 @@ your CV" and "Stop these reminders". Rows marked *brief* are the brief's own wor
   code and "Copy link"; a random first-party cookie (`loop_visitor`, 30 days) joins an opened link to the account; Admin
   has a "Funnel" tab, split by source and by device.
 - LinkedIn's share page takes only the address, so the message there is the contractor's own.
-- The app's share sheet still needs its tag (`s=app`, on `mobile`). The app has no registration of its own.
+- The app's share sheet tags its link `app`; its QR code and copy button tag `qr` and `cp`. The app has no registration of
+  its own.
 - Only accounts created after this is deployed are counted.
 - To confirm with Richard: the cookie notice must mention `loop_visitor`, and how long journeys are kept (nothing
   removes them yet).
 
-## 8. Open points
+## 8. How package 5 works
+
+- The app's home shows a "Your status" card for anyone not yet live, with the next action, and flags an unread CV and
+  waiting suggestions. "My CV" shows the reading's progress and outcome.
+- The app has no review and go-live screen: "Finish and go live" opens that page on the website, which may ask them to
+  sign in.
+- Not yet tried on a device or simulator.
+
+## 9. Open points
 
 | # | Question | Proposed answer |
 | --- | --- | --- |
