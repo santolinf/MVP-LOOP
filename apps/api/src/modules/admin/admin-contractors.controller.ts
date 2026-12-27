@@ -9,6 +9,8 @@ import {
   AdminContractorDetailSchema,
   AdminContractorListSchema,
   AdminContractorQuerySchema,
+  AdminCvFollowUpListSchema,
+  AdminCvFollowUpQuerySchema,
   AdminOkSchema,
   AdminQueueQuerySchema,
   AdminQueueSchema,
@@ -29,6 +31,8 @@ class AdminCvLinkDto extends createZodDto(AdminCvLinkSchema) {}
 class AdminPhotoLinkDto extends createZodDto(AdminPhotoLinkSchema) {}
 class AdminSendMessageDto extends createZodDto(AdminSendMessageSchema) {}
 class AdminSendMessageResultDto extends createZodDto(AdminSendMessageResultSchema) {}
+class AdminCvFollowUpQueryDto extends createZodDto(AdminCvFollowUpQuerySchema) {}
+class AdminCvFollowUpListDto extends createZodDto(AdminCvFollowUpListSchema) {}
 class AdminQueueQueryDto extends createZodDto(AdminQueueQuerySchema) {}
 class AdminQueueDto extends createZodDto(AdminQueueSchema) {}
 class AdminResolveCallTaskDto extends createZodDto(AdminResolveCallTaskSchema) {}
@@ -124,6 +128,16 @@ export class AdminAvailabilityController {
   @ApiOkResponse({ type: AdminQueueDto })
   queue(@Query(new ZodValidationPipe(AdminQueueQuerySchema)) q: AdminQueueQueryDto): Promise<AdminQueueDto> {
     return this.svc.queue(q);
+  }
+
+  @Get("cv-follow-ups")
+  @RequirePermission("availability.read")
+  @AuditAccess({ entityType: "Contractor", action: "cv_follow_ups.viewed" })
+  @ApiOperation({ operationId: "adminCvFollowUps", summary: "Who is still to add a CV, who has, and whose could not be read" })
+  @ApiQueries({ name: "stage", enum: ["ALL", "WAITING", "CALL", "UPLOADED", "LIVE", "FLAGGED"] }, ...PAGE_QUERY)
+  @ApiOkResponse({ type: AdminCvFollowUpListDto })
+  cvFollowUps(@Query(new ZodValidationPipe(AdminCvFollowUpQuerySchema)) q: AdminCvFollowUpQueryDto): Promise<AdminCvFollowUpListDto> {
+    return this.svc.cvFollowUps(q);
   }
 
   @Post("call-tasks/:id/resolve")

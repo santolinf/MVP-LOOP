@@ -1542,6 +1542,38 @@
         ]
       }
     },
+    "/api/v1/cv-links/stop-reminders": {
+      "post": {
+        "operationId": "stopCvReminders",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopCvRemindersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopCvRemindersResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop the add-your-CV reminders from an emailed link",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
     "/api/v1/me/cv/defer": {
       "post": {
         "operationId": "deferMyCv",
@@ -2571,6 +2603,61 @@
           }
         },
         "summary": "",
+        "tags": [
+          "admin-availability"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/cv-follow-ups": {
+      "get": {
+        "operationId": "adminCvFollowUps",
+        "parameters": [
+          {
+            "name": "stage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ALL",
+                "WAITING",
+                "CALL",
+                "UPLOADED",
+                "LIVE",
+                "FLAGGED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCvFollowUpListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who is still to add a CV, who has, and whose could not be read",
         "tags": [
           "admin-availability"
         ]
@@ -6487,6 +6574,31 @@
           "status"
         ]
       },
+      "StopCvRemindersDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "StopCvRemindersResultDto": {
+        "type": "object",
+        "properties": {
+          "unsubscribed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unsubscribed"
+        ]
+      },
       "CvDeferResultDto": {
         "type": "object",
         "properties": {
@@ -7810,6 +7922,33 @@
               "createdAt"
             ],
             "nullable": true
+          },
+          "cv": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "NONE",
+                  "PROCESSING",
+                  "UNREADABLE",
+                  "ACCEPTED"
+                ]
+              },
+              "problem": {
+                "type": "string",
+                "enum": [
+                  "AI_FAILED",
+                  "UNREADABLE",
+                  null
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "state",
+              "problem"
+            ]
           }
         },
         "required": [
@@ -7838,7 +7977,8 @@
           "introducer",
           "introductionsMade",
           "events",
-          "openCallTask"
+          "openCallTask",
+          "cv"
         ]
       },
       "AdminCvLinkDto": {
@@ -8165,6 +8305,137 @@
                 "foundingPlace",
                 "unconfirmedSince",
                 "escalationStage",
+                "callTask"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "AdminCvFollowUpListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "firstName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "lastName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "phone": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "live": {
+                  "type": "boolean"
+                },
+                "deferredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "nullable": true
+                },
+                "uploadedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "nullable": true
+                },
+                "cvState": {
+                  "type": "string",
+                  "enum": [
+                    "NONE",
+                    "PROCESSING",
+                    "UNREADABLE",
+                    "ACCEPTED"
+                  ]
+                },
+                "cvProblem": {
+                  "type": "string",
+                  "enum": [
+                    "AI_FAILED",
+                    "UNREADABLE",
+                    null
+                  ],
+                  "nullable": true
+                },
+                "remindersSent": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "remindersStopped": {
+                  "type": "boolean"
+                },
+                "callTask": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "reason",
+                    "createdAt"
+                  ],
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "firstName",
+                "lastName",
+                "email",
+                "phone",
+                "live",
+                "deferredAt",
+                "uploadedAt",
+                "cvState",
+                "cvProblem",
+                "remindersSent",
+                "remindersStopped",
                 "callTask"
               ]
             }

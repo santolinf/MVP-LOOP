@@ -40,7 +40,9 @@ import type {
   EligibilityRequestDto,
   EligibilityResultDto,
   ExtractedFieldDto,
-  ExtractionReviewDto
+  ExtractionReviewDto,
+  StopCvRemindersDto,
+  StopCvRemindersResultDto
 } from '../model';
 
 import { customFetch } from '../../fetcher';
@@ -658,7 +660,90 @@ export function useDownloadCvUpload<TData = Awaited<ReturnType<typeof downloadCv
 
 
 
-export type deferMyCvResponse200 = {
+export type stopCvRemindersResponse200 = {
+  data: StopCvRemindersResultDto
+  status: 200
+}
+
+export type stopCvRemindersResponseSuccess = (stopCvRemindersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type stopCvRemindersResponse = (stopCvRemindersResponseSuccess)
+
+export const getStopCvRemindersUrl = () => {
+
+
+
+
+  return `/api/v1/cv-links/stop-reminders`
+}
+
+/**
+ * @summary Stop the add-your-CV reminders from an emailed link
+ */
+export const stopCvReminders = async (stopCvRemindersDto: StopCvRemindersDto, options?: Parameters<typeof customFetch>[1]): Promise<stopCvRemindersResponse> => {
+
+  return customFetch<stopCvRemindersResponse>(getStopCvRemindersUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stopCvRemindersDto)
+  }
+);}
+
+
+
+
+
+export const getStopCvRemindersMutationKey = () => ['stopCvReminders'] as const;
+
+export const getStopCvRemindersMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stopCvReminders>>, TError,StopCvRemindersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof stopCvReminders>>, TError,StopCvRemindersMutationVariables, TContext> => {
+
+const mutationKey = getStopCvRemindersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof stopCvReminders>>, StopCvRemindersMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  stopCvReminders(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StopCvRemindersMutationResult = NonNullable<Awaited<ReturnType<typeof stopCvReminders>>>
+    export type StopCvRemindersMutationBody = StopCvRemindersDto
+    export type StopCvRemindersMutationError = unknown
+    export type StopCvRemindersMutationVariables = {data: StopCvRemindersDto}
+
+    /** @summary Stop the add-your-CV reminders from an emailed link */
+export const useStopCvReminders = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stopCvReminders>>, TError,StopCvRemindersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof stopCvReminders>>,
+        TError,
+        StopCvRemindersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStopCvRemindersMutationOptions(options), queryClient);
+    }
+    export type deferMyCvResponse200 = {
   data: CvDeferResultDto
   status: 200
 }

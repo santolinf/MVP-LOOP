@@ -83,3 +83,18 @@ test("after a late upload, My LOOP's CV page shows the reading, then the suggest
   await expect(latest.getByRole("link", { name: /Finish and go live/ })).toHaveAttribute("href", "/join/review");
   await page.screenshot({ path: process.env.SHOT ?? "test-results/cv-page.png", fullPage: true });
 });
+
+test("the stop link ends CV reminders only once the button is pressed", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/v1/**", (route) => {
+    const stop = route.request().url().endsWith("/cv-links/stop-reminders");
+    if (stop) calls++;
+    return route.fulfill(json(stop ? { unsubscribed: true } : {}, stop ? 200 : 401));
+  });
+  await page.goto("/stop-reminders?t=someone-at-all.signed-token");
+  const button = page.getByRole("button", { name: "Stop reminders" });
+  await expect(button).toBeVisible();
+  expect(calls).toBe(0);
+  await button.click();
+  await expect(page.getByRole("heading", { name: "Reminders stopped" })).toBeVisible();
+});

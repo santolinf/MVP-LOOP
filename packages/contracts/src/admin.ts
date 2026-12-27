@@ -81,6 +81,9 @@ export const AdminOverviewSchema = z.object({
 });
 export type AdminOverview = z.infer<typeof AdminOverviewSchema>;
 
+export const AdminCvStateSchema = z.enum(["NONE", "PROCESSING", "UNREADABLE", "ACCEPTED"]);
+export const AdminCvProblemSchema = z.enum(["AI_FAILED", "UNREADABLE"]).nullable().meta({ type: "string", nullable: true, enum: ["AI_FAILED", "UNREADABLE"] } as never);
+
 // ---- contractors ----------------------------------------------------------------------------------------------
 
 export const AdminContractorQuerySchema = z.object({
@@ -177,6 +180,8 @@ export const AdminContractorDetailSchema = AdminContractorRowSchema.extend({
   introductionsMade: z.number().int(),
   events: z.array(AdminConfirmationEventSchema),
   openCallTask: z.object({ id: z.string(), reason: z.string(), createdAt: z.string().datetime() }).nullable().meta({ type: "object", nullable: true } as never),
+  /** Issue #41: where their CV stands, and whether the newest one could not be read. */
+  cv: z.object({ state: AdminCvStateSchema, problem: AdminCvProblemSchema }),
 });
 export type AdminContractorDetail = z.infer<typeof AdminContractorDetailSchema>;
 
@@ -194,6 +199,27 @@ export const AdminSendMessageSchema = z
   .object({ templateKey: z.string().max(100).optional(), subject: z.string().trim().min(1).max(150), body: z.string().trim().min(1).max(4000) })
   .strict();
 export const AdminSendMessageResultSchema = z.object({ id: z.string() });
+
+// ---- CV follow-up (issue #41) -------------------------------------------------------------------------------
+
+/** WAITING: chose "Do it later" and has no CV. CALL: has an open call task. FLAGGED: the newest CV could not be read. */
+export const AdminCvFollowUpQuerySchema = z.object({ stage: z.enum(["ALL", "WAITING", "CALL", "UPLOADED", "LIVE", "FLAGGED"]).default("ALL"), ...page });
+export const AdminCvFollowUpItemSchema = z.object({
+  id: z.string(),
+  firstName: nstr(),
+  lastName: nstr(),
+  email: nstr(),
+  phone: nstr(),
+  live: z.boolean(),
+  deferredAt: ndate(),
+  uploadedAt: ndate(),
+  cvState: AdminCvStateSchema,
+  cvProblem: AdminCvProblemSchema,
+  remindersSent: z.number().int(),
+  remindersStopped: z.boolean(),
+  callTask: z.object({ id: z.string(), reason: z.string(), createdAt: z.string().datetime() }).nullable().meta({ type: "object", nullable: true } as never),
+});
+export const AdminCvFollowUpListSchema = z.object({ items: z.array(AdminCvFollowUpItemSchema), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() });
 
 // ---- availability queue ---------------------------------------------------------------------------------------
 

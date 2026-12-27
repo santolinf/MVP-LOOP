@@ -74,6 +74,7 @@ const detail = (id: string, over: Record<string, unknown> = {}) => ({
   introductionsMade: 0,
   events: [],
   openCallTask: null,
+  cv: { state: "ACCEPTED", problem: "AI_FAILED" },
   ...over,
 });
 
@@ -249,4 +250,25 @@ test.describe("Admin QA regressions (ADM-01 to ADM-07)", () => {
     await page.getByRole("button", { name: "Confirm on behalf" }).click();
     await expect(page.getByText("Confirmed on their behalf.")).toHaveCount(0);
   });
+});
+
+test("issue #41: the CV follow-up tab lists who to chase, with a number to call", async ({ page }) => {
+  const item = {
+    id: "c9", firstName: "Ria", lastName: "Cole", email: "ria@example.com", phone: "+447700900021", live: false, deferredAt: "2026-12-01T10:00:00.000Z",
+    uploadedAt: null, cvState: "NONE", cvProblem: null, remindersSent: 8, remindersStopped: false, callTask: { id: "t1", reason: "CV_MISSING", createdAt: "2026-12-09T10:00:00.000Z" },
+  };
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    const body =
+      path === "/admin/auth/me"
+        ? { id: "s1", email: "ops@example.com", role: "SUPER_ADMIN", permissions: ["availability.read", "availability.manage_tasks"] }
+        : path === "/admin/availability/cv-follow-ups"
+          ? { items: [item], total: 1, page: 1, pageSize: 25 }
+          : {};
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  await page.goto(`${ADMIN}#cv`);
+  await expect(page.getByRole("heading", { name: "CV follow-up" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Ria Cole/ })).toContainText("+447700900021");
+  await expect(page.getByRole("button", { name: "Mark called" })).toBeVisible();
 });

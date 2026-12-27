@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import type { AdminContractorDetailDtoColour } from './adminContractorDetailDtoColour';
+import type { AdminContractorDetailDtoCv } from './adminContractorDetailDtoCv';
 import type { AdminContractorDetailDtoEventsItem } from './adminContractorDetailDtoEventsItem';
 import type { AdminContractorDetailDtoIntroducer } from './adminContractorDetailDtoIntroducer';
 import type { AdminContractorDetailDtoOpenCallTask } from './adminContractorDetailDtoOpenCallTask';
@@ -67,4 +68,5 @@ export interface AdminContractorDetailDto {
   events: AdminContractorDetailDtoEventsItem[];
   /** @nullable */
   openCallTask: AdminContractorDetailDtoOpenCallTask;
+  cv: AdminContractorDetailDtoCv;
 }

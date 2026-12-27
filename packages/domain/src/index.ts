@@ -22,3 +22,4 @@ export * from "./preferences/index.js";
 export * from "./notice/index.js";
 export * from "./registration/index.js";
 export * from "./cv-status/index.js";
+export * from "./cv-reminders/index.js";

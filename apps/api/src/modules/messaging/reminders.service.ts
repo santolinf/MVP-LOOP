@@ -189,6 +189,8 @@ export class RemindersService {
       },
       cfg.config,
     );
+    // Issue #41: an account that is not live yet is chased to finish, not to review a profile or CV it has not completed.
+    const applicable = c.live ? planned : planned.filter((p) => p.type !== "PROFILE_REVIEW" && p.type !== "CV_REVIEW");
     const answeredOn = c.lastConfirmedAt ? londonDate(c.lastConfirmedAt) : null;
     const endOn = c.contractEndDate ? londonDate(c.contractEndDate) : null;
     // A prompt is answered by any confirmation on or after its day. The end-date ask and its +3/+7 follow-ups are answered
@@ -199,7 +201,7 @@ export class RemindersService {
       if (p.type === "CONTRACT_END_DATE" || p.type === "CONTRACT_END_FOLLOW_UP") return endOn !== null && endOn <= answeredOn;
       return false;
     };
-    return { effective: planned.filter((p) => !satisfied(p)), satisfiedKeys: new Set(planned.filter(satisfied).map((p) => p.dedupeKey)) };
+    return { effective: applicable.filter((p) => !satisfied(p)), satisfiedKeys: new Set(applicable.filter(satisfied).map((p) => p.dedupeKey)) };
   }
 
   /** Inserts what is missing (idempotent by contractor + dedupeKey) and cancels pending rows that are no longer planned. */

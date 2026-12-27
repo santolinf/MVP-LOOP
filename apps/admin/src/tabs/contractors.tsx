@@ -186,6 +186,7 @@ function Detail({ id, can, onClose }: { id: string; can: (p: string) => boolean;
             <dt>Introductions made</dt><dd>{c.introductionsMade}</dd>
             <dt>Founding place</dt><dd>{c.foundingPlace ?? "—"}</dd>
             <dt>Escalation</dt><dd>{c.escalationStage ?? "None"}{c.openCallTask ? " · call task open" : ""}</dd>
+            <dt>CV</dt><dd>{c.cv.problem === "UNREADABLE" ? "⚠ No text could be read from the newest file" : c.cv.problem === "AI_FAILED" ? "⚠ Saved, but not read automatically" : c.cv.state === "NONE" ? "Not added" : c.cv.state === "PROCESSING" ? "Being read" : "Added"}</dd>
           </dl>
           <h4>Professional profile</h4>
           {photoUrl ? <img src={photoUrl} alt="Profile photograph" width={96} height={96} /> : null}

@@ -19,7 +19,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  * Sign-in endpoints take no session, so a stale cookie must not trip the CSRF check. The confirm-link, CV upload link, unsubscribe and webhook
  * endpoints carry their own credential (link token / shared secret) instead of a session.
  */
-const CSRF_EXEMPT = /\/(auth\/(otp\/(request|verify)|token\/refresh|return-target)|confirm-links\/redeem|cv-links\/(status|uploads(\/[^/?]+\/complete)?)|unsubscribe|webhooks\/postmark)(\?|$)/;
+const CSRF_EXEMPT = /\/(auth\/(otp\/(request|verify)|token\/refresh|return-target)|confirm-links\/redeem|cv-links\/(status|stop-reminders|uploads(\/[^/?]+\/complete)?)|unsubscribe|webhooks\/postmark)(\?|$)/;
 
 function header(req: AuthRequest, name: string): string | undefined {
   const v = req.headers[name];

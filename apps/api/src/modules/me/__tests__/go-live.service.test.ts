@@ -72,7 +72,7 @@ function ready(over: { c?: object; fields?: object[]; elig?: number; active?: Co
 
 /** One stored CV whose reading ended this way; none at all with `null`. */
 function cv(status: string | null, error: string | null = null) {
-  db.cvUpload.findMany.mockResolvedValue(status ? [{ id: "u1", createdAt: now, completedAt: now }] : []);
+  db.cvUpload.findMany.mockResolvedValue(status ? [{ id: "u1", contractorId: "c1", createdAt: now, completedAt: now }] : []);
   db.extractionRun.findMany.mockResolvedValue(status ? [{ cvUploadId: "u1", status, error, createdAt: now }] : []);
 }
 

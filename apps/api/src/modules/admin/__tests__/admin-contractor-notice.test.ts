@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({
   referral: { findUnique: vi.fn(async () => null), count: vi.fn(async () => 0) },
   confirmationEvent: { findMany: vi.fn(async () => []) },
   manualCallTask: { findFirst: vi.fn(async () => null) },
+  cvUpload: { findMany: vi.fn(async () => []) },
   contractorJoinProfile: { findUnique: vi.fn(async () => h.join) },
   contractorProfileDetails: { findUnique: vi.fn(async () => null) },
   confirmedProfileField: { findMany: vi.fn(async () => []) },
