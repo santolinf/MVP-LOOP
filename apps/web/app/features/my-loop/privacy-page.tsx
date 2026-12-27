@@ -112,7 +112,7 @@ function Consents() {
           <input type="checkbox" className="mt-0.5 accent-lime" checked={c.granted} disabled={update.isPending} onChange={(e) => toggle(c, e.target.checked)} />
           <span>
             {c.wording}
-            <span className="ml-2 text-[#89a4b5]">{c.required ? "(needed to be LIVE)" : "(optional)"}</span>
+            {c.required ? null : <span className="ml-2 text-[#89a4b5]">(optional)</span>}
           </span>
         </label>
       ))}

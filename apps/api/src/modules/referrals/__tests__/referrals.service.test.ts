@@ -23,7 +23,7 @@ describe("ReferralsService", () => {
     db.contractor.findUnique.mockResolvedValue({ referralCode: "ABCD2345" });
     const link = await make().link("c1");
     expect(link.code).toBe("ABCD2345");
-    expect(link.url).toContain("ref=ABCD2345");
+    expect(link.url).toContain("/?ref=ABCD2345");
     expect(db.contractor.update).not.toHaveBeenCalled();
   });
 
