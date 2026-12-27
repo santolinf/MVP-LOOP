@@ -1,4 +1,4 @@
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetFoundingStatus, useGetJoinProfile, useGetMe, useGetReferralLink, useListLoopMessages, useListReferrals, type MeDto } from "@loop/api-client";
@@ -11,10 +11,11 @@ import { Page, useToast } from "../../src/components/page";
 import { NoticeSummary } from "../../src/components/notice-summary";
 import { StatusSummary } from "../../src/components/status";
 import { YourStatus } from "../../src/components/your-status";
+import { stillGreyNotice } from "../../src/availability/situation";
 import { copyInvite, shareInvite } from "../../src/referrals";
 import { colours, styles } from "../../src/theme";
 
-function Availability({ me, onConfirmed }: { me: MeDto; onConfirmed: () => void }) {
+function Availability({ me, onConfirmed }: { me: MeDto; onConfirmed: (colour: MeDto["availability"]["colour"]) => void }) {
   // Only a permanent employee has a notice period. Shown as the server worked it out, so it moves on each day.
   const join = useGetJoinProfile({ query: { enabled: me.employment === "PERMANENT" } });
   const notice = join.data?.data;
@@ -73,6 +74,17 @@ function YourLoop({ me }: { me: MeDto }) {
   );
 }
 
+/** Still grey: an alert, so there is time to read it and a way to go and update. */
+function stillGrey(colour: MeDto["availability"]["colour"]): boolean {
+  const notice = stillGreyNotice(colour);
+  if (!notice) return false;
+  Alert.alert(notice.title, notice.message, [
+    { text: "Later", style: "cancel" },
+    { text: "Update availability", onPress: () => router.push("/availability") },
+  ]);
+  return true;
+}
+
 export default function Home() {
   const me = useGetMe();
   const qc = useQueryClient();
@@ -100,7 +112,12 @@ export default function Home() {
       {data ? (
         <>
           <YourStatus />
-          <Availability me={data} onConfirmed={() => showToast("Availability confirmed. You're up to date.")} />
+          <Availability
+            me={data}
+            onConfirmed={(colour) => {
+              if (!stillGrey(colour)) showToast("Availability confirmed. You're up to date.");
+            }}
+          />
           <Network onCopied={() => showToast("Personal link copied")} />
           <YourLoop me={data} />
         </>

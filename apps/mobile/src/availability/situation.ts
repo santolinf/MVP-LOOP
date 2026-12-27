@@ -67,3 +67,12 @@ export function formProblem(v: FormValues, now: Date): string | null {
   const subject = issue.field === "availableFrom" ? "the date you are available from" : "your expected contract end date";
   return issue.message.includes("past") ? `Choose today or a future date for ${subject}.` : `Choose ${subject} within the next three years.`;
 }
+
+/**
+ * What to say after "Still correct". The server's colour decides: on a contract's end date it stays grey, so the app must
+ * not claim the contractor is up to date (issue #80).
+ */
+export const stillGreyNotice = (colour: Me["availability"]["colour"]) =>
+  colour === "GREY"
+    ? { title: "Check-in recorded", message: "Your check-in has been recorded. Please update your availability to show your current status." }
+    : null;

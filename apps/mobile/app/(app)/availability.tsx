@@ -18,7 +18,7 @@ import { MAX_FUTURE_DATE_DAYS, addLondonDays } from "@loop/domain";
 import { noticePatch, savedNotice, type NoticeValue } from "@loop/ui/notice-options";
 import { problemMessage } from "../../src/api/problem";
 import { formatLongDay } from "../../src/availability/dates";
-import { endDatePassed, formProblem, toRequest, type FormValues, type Situation } from "../../src/availability/situation";
+import { endDatePassed, formProblem, stillGreyNotice, toRequest, type FormValues, type Situation } from "../../src/availability/situation";
 import { Button } from "../../src/components/button";
 import { ConfirmButton } from "../../src/components/confirm-button";
 import { DateField } from "../../src/components/date-field";
@@ -151,6 +151,7 @@ export default function Availability() {
   const failed = me.error ?? join.error;
   const [change, setChange] = useState<Change | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [doneTitle, setDoneTitle] = useState("✓ Updated");
   const data = me.data?.data;
   const stored = join.data?.data;
   const inContract = data?.employment === "CONTRACTING" && data.contractEndDate !== null && !endDatePassed(data, new Date());
@@ -162,7 +163,7 @@ export default function Availability() {
         failed ? null : <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" />
       ) : done ? (
         <Card style={styles.heroCard}>
-          <Text accessibilityRole="header" style={styles.headline}>✓ Updated</Text>
+          <Text accessibilityRole="header" style={styles.headline}>{doneTitle}</Text>
           <Text accessibilityLiveRegion="polite" style={styles.text}>{done}</Text>
           <Button label="BACK TO MY LOOP" onPress={() => router.back()} />
           <Button secondary label="MAKE ANOTHER CHANGE" onPress={() => setDone(null)} />
@@ -173,6 +174,7 @@ export default function Availability() {
           me={data}
           profile={stored}
           onSaved={(message) => {
+            setDoneTitle("✓ Updated");
             setChange(null);
             setDone(message);
           }}
@@ -183,7 +185,14 @@ export default function Availability() {
           <Card label="YOUR CURRENT STATUS">
             <StatusSummary me={data} />
             {data.employment === "PERMANENT" ? <NoticeSummary profile={stored} /> : null}
-            <ConfirmButton me={data} onDone={() => setDone("Your availability has been confirmed. No changes needed.")} />
+            <ConfirmButton
+              me={data}
+              onDone={(colour) => {
+                const notice = stillGreyNotice(colour);
+                setDoneTitle(notice?.title ?? "✓ Updated");
+                setDone(notice?.message ?? "Your availability has been confirmed. No changes needed.");
+              }}
+            />
           </Card>
           <View>
             <Text accessibilityRole="header" style={styles.label}>WHAT HAS CHANGED?</Text>

@@ -63,7 +63,7 @@ export default function Settings() {
       <Row
         first={first}
         title={TITLES[purpose]}
-        detail={`${c.wording}${c.required ? " Needed to be LIVE." : ""}`}
+        detail={c.wording}
         right={
           <Switch accessibilityLabel={c.wording} disabled={update.isPending} value={c.granted} trackColor={{ true: colours.lime }} onValueChange={(v) => toggle(c, v)} />
         }
@@ -100,7 +100,7 @@ export default function Settings() {
 
       <Card label="ACCOUNT & SECURITY">
         <Row first title="Sign-in" detail="Passwordless — verify your email with a one-time code." action="Details" onPress={() => setInfo("signin")} />
-        <Row title="Account details" detail="Update your contact details in My Profile." action="Edit" onPress={() => router.push("/profile")} />
+        <Row title="Account details" detail="To change your email address or mobile number, email support@join-loop.com." />
         <Row title="Sign out" detail="End your session on this device." action="Sign out" onPress={confirmSignOut} />
       </Card>
 

@@ -9,7 +9,8 @@ import { styles } from "../theme";
 import { Button } from "./button";
 
 /** "Still correct": repeats what is on record. Hidden when nothing on record is safe to repeat. */
-export function ConfirmButton({ me, onDone }: { me: MeDto; onDone?: () => void }) {
+/** `onDone` is told the status the server returned, which may still be grey. */
+export function ConfirmButton({ me, onDone }: { me: MeDto; onDone?: (colour: MeDto["availability"]["colour"]) => void }) {
   const qc = useQueryClient();
   const [idempotencyKey, setIdempotencyKey] = useState(() => Crypto.randomUUID());
   const confirm = useConfirmAvailability({ request: { headers: { "Idempotency-Key": idempotencyKey } } });
@@ -18,10 +19,10 @@ export function ConfirmButton({ me, onDone }: { me: MeDto; onDone?: () => void }
   async function press() {
     if (!unchanged || confirm.isPending) return;
     try {
-      await confirm.mutateAsync({ data: unchanged });
+      const result = await confirm.mutateAsync({ data: unchanged });
       setIdempotencyKey(Crypto.randomUUID());
       await qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
-      onDone?.();
+      onDone?.((result.data as MeDto).availability.colour);
     } catch {
       // Shown from `confirm.error`.
     }
