@@ -4,6 +4,7 @@
  * LOOP API
  * OpenAPI spec version: 1
  */
+import type { RedeemConfirmLinkResultDtoColour } from './redeemConfirmLinkResultDtoColour';
 import type { RedeemConfirmLinkResultDtoOutcome } from './redeemConfirmLinkResultDtoOutcome';
 import type { RedeemConfirmLinkResultDtoReason } from './redeemConfirmLinkResultDtoReason';
 import type { RedeemConfirmLinkResultDtoReturnTarget } from './redeemConfirmLinkResultDtoReturnTarget';
@@ -14,4 +15,6 @@ export interface RedeemConfirmLinkResultDto {
   reason: RedeemConfirmLinkResultDtoReason;
   /** @nullable */
   returnTarget: RedeemConfirmLinkResultDtoReturnTarget;
+  /** @nullable */
+  colour: RedeemConfirmLinkResultDtoColour;
 }

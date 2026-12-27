@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // The one-touch "still the same" link in reminder emails (B4). The API is stubbed; its rules have their own tests.
 const TOKEN = "e2e-confirm-token-0123456789abcdefghij";
 
-type Result = { outcome: string; reason: string | null; returnTarget: string | null };
+type Result = { outcome: string; reason: string | null; returnTarget: string | null; colour: string | null };
 
 /** Stubs every API call and returns the bodies sent to the redeem endpoint. */
 async function stubApi(page: Page, result: Result): Promise<unknown[]> {
@@ -19,7 +19,7 @@ async function stubApi(page: Page, result: Result): Promise<unknown[]> {
 }
 
 test("confirms only after the button is pressed", async ({ page }) => {
-  const redeemed = await stubApi(page, { outcome: "CONFIRMED", reason: null, returnTarget: null });
+  const redeemed = await stubApi(page, { outcome: "CONFIRMED", reason: null, returnTarget: null, colour: "LIME" });
   await page.goto(`/confirm?t=${TOKEN}`);
 
   const button = page.getByRole("button", { name: "Yes, nothing has changed" });
@@ -33,8 +33,17 @@ test("confirms only after the button is pressed", async ({ page }) => {
   expect(redeemed).toEqual([{ token: TOKEN }]);
 });
 
+test("says only that the check-in was recorded while the status stays grey", async ({ page }) => {
+  await stubApi(page, { outcome: "CONFIRMED", reason: null, returnTarget: null, colour: "GREY" });
+  await page.goto(`/confirm?t=${TOKEN}`);
+  await page.getByRole("button", { name: "Yes, nothing has changed" }).click();
+
+  await expect(page.getByRole("status")).toContainText("Please update your availability");
+  await expect(page.getByText("up to date")).toHaveCount(0);
+});
+
 test("a used link sends the contractor through sign-in to availability", async ({ page }) => {
-  await stubApi(page, { outcome: "SIGN_IN_REQUIRED", reason: "USED", returnTarget: "AVAILABILITY" });
+  await stubApi(page, { outcome: "SIGN_IN_REQUIRED", reason: "USED", returnTarget: "AVAILABILITY", colour: null });
   await page.goto(`/confirm?t=${TOKEN}`);
   await page.getByRole("button", { name: "Yes, nothing has changed" }).click();
 
@@ -44,7 +53,7 @@ test("a used link sends the contractor through sign-in to availability", async (
 });
 
 test("a link with no token offers sign-in without calling the API", async ({ page }) => {
-  const redeemed = await stubApi(page, { outcome: "CONFIRMED", reason: null, returnTarget: null });
+  const redeemed = await stubApi(page, { outcome: "CONFIRMED", reason: null, returnTarget: null, colour: "LIME" });
   await page.goto("/confirm");
 
   await expect(page.getByRole("status")).toContainText("isn't valid");

@@ -85,3 +85,32 @@ test("the Privacy page lets a visitor stop being counted, and undo it", async ({
   await expect(page.getByRole("button", { name: "Don’t count my visit" })).toBeVisible();
   expect(counted).toBe(true);
 });
+
+// Issue #80: invitation links open the homepage, so the code has to survive the walk to registration.
+test("an introduction link opened on the homepage reaches registration with its code", async ({ page }) => {
+  const bodies: { referralCode?: string }[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const request = route.request();
+    const isCodeRequest = request.method() === "POST" && request.postData()?.includes('"REGISTER"');
+    if (isCodeRequest) bodies.push(request.postDataJSON());
+    return route.fulfill({
+      status: isCodeRequest ? 200 : 401,
+      contentType: "application/json",
+      body: JSON.stringify(isCodeRequest ? { expiresInSeconds: 600 } : {}),
+    });
+  });
+  await page.goto("/?ref=abcd2345");
+  // No waiting: an early tap, before the page hydrates, must not lose the code.
+  await page.getByRole("link", { name: /^Join LOOP/ }).first().click();
+  await page.getByRole("group", { name: /UK based/ }).getByLabel("Yes").check();
+  await page.getByRole("group", { name: /right to work/ }).getByLabel("Yes").check();
+  await page.getByRole("button", { name: /Continue/ }).click();
+  await page.getByLabel("Full name").fill("Ada Lovelace");
+  await page.getByLabel("Email address").fill("ada@example.com");
+  await page.getByLabel("Mobile number").fill("07700 900123");
+  const asked = page.getByRole("group", { name: "Did someone introduce you to LOOP?" });
+  if (await asked.isVisible()) await asked.getByLabel("No").check();
+  await page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/).check();
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect.poll(() => bodies[0]?.referralCode).toBe("ABCD2345");
+});
