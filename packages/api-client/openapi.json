@@ -5978,12 +5978,25 @@
               null
             ],
             "nullable": true
+          },
+          "colour": {
+            "type": "string",
+            "enum": [
+              "LIME",
+              "ORANGE",
+              "RED",
+              "BLUE",
+              "GREY",
+              null
+            ],
+            "nullable": true
           }
         },
         "required": [
           "outcome",
           "reason",
-          "returnTarget"
+          "returnTarget",
+          "colour"
         ]
       },
       "LoopMessageListDto": {

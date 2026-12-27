@@ -11,7 +11,7 @@ import { MeService } from "./me.service.js";
 class RedeemConfirmLinkDto extends createZodDto(RedeemConfirmLinkRequestSchema) {}
 class RedeemConfirmLinkResultDto extends createZodDto(RedeemConfirmLinkResultSchema) {}
 
-const SIGN_IN: Omit<RedeemConfirmLinkResult, "reason"> = { outcome: "SIGN_IN_REQUIRED", returnTarget: "AVAILABILITY" };
+const SIGN_IN: Omit<RedeemConfirmLinkResult, "reason"> = { outcome: "SIGN_IN_REQUIRED", returnTarget: "AVAILABILITY", colour: null };
 
 /**
  * Redeems a one-touch "still the same" email link. The token is the only credential, so this is public (and exempt from
@@ -37,12 +37,13 @@ export class ConfirmLinkController {
     const claim = await this.links.claim(body.token, now);
     if (!claim.ok) return { ...SIGN_IN, reason: claim.reason };
 
+    let confirmed;
     try {
       const c = await prisma.contractor.findUnique({ where: { id: claim.contractorId } });
       if (!c?.employmentSituation) throw new Error("contractor no longer confirmable");
       // A start date that has already passed means "available now" and cannot be re-submitted as a past date.
       const from = c.availableFrom && londonDate(c.availableFrom) >= londonDate(now) ? londonDate(c.availableFrom) : null;
-      await this.me.confirmAvailability(
+      confirmed = await this.me.confirmAvailability(
         c.id,
         { employment: c.employmentSituation, availableFrom: from, contractEndDate: c.contractEndDate ? londonDate(c.contractEndDate) : null },
         now,
@@ -53,6 +54,6 @@ export class ConfirmLinkController {
       return { ...SIGN_IN, reason: "FACTS_CHANGED" };
     }
     await this.inbox.notify(claim.contractorId, "CONFIRMATION", "Availability confirmed", "You confirmed your availability from an email link.", "MY_LOOP");
-    return { outcome: "CONFIRMED", reason: null, returnTarget: null };
+    return { outcome: "CONFIRMED", reason: null, returnTarget: null, colour: confirmed.availability.colour };
   }
 }

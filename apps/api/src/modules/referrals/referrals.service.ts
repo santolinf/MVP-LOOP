@@ -78,9 +78,10 @@ export class ReferralsService {
       }
     }
     if (!code) throw new Error("Could not allocate a referral code");
-    // Links and QR codes always go to V33 web registration, never to an app.
+    // Links and QR codes always go to the website, never to an app. The homepage, so people can see what LOOP is before
+    // joining; the code is kept from any page. Older /join?ref= links still work.
     const base = process.env.PUBLIC_BASE_URL ?? "http://localhost:5173";
-    return { code, url: `${base}/join?ref=${code}` };
+    return { code, url: `${base}/?ref=${code}` };
   }
 
   async list(id: string): Promise<ReferralList> {

@@ -2,6 +2,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { SiteFooter } from "./components/site-footer";
 import { SiteHeader } from "./components/site-header";
 import { ReferralAttribution } from "./features/referrals/referral-attribution";
+import { CAPTURE_SCRIPT } from "./features/referrals/referral-capture";
 import { Providers } from "./providers";
 import "./app.css";
 
@@ -12,6 +13,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#090c13" />
+        <script dangerouslySetInnerHTML={{ __html: CAPTURE_SCRIPT }} />
         <Meta />
         <Links />
       </head>

@@ -21,14 +21,20 @@ beforeEach(() => {
     contractEndDate: null,
   };
   links.claim.mockResolvedValue({ ok: true, contractorId: "c1" });
+  me.confirmAvailability.mockResolvedValue({ availability: { colour: "LIME" } });
 });
 
 describe("POST /confirm-links/redeem", () => {
   it("confirms the facts already on file as an EMAIL_LINK confirmation and records a notification", async () => {
-    expect(await controller.redeem(body, NOW)).toEqual({ outcome: "CONFIRMED", reason: null, returnTarget: null });
+    expect(await controller.redeem(body, NOW)).toEqual({ outcome: "CONFIRMED", reason: null, returnTarget: null, colour: "LIME" });
     // A start date in the past means "available now", so it is re-sent as no start date rather than a past date.
     expect(me.confirmAvailability).toHaveBeenCalledWith("c1", { employment: "BETWEEN_CONTRACTS", availableFrom: null, contractEndDate: null }, NOW, "EMAIL_LINK");
     expect(inbox.notify).toHaveBeenCalledWith("c1", "CONFIRMATION", expect.any(String), expect.any(String), "MY_LOOP");
+  });
+
+  it("reports a status that is still grey after confirming, as on a contract's end date", async () => {
+    me.confirmAvailability.mockResolvedValue({ availability: { colour: "GREY" } });
+    expect(await controller.redeem(body, NOW)).toMatchObject({ outcome: "CONFIRMED", colour: "GREY" });
   });
 
   it("keeps a future start date as it is", async () => {
@@ -39,7 +45,7 @@ describe("POST /confirm-links/redeem", () => {
 
   it.each(["INVALID", "USED", "EXPIRED", "FACTS_CHANGED", "END_DATE_PASSED"] as const)("sends %s to sign-in and changes nothing", async (reason) => {
     links.claim.mockResolvedValue({ ok: false, reason });
-    expect(await controller.redeem(body, NOW)).toEqual({ outcome: "SIGN_IN_REQUIRED", reason, returnTarget: "AVAILABILITY" });
+    expect(await controller.redeem(body, NOW)).toEqual({ outcome: "SIGN_IN_REQUIRED", reason, returnTarget: "AVAILABILITY", colour: null });
     expect(me.confirmAvailability).not.toHaveBeenCalled();
     expect(inbox.notify).not.toHaveBeenCalled();
   });

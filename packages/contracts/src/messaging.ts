@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AvailabilityColourSchema } from "./common.js";
 
 /** Phase 8: LOOP team messages and system notifications are separate stores, both shown in My LOOP. */
 export const LoopMessageSchema = z.object({
@@ -42,6 +43,8 @@ export const RedeemConfirmLinkResultSchema = z.object({
   outcome: z.enum(["CONFIRMED", "SIGN_IN_REQUIRED"]),
   reason: z.enum(["INVALID", "USED", "EXPIRED", "FACTS_CHANGED", "END_DATE_PASSED"]).nullable(),
   returnTarget: z.enum(["AVAILABILITY"]).nullable(),
+  /** The status after confirming, so the page does not claim "up to date" while it is still grey. */
+  colour: AvailabilityColourSchema.nullable(),
 });
 export type RedeemConfirmLinkResult = z.infer<typeof RedeemConfirmLinkResultSchema>;
 

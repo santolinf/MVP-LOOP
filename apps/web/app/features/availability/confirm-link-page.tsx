@@ -55,6 +55,18 @@ export function ConfirmLinkPage() {
 
   if (!request.success) return <ConfirmLinkFallback reason="INVALID" />;
   if (result?.outcome === "SIGN_IN_REQUIRED") return <ConfirmLinkFallback reason={result.reason ?? "INVALID"} />;
+  if (result?.outcome === "CONFIRMED" && result.colour === "GREY") {
+    return (
+      <Frame title="Check-in recorded">
+        <p role="status" className="mb-6 text-fg">
+          Your check-in has been recorded. Please update your availability to show your current status.
+        </p>
+        <Link to={signInPathFor("/my-loop/availability")} className={BTN_SOLID}>
+          Update my availability
+        </Link>
+      </Frame>
+    );
+  }
   if (result?.outcome === "CONFIRMED") {
     return (
       <Frame title="Availability confirmed">

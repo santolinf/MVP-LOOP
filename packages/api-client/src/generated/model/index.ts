@@ -317,6 +317,7 @@ export * from './publicConfigDtoFlags';
 export * from './publicConfigDtoFounding';
 export * from './redeemConfirmLinkDto';
 export * from './redeemConfirmLinkResultDto';
+export * from './redeemConfirmLinkResultDtoColour';
 export * from './redeemConfirmLinkResultDtoOutcome';
 export * from './redeemConfirmLinkResultDtoReason';
 export * from './redeemConfirmLinkResultDtoReturnTarget';

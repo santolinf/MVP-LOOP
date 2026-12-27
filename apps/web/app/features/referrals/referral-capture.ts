@@ -20,6 +20,12 @@ function readCookie(): string | null {
   return value && CODE.test(value) ? value : null;
 }
 
+/**
+ * The same capture as below, run from <head> before the page hydrates. Invitation links open the homepage, and a tap on
+ * "Join" before hydration is a full page load that drops ?ref=. Built as a fixed string so the CSP can hash it.
+ */
+export const CAPTURE_SCRIPT = `(function(){try{var r=new URLSearchParams(location.search).get("ref");if(!r||!/${CODE.source}/.test(r))return;var c=r.toUpperCase();try{localStorage.setItem("${KEY}",c)}catch(e){}document.cookie="${KEY}="+c+"; Max-Age=${MAX_AGE_SECONDS}; Path=/; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"")}catch(e){}})()`;
+
 export function captureReferralFromUrl() {
   if (typeof window === "undefined") return;
   const ref = new URLSearchParams(window.location.search).get("ref");
