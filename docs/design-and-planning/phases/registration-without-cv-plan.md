@@ -83,8 +83,8 @@ a real email provider (B1 and B2 in [contractor-beta-qa-record](contractor-beta-
 - A file with no text in it is emailed about once, however it was uploaded.
 - On day 8 a call task is raised. Admin has a "CV follow-up" tab, and a contractor's page shows the CV flag.
 - Accounts that are not live no longer get the 90-day profile review or the CV review reminder.
-- Someone who closes the browser at the CV step without choosing "Do it later" gets no CV reminders (the brief starts
-  them from the upload link).
+- Someone who leaves at the CV step without choosing "Do it later" gets the same reminders and call task, counted from
+  when the account was made (Richard, 27 December).
 
 ### Reminder wording, for Richard to approve
 
@@ -125,9 +125,34 @@ your CV" and "Stop these reminders". Rows marked *brief* are the brief's own wor
   sign in.
 - Not yet tried on a device or simulator.
 
-## 9. Open points
+## 9. Richard's answers, 27 December
 
-| # | Question | Proposed answer |
-| --- | --- | --- |
-| 3 | How long are holding records, and accounts with no CV, kept? The privacy notice must say | Holding records 30 days; accounts, Richard to choose |
-| 4 | Wording for eight reminders. The brief has three, and Richard wants urgency about the 7 days | Draft from the brief's three for Richard to approve |
+| Question | Answer |
+| --- | --- |
+| Reminder wording, and up to nine emails in a week | Approved |
+| No CV | Not live; reminders as above. Kept as built: the other steps can be filled in meanwhile |
+| People who leave at the CV step | Chase them in the same way |
+| Cookie notice | Happy; draft it |
+| Retention | 30 days for all |
+| Email service | Happy for it to be set up |
+
+How retention works:
+
+- **No CV and never live:** emailed on day 27, erased on day 30 (never less than three days after the warning). Accounts
+  that existed before this release get 30 days from the release. An account that has been live is never erased this way.
+- **Funnel journeys:** after 30 days each is added to a monthly total and deleted. A step taken after that is not
+  counted. The 90-day and all-time views include whole months.
+- **Unconfirmed sign-ups:** 30 days, as before.
+
+Still for Richard to approve: the deletion warning email, and the two paragraphs added to the Privacy Notice
+("How long we keep information" and "Cookies").
+
+Added 27 December: "Don't count my visit" in the Privacy Notice's Cookies section, with no pop-up. It deletes the
+visitor cookie and that visit's record, and sets `loop_no_count` so nothing more is recorded from that browser.
+
+Email still to do: an account with the provider (Postmark has an adapter) in the business's name, DNS records for the
+sending domain, and the token and webhook secret in the environment.
+
+## 10. Open points
+
+None beyond those above.

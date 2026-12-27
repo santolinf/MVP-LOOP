@@ -111,6 +111,61 @@ describe("reminders to add a CV", () => {
   });
 });
 
+describe("people who leave at the CV step, and accounts that never add one", () => {
+  const day = 86_400_000;
+  const settings = { baseUrl: "https://loop.test", secret: "test-secret-at-least-32-characters-long" };
+  const sender = { send: async (to: string, message: { text: string; subject: string }) => void sent.push({ to, text: `${message.subject}\n${message.text}` }) };
+  const to = (email: string) => sent.filter((m) => m.to === email);
+
+  it("reminds someone who never chose “Do it later”, from when the account was made", async () => {
+    const { AuditService } = await import("../../../common/audit.service.js");
+    const { CvReminderService } = await import("../cv-reminder.service.js");
+    const createdAt = new Date("2027-02-01T10:00:00Z");
+    await prisma.contractor.create({ data: { email: "left@example.com", phone: "+447700900031", createdAt } });
+    await new CvReminderService(new AuditService(), later, sender as never, settings).run(new Date("2027-02-01T11:00:00Z"));
+    expect(to("left@example.com")).toHaveLength(1);
+  });
+
+  it("warns, then erases only the account that never had a CV and was never live", async () => {
+    const { AuditService } = await import("../../../common/audit.service.js");
+    const { CvRetentionService } = await import("../cv-retention.service.js");
+    const retention = new CvRetentionService(new AuditService(), later, { delete: async () => undefined } as never, sender as never);
+    // Accounts from the tests above would be due too: put them out of reach.
+    await prisma.contractor.updateMany({ data: { cvRetentionFrom: new Date("2030-01-01T00:00:00Z") } });
+    const from = new Date("2027-03-01T10:00:00Z");
+    const after = (n: number) => new Date(from.getTime() + n * day);
+    const make = (n: number) =>
+      prisma.contractor.create({ data: { email: `old${n}@example.com`, phone: `+44770090004${n}`, createdAt: from, cvRetentionFrom: from } });
+    const [never, withCv, wasLive] = [await make(1), await make(2), await make(3)];
+    await prisma.cvUpload.create({ data: { contractorId: withCv.id, status: "READY", declaredMime: "application/pdf", declaredSize: 10, quarantineKey: "q/3", createdAt: from } });
+    await new AuditService().record({ entityType: "Contractor", entityId: wasLive.id, action: "golive.activated" });
+    const erased = async (id: string) => !!(await prisma.contractor.findUniqueOrThrow({ where: { id } })).erasedAt;
+
+    await retention.run(after(27));
+    await retention.run(after(27));
+    expect(to("old1@example.com")).toHaveLength(1);
+    expect(to("old1@example.com")[0]?.text).toContain("will be deleted on 31 March 2027");
+    expect([...to("old2@example.com"), ...to("old3@example.com")]).toHaveLength(0);
+    await retention.run(after(29));
+    expect(await erased(never.id)).toBe(false);
+    await retention.run(after(30));
+    expect([await erased(never.id), await erased(withCv.id), await erased(wasLive.id)]).toEqual([true, false, false]);
+  });
+
+  it("turns journeys older than 30 days into monthly totals that the report still counts", async () => {
+    const { runFunnelRollup } = await import("../../../jobs/funnel-rollup.job.js");
+    const { AdminOverviewService } = await import("../../admin/admin-overview.service.js");
+    const old = new Date("2026-06-10T10:00:00Z");
+    await prisma.funnelJourney.createMany({ data: [1, 2].map(() => ({ source: "QR", device: "MOBILE", createdAt: old, detailsSavedAt: old })) });
+    const now = new Date("2026-08-01T10:00:00Z");
+    const before = await new AdminOverviewService().funnel("all", now);
+    expect(await runFunnelRollup(now)).toBe(2);
+    expect(await runFunnelRollup(now)).toBe(0);
+    expect(await prisma.funnelTotal.findMany()).toMatchObject([{ month: "2026-06", step: "detailsSavedAt", source: "QR", count: 2 }]);
+    expect((await new AdminOverviewService().funnel("all", now)).steps).toEqual(before.steps);
+  });
+});
+
 describe("over HTTP, with the real application wiring", () => {
   it("serves the link endpoints without a session, and takes a waiting contractor live", async () => {
     const { NestFactory } = await import("@nestjs/core");
@@ -135,6 +190,23 @@ describe("over HTTP, with the real application wiring", () => {
       expect(await prisma.funnelJourney.findFirst({ where: { source: "LINKEDIN" } })).not.toBeNull();
       const { AdminOverviewService } = await import("../../admin/admin-overview.service.js");
       expect((await app.get(AdminOverviewService, { strict: false }).funnel("all")).steps[0]?.total).toBe(1);
+      // "Don't count my visit" forgets the visit, and the next opened link records nothing.
+      const visitor = /loop_visitor=([0-9a-f-]{36})/.exec(opened.headers.get("set-cookie") ?? "")?.[1] ?? "";
+      const off = await fetch(`${base}/public/visit-counting`, {
+        method: "PUT",
+        headers: { "content-type": "application/json", cookie: `loop_visitor=${visitor}` },
+        body: JSON.stringify({ counted: false }),
+      });
+      expect(off.headers.get("set-cookie")).toMatch(/loop_no_count=1;.*HttpOnly/i);
+      expect(await prisma.funnelJourney.findUnique({ where: { visitorId: visitor } })).toBeNull();
+      const journeys = await prisma.funnelJourney.count();
+      const again = await fetch(`${base}/public/invitations/opened`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: "loop_no_count=1" },
+        body: JSON.stringify({ source: "li" }),
+      });
+      expect(again.headers.get("set-cookie")).toBeNull();
+      expect(await prisma.funnelJourney.count()).toBe(journeys);
       const stopped = await post("/cv-links/stop-reminders", { token: "someone-at-all.not-signed-by-us" });
       expect(await stopped.json()).toEqual({ unsubscribed: false });
       const { CvReminderService } = await import("../cv-reminder.service.js");

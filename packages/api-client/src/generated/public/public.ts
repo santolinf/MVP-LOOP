@@ -26,7 +26,8 @@ import type {
 import type {
   InvitationOpenedDto,
   InvitationOpenedResultDto,
-  PublicConfigDto
+  PublicConfigDto,
+  VisitCountingDto
 } from '../model';
 
 import { customFetch } from '../../fetcher';
@@ -255,4 +256,189 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getInvitationOpenedMutationOptions(options), queryClient);
+    }
+    export type getVisitCountingResponse200 = {
+  data: VisitCountingDto
+  status: 200
+}
+
+export type getVisitCountingResponseSuccess = (getVisitCountingResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getVisitCountingResponse = (getVisitCountingResponseSuccess)
+
+export const getGetVisitCountingUrl = () => {
+
+
+
+
+  return `/api/v1/public/visit-counting`
+}
+
+export const getVisitCounting = async ( options?: Parameters<typeof customFetch>[1]): Promise<getVisitCountingResponse> => {
+
+  return customFetch<getVisitCountingResponse>(getGetVisitCountingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetVisitCountingQueryKey = () => {
+    const queryKey = [
+    `/api/v1/public/visit-counting`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getVisitCounting>>, unknown>;
+    }
+
+
+export const getGetVisitCountingQueryOptions = <TData = Awaited<ReturnType<typeof getVisitCounting>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVisitCounting>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVisitCountingQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVisitCounting>>> = ({ signal }) => getVisitCounting({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVisitCounting>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVisitCounting>>, TError> }
+}
+
+export type GetVisitCountingQueryResult = NonNullable<Awaited<ReturnType<typeof getVisitCounting>>>
+export type GetVisitCountingQueryError = unknown
+
+
+export function useGetVisitCounting<TData = Awaited<ReturnType<typeof getVisitCounting>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVisitCounting>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getVisitCounting>>,
+          TError,
+          Awaited<ReturnType<typeof getVisitCounting>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVisitCounting>>, TError> }
+export function useGetVisitCounting<TData = Awaited<ReturnType<typeof getVisitCounting>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVisitCounting>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getVisitCounting>>,
+          TError,
+          Awaited<ReturnType<typeof getVisitCounting>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVisitCounting>>, TError> }
+export function useGetVisitCounting<TData = Awaited<ReturnType<typeof getVisitCounting>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVisitCounting>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVisitCounting>>, TError> }
+export function useGetVisitCounting<TData = Awaited<ReturnType<typeof getVisitCounting>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVisitCounting>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVisitCounting>>, TError> } {
+
+  const queryOptions = getGetVisitCountingQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVisitCounting>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type setVisitCountingResponse200 = {
+  data: VisitCountingDto
+  status: 200
+}
+
+export type setVisitCountingResponseSuccess = (setVisitCountingResponse200) & {
+  headers: Headers;
+};
+;
+
+export type setVisitCountingResponse = (setVisitCountingResponseSuccess)
+
+export const getSetVisitCountingUrl = () => {
+
+
+
+
+  return `/api/v1/public/visit-counting`
+}
+
+export const setVisitCounting = async (visitCountingDto: VisitCountingDto, options?: Parameters<typeof customFetch>[1]): Promise<setVisitCountingResponse> => {
+
+  return customFetch<setVisitCountingResponse>(getSetVisitCountingUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(visitCountingDto)
+  }
+);}
+
+
+
+
+
+export const getSetVisitCountingMutationKey = () => ['setVisitCounting'] as const;
+
+export const getSetVisitCountingMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setVisitCounting>>, TError,SetVisitCountingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setVisitCounting>>, TError,SetVisitCountingMutationVariables, TContext> => {
+
+const mutationKey = getSetVisitCountingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setVisitCounting>>, SetVisitCountingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setVisitCounting(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetVisitCountingMutationResult = NonNullable<Awaited<ReturnType<typeof setVisitCounting>>>
+    export type SetVisitCountingMutationBody = VisitCountingDto
+    export type SetVisitCountingMutationError = unknown
+    export type SetVisitCountingMutationVariables = {data: VisitCountingDto}
+
+    export const useSetVisitCounting = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setVisitCounting>>, TError,SetVisitCountingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setVisitCounting>>,
+        TError,
+        SetVisitCountingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetVisitCountingMutationOptions(options), queryClient);
     }

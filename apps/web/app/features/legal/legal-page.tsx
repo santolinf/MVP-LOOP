@@ -1,7 +1,9 @@
 import { Card, Muted, PAGE_H1, Section } from "../marketing/primitives";
+import type { ReactNode } from "react";
 import type { LegalDocument } from "./legal-text";
 
-export function LegalPage({ document }: { document: LegalDocument }) {
+/** `extras` adds a control under the section with that heading. */
+export function LegalPage({ document, extras = {} }: { document: LegalDocument; extras?: Record<string, ReactNode> }) {
   return (
     <Section narrow>
       <h1 className={PAGE_H1}>{document.title}</h1>
@@ -22,6 +24,7 @@ export function LegalPage({ document }: { document: LegalDocument }) {
             <li key={heading}>
               <h2 className="font-bold text-fg">{heading}</h2>
               <Muted className="break-words">{body}</Muted>
+              {extras[heading]}
             </li>
           ))}
         </ol>

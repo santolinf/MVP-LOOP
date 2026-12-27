@@ -199,7 +199,7 @@ export class OtpService {
   }
 
   /** `evidence` is request metadata for referral attribution; it is hashed before storage. */
-  async verify(input: OtpVerify, now = new Date(), evidence: Omit<AttributionContext, "source"> = {}): Promise<AuthResult> {
+  async verify(input: OtpVerify, now = new Date(), evidence: Omit<AttributionContext, "source"> = {}, visit?: Visit): Promise<AuthResult> {
     const cfg = await loadOtpConfig();
     const email = normaliseEmail(input.email);
     const emailHash = this.emailHash(email);
@@ -222,7 +222,7 @@ export class OtpService {
       if (!account) throw fail();
       referralCode = account.referralCode;
       contractor = await this.createContractor(email, account);
-      await recordEmailVerified(saved?.journeyId, contractor.id);
+      await recordEmailVerified(saved?.journeyId, contractor.id, visit?.optedOut);
     }
 
     // TODO(spec): Q15 attestation is accepted but not verified; the `auth.attestation` flag stays off until the provider is chosen.

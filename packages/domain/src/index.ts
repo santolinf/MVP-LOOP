@@ -24,3 +24,4 @@ export * from "./registration/index.js";
 export * from "./cv-status/index.js";
 export * from "./cv-reminders/index.js";
 export * from "./funnel/index.js";
+export * from "./retention/index.js";

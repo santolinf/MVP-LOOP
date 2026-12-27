@@ -28,3 +28,7 @@ export type PublicConfig = z.infer<typeof PublicConfigSchema>;
 /** Issue #41: an invitation link was opened. `source` is the link's `s` tag, if any. */
 export const InvitationOpenedSchema = z.object({ source: z.string().max(10).optional() }).strict();
 export const InvitationOpenedResultSchema = z.object({ ok: z.literal(true) });
+
+/** Whether this browser is counted in registration statistics. The Privacy page lets a visitor turn it off (PECR). */
+export const VisitCountingSchema = z.object({ counted: z.boolean() }).strict();
+export type VisitCounting = z.infer<typeof VisitCountingSchema>;

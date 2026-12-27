@@ -69,3 +69,19 @@ test.describe("referral capture (B5)", () => {
     expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
   });
 });
+
+test("the Privacy page lets a visitor stop being counted, and undo it", async ({ page }) => {
+  let counted = true;
+  await page.route("**/api/v1/**", (route) => {
+    const request = route.request();
+    const mine = request.url().endsWith("/public/visit-counting");
+    if (mine && request.method() === "PUT") counted = (request.postDataJSON() as { counted: boolean }).counted;
+    return route.fulfill({ status: mine ? 200 : 401, contentType: "application/json", body: JSON.stringify(mine ? { counted } : {}) });
+  });
+  await page.goto("/privacy");
+  await page.getByRole("button", { name: "Don’t count my visit" }).click();
+  await expect(page.getByText("Your visits from this browser are not counted.")).toBeVisible();
+  await page.getByRole("button", { name: "Count my visit again" }).click();
+  await expect(page.getByRole("button", { name: "Don’t count my visit" })).toBeVisible();
+  expect(counted).toBe(true);
+});
