@@ -363,7 +363,7 @@ export class AdminContractorsService {
   }
 
   /**
-   * Issue #41: everyone who chose "Do it later", plus anyone whose CV we could not read. The CV state is derived per
+   * Issue #41: everyone who chose "Do it later" or has been reminded, plus anyone whose CV we could not read. The CV state is derived per
    * contractor, so the stages are filtered and paged here rather than in SQL.
    * TODO(spec): store the state if this list grows beyond a few thousand.
    */
@@ -373,7 +373,7 @@ export class AdminContractorsService {
       ? await prisma.cvUpload.findMany({ where: { id: { in: failed.map((r) => r.cvUploadId) }, status: "READY", contractorId: { not: null } }, select: { contractorId: true } })
       : [];
     const rows = await prisma.contractor.findMany({
-      where: { erasedAt: null, OR: [{ cvDeferredAt: { not: null } }, { id: { in: failedUploads.flatMap((u) => (u.contractorId ? [u.contractorId] : [])) } }] },
+      where: { erasedAt: null, OR: [{ cvDeferredAt: { not: null } }, { cvReminderStep: { gt: 0 } }, { id: { in: failedUploads.flatMap((u) => (u.contractorId ? [u.contractorId] : [])) } }] },
       orderBy: [{ cvDeferredAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     });
     const ids = rows.map((r) => r.id);

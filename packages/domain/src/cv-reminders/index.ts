@@ -1,4 +1,5 @@
-// Reminders to add a CV after "Do it later" (issue #41): after one hour, then daily for seven days, then a phone call.
+// Reminders to add a CV (issue #41): after one hour, then daily for seven days, then a phone call. They run from "Do it
+// later", or from account creation for someone who left at the CV step without choosing it.
 import { londonHour } from "../messaging/index.js";
 import { londonDaysBetween } from "../time/index.js";
 

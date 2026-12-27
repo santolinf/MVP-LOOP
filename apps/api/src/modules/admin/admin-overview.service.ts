@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { prisma } from "@loop/db";
 import type { AdminFunnel, AdminOverview } from "@loop/contracts";
-import { addLondonDays, DEVICE_CLASSES, INVITE_SOURCES, londonDate, summariseFunnel } from "@loop/domain";
+import { addLondonDays, DEVICE_CLASSES, FUNNEL_RETENTION_DAYS, INVITE_SOURCES, londonDate, summariseFunnel } from "@loop/domain";
 
 type Query = { entityType?: string; entityId?: string; actorId?: string; action?: string; page: number; pageSize: number };
 
@@ -32,11 +32,17 @@ export class AdminOverviewService {
     };
   }
 
-  /** Issue #41: the journeys that started in the range, counted step by step. */
+  /**
+   * Issue #41: the journeys that started in the range, counted step by step. Older ones exist only as monthly totals, so
+   * the longer ranges include whole months of those.
+   */
   async funnel(range: "7" | "30" | "90" | "all" = "30", now = new Date()): Promise<AdminFunnel> {
     const since = range === "all" ? null : new Date(`${londonDate(addLondonDays(now, -(Number(range) - 1)))}T00:00:00Z`);
     const journeys = await prisma.funnelJourney.findMany({ where: since ? { createdAt: { gte: since } } : {} });
-    return { sources: [...INVITE_SOURCES], devices: [...DEVICE_CLASSES], ...summariseFunnel(journeys) };
+    const totals =
+      since && Number(range) <= FUNNEL_RETENTION_DAYS ? [] : await prisma.funnelTotal.findMany({ where: since ? { month: { gte: londonDate(since).slice(0, 7) } } : {} });
+    const counts = totals.map((t) => ({ ...t, reminderStep: t.reminderStep < 0 ? null : t.reminderStep }));
+    return { sources: [...INVITE_SOURCES], devices: [...DEVICE_CLASSES], ...summariseFunnel(journeys, counts) };
   }
 
   /** Registrations per London day. Every day in the range is present (zero-filled) so the chart axis is continuous. */

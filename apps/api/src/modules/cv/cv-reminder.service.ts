@@ -17,6 +17,10 @@ export const CV_CALL_REASON = "CV_MISSING";
 const DAY = 86_400_000;
 const open = { live: false, erasedAt: null, erasureRequestedAt: null };
 
+/** "Do it later" starts the clock; leaving at the CV step without it starts from the account (Richard, 27 December). */
+const chasedFrom = (c: { cvDeferredAt: Date | null; createdAt: Date }) => c.cvDeferredAt ?? c.createdAt;
+const anchoredBetween = (range: { gte: Date; lte?: Date }) => ({ OR: [{ cvDeferredAt: range }, { cvDeferredAt: null, createdAt: range }] });
+
 export interface CvReminderResult {
   sent: number;
   unreadable: number;
@@ -57,13 +61,13 @@ export class CvReminderService {
 
   private async reminders(now: Date, result: CvReminderResult) {
     const due = await prisma.contractor.findMany({
-      where: { ...open, email: { not: null }, cvRemindersStoppedAt: null, cvReminderStep: { lt: CV_REMINDER_STEPS }, cvDeferredAt: { gte: new Date(now.getTime() - 10 * DAY) } },
-      select: { id: true, email: true, firstName: true, cvDeferredAt: true, cvReminderStep: true, cvReminderSentAt: true, goLiveRequestedAt: true },
+      where: { ...open, email: { not: null }, cvRemindersStoppedAt: null, cvReminderStep: { lt: CV_REMINDER_STEPS }, ...anchoredBetween({ gte: new Date(now.getTime() - 10 * DAY) }) },
+      select: { id: true, email: true, firstName: true, cvDeferredAt: true, createdAt: true, cvReminderStep: true, cvReminderSentAt: true, goLiveRequestedAt: true },
     });
     for (const c of due) {
       await this.each(c.id, result, async () => {
-        if (!c.email || !c.cvDeferredAt) return;
-        const step = dueCvReminder({ deferredAt: c.cvDeferredAt, lastStep: c.cvReminderStep, lastSentAt: c.cvReminderSentAt, now });
+        if (!c.email) return;
+        const step = dueCvReminder({ deferredAt: chasedFrom(c), lastStep: c.cvReminderStep, lastSentAt: c.cvReminderSentAt, now });
         if (step === null) return;
         const { state } = await standingFor(c.id, now);
         if (state === "ACCEPTED" || state === "PROCESSING" || (await this.blocked(c.id, c.email))) return;
@@ -121,12 +125,12 @@ export class CvReminderService {
     }
 
     const waiting = await prisma.contractor.findMany({
-      where: { ...open, cvDeferredAt: { gte: new Date(now.getTime() - 30 * DAY), lte: new Date(now.getTime() - 7 * DAY) } },
-      select: { id: true, cvDeferredAt: true },
+      where: { ...open, ...anchoredBetween({ gte: new Date(now.getTime() - 30 * DAY), lte: new Date(now.getTime() - 7 * DAY) }) },
+      select: { id: true, cvDeferredAt: true, createdAt: true },
     });
     for (const c of waiting) {
       await this.each(c.id, result, async () => {
-        if (!c.cvDeferredAt || !isCvCallDue(c.cvDeferredAt, now)) return;
+        if (!isCvCallDue(chasedFrom(c), now)) return;
         // One call per contractor: a task already resolved is not raised again.
         if (await prisma.manualCallTask.findFirst({ where: { contractorId: c.id, reason: CV_CALL_REASON }, select: { id: true } })) return;
         const { state } = await standingFor(c.id, now);

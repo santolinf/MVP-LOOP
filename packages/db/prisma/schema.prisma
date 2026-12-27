@@ -145,6 +145,9 @@ model Contractor {
   cvRemindersStoppedAt DateTime?           @db.Timestamptz
   /// Issue #41: the unreadable upload they have already been emailed about.
   cvUnreadableEmailedUploadId String?
+  /// Accounts that never add a CV are deleted 30 days from this (creation, or the release of that rule), after a warning.
+  cvRetentionFrom     DateTime             @default(now()) @db.Timestamptz
+  cvDeletionWarnedAt  DateTime?            @db.Timestamptz
   /// Profile photograph: private object-store key (photos/<contractorId>/<uuid>) and its verified MIME type.
   photoKey            String?
   photoContentType    String?
@@ -844,4 +847,17 @@ model FunnelJourney {
   createdAt       DateTime  @default(now()) @db.Timestamptz
 
   @@index([createdAt])
+}
+
+/// Issue #41: journeys older than the retention period, added up by month. No row describes a person.
+model FunnelTotal {
+  month        String
+  step         String
+  source       String
+  device       String
+  /// -1 where no reminder email applies.
+  reminderStep Int    @default(-1)
+  count        Int
+
+  @@id([month, step, source, device, reminderStep])
 }

@@ -45,3 +45,16 @@ export function renderCvUnreadableEmail(i: { firstName: string | null; url: stri
     i.stopUrl,
   );
 }
+
+// TODO(spec): wording for Richard to approve. A service message, so it carries no "stop" link.
+export function renderCvDeletionWarningEmail(i: { firstName: string | null; url: string; deletesOn: Date }): RenderedEmail {
+  const date = i.deletesOn.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
+  const hello = i.firstName ? `Hi ${i.firstName},` : "Hi,";
+  const body = `we haven’t received your CV, so your LOOP account and the details you entered will be deleted on ${date}. To keep it, add your CV before then:`;
+  const outro = `The link works for ${CV_UPLOAD_LINK_DAYS} days and can only be used to add your CV. If you don’t want to keep your account, you don’t need to do anything.`;
+  return {
+    subject: `Your LOOP account will be deleted on ${date}`,
+    text: `${hello} ${body}\n\n${i.url}\n\n${outro}\n`,
+    html: `<p>${escapeHtml(hello)} ${body}</p><p><a href="${i.url}">Add your CV</a></p><p>${outro}</p>`,
+  };
+}

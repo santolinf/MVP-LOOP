@@ -55,6 +55,7 @@ export function Funnel() {
           {RANGES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
         </select>
       </label>
+      <p className="muted">Records older than 30 days are kept only as monthly totals, so longer ranges include whole months.</p>
       {error ? <p role="alert" className="error">Could not load the funnel. {errMsg(error)}</p> : null}
       {f ? (
         <>

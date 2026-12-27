@@ -63,12 +63,13 @@ type Step = "cvDeferredAt" | "completedAt" | "liveAt";
 export const recordStep = (contractorId: string, step: Step, now = new Date()) =>
   safely(() => prisma.funnelJourney.updateMany({ where: { contractorId, [step]: null }, data: { [step]: now } }));
 
-/** A CV arrived: during registration, or later if they had chosen "Do it later". */
+/** A CV arrived: during registration, or later if they had chosen "Do it later" or had been reminded. */
 export const recordCvIn = (contractorId: string, now = new Date()) =>
   safely(async () => {
     const j = await prisma.funnelJourney.findUnique({ where: { contractorId } });
     if (!j || j.cvUploadedAt || j.cvAddedLaterAt) return;
-    await prisma.funnelJourney.update({ where: { id: j.id }, data: j.cvDeferredAt ? { cvAddedLaterAt: now } : { cvUploadedAt: now } });
+    const late = !!j.cvDeferredAt || !!(await prisma.contractor.findFirst({ where: { id: contractorId, cvReminderStep: { gt: 0 } }, select: { id: true } }));
+    await prisma.funnelJourney.update({ where: { id: j.id }, data: late ? { cvAddedLaterAt: now } : { cvUploadedAt: now } });
   });
 
 /** Which emailed link brought a late CV (0 for the first one). */
