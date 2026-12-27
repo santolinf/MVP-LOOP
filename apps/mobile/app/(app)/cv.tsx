@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   completeCvUpload,
   downloadCvUpload,
+  getGetMeQueryKey,
   getListCvChangesQueryKey,
   getListCvVersionsQueryKey,
   presignCvUpload,
@@ -140,7 +141,8 @@ export default function Cv() {
   }
 
   function confirmDelete() {
-    Alert.alert("Delete your CV?", "This deletes your CV files, all earlier versions and anything we suggested from them. Details you have confirmed stay on your profile.", [
+    const offLive = me.data?.data.live ? " Your profile will stop being LIVE until you add a new CV. To swap CVs and stay LIVE, replace your CV instead." : "";
+    Alert.alert("Delete your CV?", `This deletes your CV files, all earlier versions and anything we suggested from them. Details you have confirmed stay on your profile.${offLive}`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -149,7 +151,8 @@ export default function Cv() {
           setError(null);
           void remove
             .mutateAsync()
-            .then(reload)
+            // Deleting can take them off LIVE, so the profile status is read again too.
+            .then(() => Promise.all([reload(), qc.invalidateQueries({ queryKey: getGetMeQueryKey() })]))
             .catch((e: unknown) => setError(problemMessage(e)));
         },
       },
