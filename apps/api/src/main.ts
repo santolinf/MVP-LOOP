@@ -14,6 +14,8 @@ import { registerCvExtract } from "./jobs/cv-extract.job.js";
 import { registerPendingRegistration } from "./jobs/pending-registration.job.js";
 import { registerPendingGoLive } from "./jobs/pending-go-live.job.js";
 import { PendingGoLiveService } from "./modules/me/pending-go-live.service.js";
+import { registerCvReminder } from "./jobs/cv-reminder.job.js";
+import { CvReminderService } from "./modules/cv/cv-reminder.service.js";
 import { registerJobs } from "./jobs/freshness-sweep.job.js";
 import { registerCampaignSend } from "./jobs/campaign-send.job.js";
 import { registerReminderSweep } from "./jobs/reminder-sweep.job.js";
@@ -66,6 +68,7 @@ async function bootstrap() {
     // Going live needs the application's own services; a worker has no HTTP app, so it builds them without one.
     const context = app ?? (await NestFactory.createApplicationContext(AppModule));
     await registerPendingGoLive(boss, context.get(PendingGoLiveService, { strict: false }));
+    await registerCvReminder(boss, context.get(CvReminderService, { strict: false }));
   }
 }
 

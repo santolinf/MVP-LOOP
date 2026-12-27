@@ -3,6 +3,7 @@ import { AuditService } from "../../common/audit.service.js";
 import { loadEnv } from "../../config/index.js";
 import { ClamavService } from "./clamav.service.js";
 import { CvLaterController } from "./cv-later.controller.js";
+import { CV_REMINDER_SETTINGS, CvReminderService } from "./cv-reminder.service.js";
 import { CV_LINK_BASE_URL, CvLaterService } from "./cv-later.service.js";
 import { CvController } from "./cv.controller.js";
 import { CvService } from "./cv.service.js";
@@ -17,7 +18,7 @@ import { CV_ENV, StorageService } from "./storage.service.js";
 @Global()
 @Module({
   controllers: [CvController, CvVersionsController, CvLaterController],
-  providers: [{ provide: CV_ENV, useFactory: () => loadEnv() }, StorageService, ClamavService, DraftService, EligibilityService, CvService, CvVersionsService, CvLaterService, { provide: CV_LINK_BASE_URL, useFactory: () => loadEnv().APP_BASE_URL }, AuditService, { provide: JOB_QUEUE, useClass: JobQueueService }],
+  providers: [{ provide: CV_ENV, useFactory: () => loadEnv() }, StorageService, ClamavService, DraftService, EligibilityService, CvService, CvVersionsService, CvLaterService, CvReminderService, { provide: CV_REMINDER_SETTINGS, useFactory: () => ({ baseUrl: loadEnv().APP_BASE_URL, secret: loadEnv().SESSION_SECRET }) }, { provide: CV_LINK_BASE_URL, useFactory: () => loadEnv().APP_BASE_URL }, AuditService, { provide: JOB_QUEUE, useClass: JobQueueService }],
   exports: [DraftService, JOB_QUEUE, StorageService, ClamavService],
 })
 export class CvModule {}

@@ -49,10 +49,10 @@ export class CvLaterService {
   }
 
   /** The URL to put in an email. The raw token exists only here and in that email. */
-  async issueLink(contractorId: string, now = new Date()): Promise<string> {
+  async issueLink(contractorId: string, now = new Date(), reminderStep?: number): Promise<string> {
     const token = randomBytes(32).toString("base64url");
     await prisma.cvUploadLink.create({
-      data: { contractorId, tokenHash: hashKey(token), expiresAt: new Date(now.getTime() + CV_UPLOAD_LINK_DAYS * 86_400_000) },
+      data: { contractorId, tokenHash: hashKey(token), expiresAt: new Date(now.getTime() + CV_UPLOAD_LINK_DAYS * 86_400_000), ...(reminderStep ? { reminderStep } : {}) },
     });
     return `${this.baseUrl.replace(/\/$/, "")}/add-cv?t=${token}`;
   }

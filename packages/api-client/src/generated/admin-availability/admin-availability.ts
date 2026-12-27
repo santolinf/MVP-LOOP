@@ -25,6 +25,8 @@ import type {
 
 import type {
   AdminAvailabilityQueueParams,
+  AdminCvFollowUpListDto,
+  AdminCvFollowUpsParams,
   AdminOkDto,
   AdminQueueDto,
   AdminResolveCallTaskDto
@@ -115,9 +117,10 @@ export const adminAvailabilityQueue = async (params?: AdminAvailabilityQueuePara
 
 
 export const getAdminAvailabilityQueueQueryKey = (params?: AdminAvailabilityQueueParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/availability/queue`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof adminAvailabilityQueue>>, unknown>;
     }
 
 
@@ -136,7 +139,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError> }
 }
 
 export type AdminAvailabilityQueueQueryResult = NonNullable<Awaited<ReturnType<typeof adminAvailabilityQueue>>>
@@ -152,7 +155,7 @@ export function useAdminAvailabilityQueue<TData = Awaited<ReturnType<typeof admi
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError> }
 export function useAdminAvailabilityQueue<TData = Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError = unknown>(
  params?: AdminAvailabilityQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -162,19 +165,139 @@ export function useAdminAvailabilityQueue<TData = Awaited<ReturnType<typeof admi
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError> }
 export function useAdminAvailabilityQueue<TData = Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError = unknown>(
  params?: AdminAvailabilityQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError> }
 export function useAdminAvailabilityQueue<TData = Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError = unknown>(
  params?: AdminAvailabilityQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError> } {
 
   const queryOptions = getAdminAvailabilityQueueQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminAvailabilityQueue>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type adminCvFollowUpsResponse200 = {
+  data: AdminCvFollowUpListDto
+  status: 200
+}
+
+export type adminCvFollowUpsResponseSuccess = (adminCvFollowUpsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type adminCvFollowUpsResponse = (adminCvFollowUpsResponseSuccess)
+
+export const getAdminCvFollowUpsUrl = (params?: AdminCvFollowUpsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/availability/cv-follow-ups?${stringifiedParams}` : `/api/v1/admin/availability/cv-follow-ups`
+}
+
+/**
+ * @summary Who is still to add a CV, who has, and whose could not be read
+ */
+export const adminCvFollowUps = async (params?: AdminCvFollowUpsParams, options?: Parameters<typeof customFetch>[1]): Promise<adminCvFollowUpsResponse> => {
+
+  return customFetch<adminCvFollowUpsResponse>(getAdminCvFollowUpsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminCvFollowUpsQueryKey = (params?: AdminCvFollowUpsParams,) => {
+    const queryKey = [
+    `/api/v1/admin/availability/cv-follow-ups`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof adminCvFollowUps>>, unknown>;
+    }
+
+
+export const getAdminCvFollowUpsQueryOptions = <TData = Awaited<ReturnType<typeof adminCvFollowUps>>, TError = unknown>(params?: AdminCvFollowUpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCvFollowUps>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminCvFollowUpsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCvFollowUps>>> = ({ signal }) => adminCvFollowUps(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminCvFollowUps>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCvFollowUps>>, TError> }
+}
+
+export type AdminCvFollowUpsQueryResult = NonNullable<Awaited<ReturnType<typeof adminCvFollowUps>>>
+export type AdminCvFollowUpsQueryError = unknown
+
+
+/** @summary Who is still to add a CV, who has, and whose could not be read */
+export function useAdminCvFollowUps<TData = Awaited<ReturnType<typeof adminCvFollowUps>>, TError = unknown>(
+ params: undefined |  AdminCvFollowUpsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCvFollowUps>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCvFollowUps>>,
+          TError,
+          Awaited<ReturnType<typeof adminCvFollowUps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCvFollowUps>>, TError> }
+/** @summary Who is still to add a CV, who has, and whose could not be read */
+export function useAdminCvFollowUps<TData = Awaited<ReturnType<typeof adminCvFollowUps>>, TError = unknown>(
+ params?: AdminCvFollowUpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCvFollowUps>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminCvFollowUps>>,
+          TError,
+          Awaited<ReturnType<typeof adminCvFollowUps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCvFollowUps>>, TError> }
+/** @summary Who is still to add a CV, who has, and whose could not be read */
+export function useAdminCvFollowUps<TData = Awaited<ReturnType<typeof adminCvFollowUps>>, TError = unknown>(
+ params?: AdminCvFollowUpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCvFollowUps>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCvFollowUps>>, TError> }
+/** @summary Who is still to add a CV, who has, and whose could not be read */
+export function useAdminCvFollowUps<TData = Awaited<ReturnType<typeof adminCvFollowUps>>, TError = unknown>(
+ params?: AdminCvFollowUpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCvFollowUps>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCvFollowUps>>, TError> } {
+
+  const queryOptions = getAdminCvFollowUpsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCvFollowUps>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

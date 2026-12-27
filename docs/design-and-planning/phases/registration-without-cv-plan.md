@@ -1,6 +1,6 @@
 # Registration without a CV to hand (issue #41)
 
-Status: work packages 1 and 2 built on `develop` (26 and 27 December 2026); 3 to 5 not started.
+Status: work packages 1 to 3 built on `develop` (26 and 27 December 2026); 4 and 5 not started.
 Sources: developer brief of 22 December (`LOOP mobile registration developer brief.pdf`), Richard's comment of
 23 December on #41, and the consolidated QA report of 24 December (section 3.3).
 
@@ -74,10 +74,36 @@ a real email provider (B1 and B2 in [contractor-beta-qa-record](contractor-beta-
 - The upload link (`/add-cv?t=…`) is stored hashed, lasts 7 days, and stops uploading once a CV is accepted. It needs no
   sign-in and shows nothing about the account.
 - A reading still pending after 10 minutes counts as our failure, so it does not hold anyone back.
-- Not yet covered: Admin does not show the flag (package 3), and someone whose linked upload cannot be read is told on
-  that page but not by email (package 3).
 
-## 6. Open points
+## 6. How package 3 works
+
+- A job runs every five minutes. Reminders go one hour after "Do it later", then daily on days 1 to 7, from 08:00 to
+  20:00 UK time (`packages/domain/src/cv-reminders`). Missed ones are not sent as a burst. Each carries a fresh link and
+  a stop link (`/stop-reminders`). They end when a CV arrives.
+- A file with no text in it is emailed about once, however it was uploaded.
+- On day 8 a call task is raised. Admin has a "CV follow-up" tab, and a contractor's page shows the CV flag.
+- Accounts that are not live no longer get the 90-day profile review or the CV review reminder.
+- Someone who closes the browser at the CV step without choosing "Do it later" gets no CV reminders (the brief starts
+  them from the upload link).
+
+### Reminder wording, for Richard to approve
+
+Every email starts "Hi [first name]" and gives the upload link, "The link works for 7 days and can only be used to add
+your CV" and "Stop these reminders". Rows marked *brief* are the brief's own words.
+
+| When | Subject | Message |
+| --- | --- | --- |
+| 1 hour (*brief*) | One step left to go live on LOOP (or "Finish your LOOP profile" if other steps are open) | agencies can’t find you on LOOP until your CV is added. If you’re at your computer now, you can upload it here: |
+| Day 1 | Add your CV to go live on LOOP | your LOOP account is saved, but agencies can’t find you until your CV is added. It takes a minute: |
+| Day 2 (*brief*) | Agencies can’t see your profile yet | your LOOP profile is still hidden from agencies because it has no CV. Add yours here and we’ll do the rest: |
+| Day 3 | Your LOOP profile is waiting for your CV | your details are saved. Add your CV and we’ll read it for you: |
+| Day 4 | Still hidden from agencies: add your CV | your LOOP profile is still hidden from agencies because it has no CV. Any recent PDF or Word version will do: |
+| Day 5 | Don’t miss out: add your CV this week | we only have a couple more reminders for you. Add your CV now so agencies can find you: |
+| Day 6 | Tomorrow is our last CV reminder | your LOOP profile is still hidden from agencies because it has no CV. Add it today: |
+| Day 7 (*brief*) | Last reminder: add your CV to LOOP | this is our last reminder. Your account is saved, and you can add your CV whenever you’re ready: |
+| Unreadable file | We couldn’t read your CV | we couldn’t take any text from the file you added (for example a scanned picture or a protected file). Please upload a different one here: |
+
+## 7. Open points
 
 | # | Question | Proposed answer |
 | --- | --- | --- |

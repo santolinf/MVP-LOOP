@@ -5,6 +5,7 @@ import type {
   AdminConfirmOnBehalfSchema,
   AdminContractorDetail,
   AdminContractorRow,
+  AdminCvFollowUpListSchema,
   AdminQueueSchema,
   AdminResolveCallTaskSchema,
   AdminSendMessageSchema,
@@ -12,6 +13,7 @@ import type {
 import type { z } from "zod";
 import { AuditService } from "../../common/audit.service.js";
 import { loadFreshnessThresholds } from "../../common/freshness-config.js";
+import { standingFor, standingsFor } from "../cv/cv-standing.js";
 import { StorageService } from "../cv/storage.service.js";
 import { storedPeriod } from "../me/notice-answer.js";
 import { InboxService } from "../messaging/inbox.service.js";
@@ -21,11 +23,23 @@ import type { StaffPrincipal } from "./staff-access.js";
 type Contractor = NonNullable<Awaited<ReturnType<typeof prisma.contractor.findUnique>>>;
 type Page = { page: number; pageSize: number };
 type Queue = z.infer<typeof AdminQueueSchema>;
+type CvFollowUps = z.infer<typeof AdminCvFollowUpListSchema>;
 
 const dateOnly = (d: Date | null): string | null => (d ? londonDate(d) : null);
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 const fullName = (c: { firstName: string | null; lastName: string | null } | undefined): string | null =>
   c ? [c.firstName, c.lastName].filter(Boolean).join(" ") || null : null;
+
+type CvStage = "ALL" | "WAITING" | "CALL" | "UPLOADED" | "LIVE" | "FLAGGED";
+type CvFollowUp = CvFollowUps["items"][number];
+const IN_STAGE: Record<CvStage, (i: CvFollowUp) => boolean> = {
+  ALL: () => true,
+  WAITING: (i) => !i.live && (i.cvState === "NONE" || i.cvState === "UNREADABLE"),
+  CALL: (i) => i.callTask !== null,
+  UPLOADED: (i) => !i.live && (i.cvState === "ACCEPTED" || i.cvState === "PROCESSING"),
+  LIVE: (i) => i.live,
+  FLAGGED: (i) => i.cvProblem !== null,
+};
 
 /** Colour and label come from the domain (rule 13): the admin client never calculates them. */
 export function toRow(c: Contractor, thresholds: FreshnessThresholds, now: Date): AdminContractorRow {
@@ -236,6 +250,7 @@ export class AdminContractorsService {
     const referrer = referral ? await prisma.contractor.findUnique({ where: { id: referral.referrerId }, select: { firstName: true, lastName: true } }) : null;
     const a = describeAvailability(factsFor(c, now), thresholds, now);
     return {
+      cv: await standingFor(id, now),
       ...toRow(c, thresholds, now),
       profile: await this.profile(id, c, now),
       phone: c.phone,
@@ -280,7 +295,7 @@ export class AdminContractorsService {
       "ADMIN",
       { staffId: staff.id, reason: body.reason },
     );
-    const closed = await prisma.manualCallTask.updateMany({ where: { contractorId: id, status: "OPEN" }, data: { status: "DONE", resolvedAt: now } });
+    const closed = await prisma.manualCallTask.updateMany({ where: { contractorId: id, status: "OPEN", reason: "UNCONFIRMED_AVAILABILITY" }, data: { status: "DONE", resolvedAt: now } });
     if (closed.count > 0) {
       await this.audit.record({
         actorId: staff.id,
@@ -345,6 +360,49 @@ export class AdminContractorsService {
       page: q.page,
       pageSize: q.pageSize,
     };
+  }
+
+  /**
+   * Issue #41: everyone who chose "Do it later", plus anyone whose CV we could not read. The CV state is derived per
+   * contractor, so the stages are filtered and paged here rather than in SQL.
+   * TODO(spec): store the state if this list grows beyond a few thousand.
+   */
+  async cvFollowUps(q: { stage: CvStage } & Page, now = new Date()): Promise<CvFollowUps> {
+    const failed = await prisma.extractionRun.findMany({ where: { status: { not: "READY" } }, select: { cvUploadId: true } });
+    const failedUploads = failed.length
+      ? await prisma.cvUpload.findMany({ where: { id: { in: failed.map((r) => r.cvUploadId) }, status: "READY", contractorId: { not: null } }, select: { contractorId: true } })
+      : [];
+    const rows = await prisma.contractor.findMany({
+      where: { erasedAt: null, OR: [{ cvDeferredAt: { not: null } }, { id: { in: failedUploads.flatMap((u) => (u.contractorId ? [u.contractorId] : [])) } }] },
+      orderBy: [{ cvDeferredAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+    });
+    const ids = rows.map((r) => r.id);
+    const [standings, tasks] = await Promise.all([
+      standingsFor(ids, now),
+      ids.length ? prisma.manualCallTask.findMany({ where: { contractorId: { in: ids }, status: "OPEN", reason: "CV_MISSING" } }) : [],
+    ]);
+    const byContractor = new Map(tasks.map((t) => [t.contractorId, t]));
+    const items = rows.map((c) => {
+      const s = standings.get(c.id);
+      const t = byContractor.get(c.id);
+      return {
+        id: c.id,
+        firstName: c.firstName,
+        lastName: c.lastName,
+        email: c.email,
+        phone: c.phone,
+        live: c.live,
+        deferredAt: iso(c.cvDeferredAt),
+        uploadedAt: iso(s?.latestUploadedAt ?? null),
+        cvState: s?.state ?? ("NONE" as const),
+        cvProblem: s?.problem ?? null,
+        remindersSent: c.cvReminderStep,
+        remindersStopped: !!c.cvRemindersStoppedAt,
+        callTask: t ? { id: t.id, reason: t.reason, createdAt: t.createdAt.toISOString() } : null,
+      };
+    });
+    const matching = items.filter((i) => IN_STAGE[q.stage](i));
+    return { items: matching.slice((q.page - 1) * q.pageSize, q.page * q.pageSize), total: matching.length, page: q.page, pageSize: q.pageSize };
   }
 
   async resolveCallTask(taskId: string, body: z.infer<typeof AdminResolveCallTaskSchema>, staff: StaffPrincipal, now = new Date()) {
