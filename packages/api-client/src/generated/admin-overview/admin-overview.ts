@@ -20,6 +20,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminFunnelDto,
+  AdminFunnelParams,
   AdminOverviewDto,
   AdminOverviewParams
 } from '../model';
@@ -89,9 +91,10 @@ export const adminOverview = async (params?: AdminOverviewParams, options?: Para
 
 
 export const getAdminOverviewQueryKey = (params?: AdminOverviewParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/overview`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof adminOverview>>, unknown>;
     }
 
 
@@ -110,7 +113,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminOverview>>, TError> }
 }
 
 export type AdminOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof adminOverview>>>
@@ -126,7 +129,7 @@ export function useAdminOverview<TData = Awaited<ReturnType<typeof adminOverview
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminOverview>>, TError> }
 export function useAdminOverview<TData = Awaited<ReturnType<typeof adminOverview>>, TError = unknown>(
  params?: AdminOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminOverview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -136,19 +139,139 @@ export function useAdminOverview<TData = Awaited<ReturnType<typeof adminOverview
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminOverview>>, TError> }
 export function useAdminOverview<TData = Awaited<ReturnType<typeof adminOverview>>, TError = unknown>(
  params?: AdminOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminOverview>>, TError> }
 export function useAdminOverview<TData = Awaited<ReturnType<typeof adminOverview>>, TError = unknown>(
  params?: AdminOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminOverview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminOverview>>, TError> } {
 
   const queryOptions = getAdminOverviewQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminOverview>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type adminFunnelResponse200 = {
+  data: AdminFunnelDto
+  status: 200
+}
+
+export type adminFunnelResponseSuccess = (adminFunnelResponse200) & {
+  headers: Headers;
+};
+;
+
+export type adminFunnelResponse = (adminFunnelResponseSuccess)
+
+export const getAdminFunnelUrl = (params?: AdminFunnelParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/overview/funnel?${stringifiedParams}` : `/api/v1/admin/overview/funnel`
+}
+
+/**
+ * @summary Registration funnel by invitation source and device
+ */
+export const adminFunnel = async (params?: AdminFunnelParams, options?: Parameters<typeof customFetch>[1]): Promise<adminFunnelResponse> => {
+
+  return customFetch<adminFunnelResponse>(getAdminFunnelUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminFunnelQueryKey = (params?: AdminFunnelParams,) => {
+    const queryKey = [
+    `/api/v1/admin/overview/funnel`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof adminFunnel>>, unknown>;
+    }
+
+
+export const getAdminFunnelQueryOptions = <TData = Awaited<ReturnType<typeof adminFunnel>>, TError = unknown>(params?: AdminFunnelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminFunnel>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminFunnelQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminFunnel>>> = ({ signal }) => adminFunnel(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminFunnel>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminFunnel>>, TError> }
+}
+
+export type AdminFunnelQueryResult = NonNullable<Awaited<ReturnType<typeof adminFunnel>>>
+export type AdminFunnelQueryError = unknown
+
+
+/** @summary Registration funnel by invitation source and device */
+export function useAdminFunnel<TData = Awaited<ReturnType<typeof adminFunnel>>, TError = unknown>(
+ params: undefined |  AdminFunnelParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminFunnel>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminFunnel>>,
+          TError,
+          Awaited<ReturnType<typeof adminFunnel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminFunnel>>, TError> }
+/** @summary Registration funnel by invitation source and device */
+export function useAdminFunnel<TData = Awaited<ReturnType<typeof adminFunnel>>, TError = unknown>(
+ params?: AdminFunnelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminFunnel>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminFunnel>>,
+          TError,
+          Awaited<ReturnType<typeof adminFunnel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminFunnel>>, TError> }
+/** @summary Registration funnel by invitation source and device */
+export function useAdminFunnel<TData = Awaited<ReturnType<typeof adminFunnel>>, TError = unknown>(
+ params?: AdminFunnelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminFunnel>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminFunnel>>, TError> }
+/** @summary Registration funnel by invitation source and device */
+export function useAdminFunnel<TData = Awaited<ReturnType<typeof adminFunnel>>, TError = unknown>(
+ params?: AdminFunnelParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminFunnel>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminFunnel>>, TError> } {
+
+  const queryOptions = getAdminFunnelQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminFunnel>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

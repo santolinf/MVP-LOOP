@@ -84,6 +84,17 @@ export type AdminOverview = z.infer<typeof AdminOverviewSchema>;
 export const AdminCvStateSchema = z.enum(["NONE", "PROCESSING", "UNREADABLE", "ACCEPTED"]);
 export const AdminCvProblemSchema = z.enum(["AI_FAILED", "UNREADABLE"]).nullable().meta({ type: "string", nullable: true, enum: ["AI_FAILED", "UNREADABLE"] } as never);
 
+// ---- registration funnel (issue #41) -------------------------------------------------------------------------
+
+export const AdminFunnelSchema = z.object({
+  /** Column headings for bySource and byDevice. */
+  sources: z.array(z.string()),
+  devices: z.array(z.string()),
+  steps: z.array(z.object({ key: z.string(), label: z.string(), total: z.number().int(), bySource: z.array(z.number().int()), byDevice: z.array(z.number().int()) })),
+  cvAddedVia: z.array(z.object({ reminderStep: nint(), count: z.number().int() })),
+});
+export type AdminFunnel = z.infer<typeof AdminFunnelSchema>;
+
 // ---- contractors ----------------------------------------------------------------------------------------------
 
 export const AdminContractorQuerySchema = z.object({

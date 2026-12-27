@@ -5,21 +5,27 @@
  * OpenAPI spec version: 1
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  InvitationOpenedDto,
+  InvitationOpenedResultDto,
   PublicConfigDto
 } from '../model';
 
@@ -28,6 +34,26 @@ import { customFetch } from '../../fetcher';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -81,9 +107,10 @@ export const getPublicConfig = async ( options?: Parameters<typeof customFetch>[
 
 
 export const getGetPublicConfigQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/public/config`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPublicConfig>>, unknown>;
     }
 
 
@@ -102,7 +129,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicConfig>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicConfig>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfig>>, TError> }
 }
 
 export type GetPublicConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicConfig>>>
@@ -118,7 +145,7 @@ export function useGetPublicConfig<TData = Awaited<ReturnType<typeof getPublicCo
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfig>>, TError> }
 export function useGetPublicConfig<TData = Awaited<ReturnType<typeof getPublicConfig>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicConfig>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -128,19 +155,19 @@ export function useGetPublicConfig<TData = Awaited<ReturnType<typeof getPublicCo
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfig>>, TError> }
 export function useGetPublicConfig<TData = Awaited<ReturnType<typeof getPublicConfig>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfig>>, TError> }
 export function useGetPublicConfig<TData = Awaited<ReturnType<typeof getPublicConfig>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicConfig>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfig>>, TError> } {
 
   const queryOptions = getGetPublicConfigQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicConfig>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -150,3 +177,82 @@ export function useGetPublicConfig<TData = Awaited<ReturnType<typeof getPublicCo
 
 
 
+export type invitationOpenedResponse200 = {
+  data: InvitationOpenedResultDto
+  status: 200
+}
+
+export type invitationOpenedResponseSuccess = (invitationOpenedResponse200) & {
+  headers: Headers;
+};
+;
+
+export type invitationOpenedResponse = (invitationOpenedResponseSuccess)
+
+export const getInvitationOpenedUrl = () => {
+
+
+
+
+  return `/api/v1/public/invitations/opened`
+}
+
+export const invitationOpened = async (invitationOpenedDto: InvitationOpenedDto, options?: Parameters<typeof customFetch>[1]): Promise<invitationOpenedResponse> => {
+
+  return customFetch<invitationOpenedResponse>(getInvitationOpenedUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(invitationOpenedDto)
+  }
+);}
+
+
+
+
+
+export const getInvitationOpenedMutationKey = () => ['invitationOpened'] as const;
+
+export const getInvitationOpenedMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof invitationOpened>>, TError,InvitationOpenedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof invitationOpened>>, TError,InvitationOpenedMutationVariables, TContext> => {
+
+const mutationKey = getInvitationOpenedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof invitationOpened>>, InvitationOpenedMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  invitationOpened(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InvitationOpenedMutationResult = NonNullable<Awaited<ReturnType<typeof invitationOpened>>>
+    export type InvitationOpenedMutationBody = InvitationOpenedDto
+    export type InvitationOpenedMutationError = unknown
+    export type InvitationOpenedMutationVariables = {data: InvitationOpenedDto}
+
+    export const useInvitationOpened = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof invitationOpened>>, TError,InvitationOpenedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof invitationOpened>>,
+        TError,
+        InvitationOpenedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInvitationOpenedMutationOptions(options), queryClient);
+    }

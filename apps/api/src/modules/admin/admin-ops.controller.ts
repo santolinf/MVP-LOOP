@@ -27,6 +27,7 @@ import {
   AdminOkSchema,
   AdminOverrideIntroducerSchema,
   AdminOverviewQuerySchema,
+  AdminFunnelSchema,
   AdminOverviewSchema,
   AdminPublishReminderConfigSchema,
   AdminRecordVerificationSchema,
@@ -92,6 +93,8 @@ class AdminFoundingTrackerDto extends createZodDto(AdminFoundingTrackerSchema) {
 class AdminProfileChangeQueryDto extends createZodDto(AdminProfileChangeQuerySchema) {}
 class AdminProfileChangeListDto extends createZodDto(AdminProfileChangeListSchema) {}
 
+class AdminFunnelDto extends createZodDto(AdminFunnelSchema) {}
+
 @ApiTags("admin-overview")
 @StaffController("overview")
 export class AdminOverviewController {
@@ -104,6 +107,15 @@ export class AdminOverviewController {
   @ApiQueries({ name: "range", enum: ["7", "30", "90", "all"] })
   overview(@Query(new ZodValidationPipe(AdminOverviewQuerySchema)) q: AdminOverviewQueryDto): Promise<AdminOverviewDto> {
     return this.svc.overview(q.range);
+  }
+
+  @Get("funnel")
+  @RequirePermission("contractors.read")
+  @ApiOperation({ operationId: "adminFunnel", summary: "Registration funnel by invitation source and device" })
+  @ApiOkResponse({ type: AdminFunnelDto })
+  @ApiQueries({ name: "range", enum: ["7", "30", "90", "all"] })
+  funnel(@Query(new ZodValidationPipe(AdminOverviewQuerySchema)) q: AdminOverviewQueryDto): Promise<AdminFunnelDto> {
+    return this.svc.funnel(q.range);
   }
 }
 

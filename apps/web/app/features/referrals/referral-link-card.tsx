@@ -1,7 +1,23 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import type { SourceTag } from "@loop/domain";
 import { useGetReferralLink, useListReferrals } from "@loop/api-client";
 import { Muted } from "../marketing/primitives";
+
+/** Issue #41: each way of sharing adds its own short tag, so the funnel can tell them apart. */
+export function tagged(url: string, tag: SourceTag): string {
+  const u = new URL(url);
+  u.searchParams.set("s", tag);
+  return u.toString();
+}
+
+const INVITE = "Join LOOP, the UK IT contractor network, using my introduction link:";
+
+export const shareTargets = (url: string) => [
+  { label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${INVITE} ${tagged(url, "wa")}`)}` },
+  { label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(tagged(url, "li"))}` },
+  { label: "Email", href: `mailto:?subject=${encodeURIComponent("Join LOOP")}&body=${encodeURIComponent(`${INVITE} ${tagged(url, "em")}`)}` },
+];
 
 // Returns null when there is no session so callers can fall back to the join invitation.
 export function ReferralLinkCard() {
@@ -14,7 +30,7 @@ export function ReferralLinkCard() {
   useEffect(() => {
     if (!url) return;
     let cancelled = false;
-    QRCode.toDataURL(url, { margin: 1, width: 192 })
+    QRCode.toDataURL(tagged(url, "qr"), { margin: 1, width: 192 })
       .then((d) => !cancelled && setQr(d))
       .catch(() => !cancelled && setQr(null));
     return () => {
@@ -32,7 +48,7 @@ export function ReferralLinkCard() {
 
   async function copy() {
     if (!data) return;
-    await navigator.clipboard.writeText(data.url);
+    await navigator.clipboard.writeText(tagged(data.url, "cp"));
     setCopied(true);
   }
 
@@ -45,6 +61,15 @@ export function ReferralLinkCard() {
           {copied ? "Copied" : "Copy link"}
         </button>
       </div>
+      <ul aria-label="Share your link" className="mb-3 flex flex-wrap gap-2">
+        {shareTargets(data.url).map((t) => (
+          <li key={t.label}>
+            <a href={t.href} {...(t.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="inline-block rounded-full border border-[#465366] px-4 py-2 text-sm font-extrabold hover:text-lime">
+              {t.label}
+            </a>
+          </li>
+        ))}
+      </ul>
       {qr && (
         <img src={qr} width={192} height={192} alt="QR code for your introduction link" className="mb-3 rounded-lg bg-white p-1" />
       )}

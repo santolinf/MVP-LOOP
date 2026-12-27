@@ -55,6 +55,22 @@ describe("account-first registration", () => {
     expect(await prisma.eligibilityDeclaration.count({ where: { contractorId: id, ukBased: true, rightToWork: true } })).toBe(1);
   });
 
+  it("follows one person through the funnel, from the invitation to the account", async () => {
+    const { recordLinkOpened, recordStep, recordCvIn, recordCvLink } = await import("../../funnel/funnel-record.js");
+    const visitorId = "11111111-2222-4333-8444-555555555555";
+    await recordLinkOpened(visitorId, "WHATSAPP", "iPhone Mobile");
+    await recordLinkOpened(visitorId, "EMAIL", "Windows");
+    const email = "funnel@example.com";
+    await otp.request({ email, purpose: "REGISTER", clientType: "WEB", registration: { ...registration, mobile: "07700 900003" } }, "3.3.3.3", new Date(), { visitorId, userAgent: "iPhone Mobile" });
+    const { contractorId } = await otp.verify({ email, code: code(), purpose: "REGISTER", clientType: "WEB" });
+    await recordStep(contractorId, "cvDeferredAt");
+    await recordCvIn(contractorId);
+    await recordCvLink(contractorId, 2);
+    const journey = await prisma.funnelJourney.findUniqueOrThrow({ where: { contractorId } });
+    expect(journey).toMatchObject({ visitorId, source: "WHATSAPP", device: "MOBILE", cvUploadedAt: null, reminderStep: 2 });
+    for (const step of [journey.linkOpenedAt, journey.detailsSavedAt, journey.emailVerifiedAt, journey.cvAddedLaterAt]) expect(step).toBeInstanceOf(Date);
+  });
+
   it("does not let an unverified record take a mobile number", async () => {
     await otp.request({ email: "typo@example.com", purpose: "REGISTER", clientType: "WEB", registration: { ...registration, mobile: "07700 900002" } }, "2.2.2.2");
     const email = "owner@example.com";

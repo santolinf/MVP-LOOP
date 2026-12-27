@@ -9,6 +9,7 @@ import { hashKey } from "../../common/rate-limit.js";
 import { loadEnv } from "../../config/index.js";
 import { EMAIL_SENDER, type EmailSender } from "../auth/email-sender.js";
 import { renderCvLinkEmail } from "../auth/email-templates.js";
+import { recordCvLink, recordStep } from "../funnel/funnel-record.js";
 import { standingFor } from "./cv-standing.js";
 import { CvService } from "./cv.service.js";
 
@@ -36,6 +37,7 @@ export class CvLaterService {
     const first = await prisma.contractor.updateMany({ where: { id: contractorId, cvDeferredAt: null }, data: { cvDeferredAt: now } });
     if (first.count !== 1) return;
     await this.audit.record({ actorId: contractorId, entityType: "Contractor", entityId: contractorId, action: "cv.deferred" });
+    await recordStep(contractorId, "cvDeferredAt", now);
     if ((await standingFor(contractorId, now)).state === "ACCEPTED") return;
     const c = await prisma.contractor.findUnique({ where: { id: contractorId }, select: { email: true, firstName: true } });
     if (!c?.email || (await prisma.emailSuppression.findUnique({ where: { emailHash: hashKey(c.email) } }))) return;
@@ -72,7 +74,13 @@ export class CvLaterService {
   }
 
   async complete(token: string, uploadId: string, now = new Date()): Promise<CvUploadStatus> {
-    return this.cv.complete({ contractorId: await this.require(token, now) }, uploadId);
+    const contractorId = await this.require(token, now);
+    const done = await this.cv.complete({ contractorId }, uploadId);
+    if (done.status === "READY") {
+      const link = await prisma.cvUploadLink.findUnique({ where: { tokenHash: hashKey(token) }, select: { reminderStep: true } });
+      await recordCvLink(contractorId, link?.reminderStep ?? 0);
+    }
+    return done;
   }
 
   private async resolve(token: string, now: Date): Promise<string | null> {

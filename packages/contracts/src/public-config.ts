@@ -24,3 +24,7 @@ export const PublicConfigSchema = z.object({
   app: AppVersionsSchema.optional(),
 });
 export type PublicConfig = z.infer<typeof PublicConfigSchema>;
+
+/** Issue #41: an invitation link was opened. `source` is the link's `s` tag, if any. */
+export const InvitationOpenedSchema = z.object({ source: z.string().max(10).optional() }).strict();
+export const InvitationOpenedResultSchema = z.object({ ok: z.literal(true) });

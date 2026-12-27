@@ -19,6 +19,7 @@ const tx = vi.hoisted(() => {
     scheduledReminder: del(),
     confirmLink: del(),
     cvUploadLink: del(),
+    funnelJourney: { updateMany: vi.fn() },
     campaignRecipient: del(),
     loopMessage: del(),
     notification: del(),
@@ -50,6 +51,7 @@ describe("eraseContractor", () => {
     for (const t of ["device", "session", "confirmedProfileField", "contractorPreferences", "contractorProfileDetails", "contractorJoinProfile", "assignment", "consentRecord", "eligibilityDeclaration", "confirmationEvent", "message", "scheduledReminder", "confirmLink", "cvUploadLink", "campaignRecipient", "loopMessage", "notification", "manualCallTask"] as const) {
       expect(tx[t].deleteMany).toHaveBeenCalledWith({ where: { contractorId: "c1" } });
     }
+    expect(tx.funnelJourney.updateMany).toHaveBeenCalledWith({ where: { contractorId: "c1" }, data: { contractorId: null, visitorId: null } });
     expect(tx.retiredRefreshToken.deleteMany).toHaveBeenCalledWith({ where: { session: { contractorId: "c1" } } });
     expect(tx.deliveryLog.deleteMany).toHaveBeenCalledWith({ where: { messageId: { in: ["m1"] } } });
     const data = tx.contractor.update.mock.calls[0]?.[0].data;

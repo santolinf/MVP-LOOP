@@ -15,6 +15,7 @@ import type { GoLiveResult, Review } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
 import { ConsentService } from "../consent/consent.service.js";
 import { standingFor } from "../cv/cv-standing.js";
+import { recordStep } from "../funnel/funnel-record.js";
 import { ReferralsService } from "../referrals/referrals.service.js";
 import { DetailsService } from "./details.service.js";
 import { JoinProfileService } from "./join-profile.service.js";
@@ -144,6 +145,7 @@ export class GoLiveService {
       if (!contractor.goLiveRequestedAt) {
         await prisma.contractor.update({ where: { id: contractorId }, data: { goLiveRequestedAt: now } });
         await this.audit.record({ actorId: contractorId, entityType: "Contractor", entityId: contractorId, action: "golive.requested" });
+        await recordStep(contractorId, "completedAt", now);
       }
       return { me: await this.me.get(contractorId, now) };
     }
@@ -174,6 +176,8 @@ export class GoLiveService {
       before: { live: false },
       after: { live: true },
     });
+    await recordStep(contractorId, "completedAt");
+    await recordStep(contractorId, "liveAt");
     return true;
   }
 }

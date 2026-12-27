@@ -625,6 +625,8 @@ model PendingRegistration {
   termsAcceptedAt     DateTime  @db.Timestamptz
   eligibilityDeclared Boolean   @default(false)
   referralCode        String?
+  /// Issue #41: the funnel record this sign-up belongs to.
+  journeyId           String?
   /// Set when the one "finish signing up" email has been claimed for sending.
   reminderSentAt      DateTime? @db.Timestamptz
   createdAt           DateTime  @default(now()) @db.Timestamptz
@@ -819,4 +821,27 @@ model CampaignRecipient {
   @@unique([campaignId, contractorId])
   @@index([campaignId, status])
   @@index([contractorId])
+}
+
+/// Issue #41: one person's progress from invitation to LIVE. No personal data: a random visitor id, a coarse device
+/// class and the source tag. Unlinked from the account on erasure, so the counts survive.
+model FunnelJourney {
+  id              String    @id @default(uuid())
+  visitorId       String?   @unique
+  contractorId    String?   @unique
+  source          String    @default("UNKNOWN")
+  device          String    @default("UNKNOWN")
+  linkOpenedAt    DateTime? @db.Timestamptz
+  detailsSavedAt  DateTime? @db.Timestamptz
+  emailVerifiedAt DateTime? @db.Timestamptz
+  cvUploadedAt    DateTime? @db.Timestamptz
+  cvDeferredAt    DateTime? @db.Timestamptz
+  cvAddedLaterAt  DateTime? @db.Timestamptz
+  /// The emailed link that brought a late CV: 0 the first, 1 to 8 a reminder, null when signed in.
+  reminderStep    Int?
+  completedAt     DateTime? @db.Timestamptz
+  liveAt          DateTime? @db.Timestamptz
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+
+  @@index([createdAt])
 }
