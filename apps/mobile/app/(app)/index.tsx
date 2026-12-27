@@ -10,6 +10,7 @@ import { Card, Progress, Row } from "../../src/components/kit";
 import { Page, useToast } from "../../src/components/page";
 import { NoticeSummary } from "../../src/components/notice-summary";
 import { StatusSummary } from "../../src/components/status";
+import { YourStatus } from "../../src/components/your-status";
 import { copyInvite, shareInvite } from "../../src/referrals";
 import { colours, styles } from "../../src/theme";
 
@@ -98,6 +99,7 @@ export default function Home() {
       ) : null}
       {data ? (
         <>
+          <YourStatus />
           <Availability me={data} onConfirmed={() => showToast("Availability confirmed. You're up to date.")} />
           <Network onCopied={() => showToast("Personal link copied")} />
           <YourLoop me={data} />

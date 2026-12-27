@@ -8,10 +8,14 @@ import {
   completeCvUpload,
   downloadCvUpload,
   getGetMeQueryKey,
+  getGetJoinProfileQueryKey,
+  getGetReviewQueryKey,
   getListCvChangesQueryKey,
   getListCvVersionsQueryKey,
   presignCvUpload,
   useDeleteMyCv,
+  useGetExtractionReview,
+  useGetReview,
   useGetMe,
   useListCvChanges,
   useListCvVersions,
@@ -23,6 +27,7 @@ import { formatDay, toIsoDay } from "../../src/availability/dates";
 import { Button } from "../../src/components/button";
 import { Card, Pill } from "../../src/components/kit";
 import { Page } from "../../src/components/page";
+import { cvOutcome } from "../../src/contractor-status";
 import { CV_TYPES, checkCv } from "../../src/cv";
 import { colours, styles } from "../../src/theme";
 
@@ -55,7 +60,11 @@ function Change({ change }: { change: CvChangeListDtoItemsItem }) {
     setError(null);
     try {
       await resolve.mutateAsync({ changeId: change.id, data: { decision } });
-      await Promise.all([qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() }), qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() })]);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() }),
+        qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }),
+        qc.invalidateQueries({ queryKey: getGetJoinProfileQueryKey() }),
+      ]);
     } catch (e) {
       setError(problemMessage(e));
     }
@@ -70,9 +79,44 @@ function Change({ change }: { change: CvChangeListDtoItemsItem }) {
       {change.proposedValue !== null ? <Text style={styles.text}>Your new CV: {change.proposedValue}</Text> : null}
       {change.proposedExcerpt ? <Text style={styles.muted}>From your CV: “{change.proposedExcerpt}”</Text> : null}
       {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-      <Button label={change.kind === "REMOVED" ? "REMOVE FROM MY PROFILE" : "USE THE NEW CV’S VALUE"} disabled={resolve.isPending} onPress={() => void decide("ACCEPT")} />
+      <Button label={change.kind === "REMOVED" ? "REMOVE FROM MY PROFILE" : change.kind === "ADDED" ? "ADD TO MY PROFILE" : "USE THE NEW CV’S VALUE"} disabled={resolve.isPending} onPress={() => void decide("ACCEPT")} />
       <Button secondary label="KEEP WHAT I HAVE" disabled={resolve.isPending} onPress={() => void decide("REJECT")} />
     </View>
+  );
+}
+
+/** What is happening to the newest CV. Read from the server, so it is still right after leaving the screen. */
+function LatestCv({ uploadId, suggestions }: { uploadId: string; suggestions: number }) {
+  const qc = useQueryClient();
+  const reading = useGetExtractionReview(uploadId, {
+    query: { refetchInterval: (q) => (q.state.data?.status === 200 && q.state.data.data.status === "PENDING" ? 3000 : false) },
+  });
+  const review = useGetReview();
+  const extraction = reading.data?.status === 200 ? reading.data.data : null;
+  const finished = !!extraction && extraction.status !== "PENDING";
+
+  // The suggestions are written just after the reading finishes, so look now and once more shortly after.
+  useEffect(() => {
+    if (!finished) return;
+    const look = () => {
+      void qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() });
+      void qc.invalidateQueries({ queryKey: getGetReviewQueryKey() });
+    };
+    look();
+    const timer = setTimeout(look, 3000);
+    return () => clearTimeout(timer);
+  }, [finished, uploadId, qc]);
+
+  if (!extraction) return null;
+  const outcome = cvOutcome(extraction, review.data?.status === 200 && review.data.data.cv.state === "ACCEPTED", suggestions);
+  return (
+    <Card label="YOUR LATEST CV">
+      {extraction.status === "PENDING" ? <ActivityIndicator color={colours.lime} accessibilityLabel="Reading your CV" /> : null}
+      <View accessibilityLiveRegion="polite">
+        <Text style={styles.strong}>{outcome.title}</Text>
+        <Text style={styles.muted}>{outcome.text}</Text>
+      </View>
+    </Card>
   );
 }
 
@@ -80,9 +124,7 @@ export default function Cv() {
   const qc = useQueryClient();
   const me = useGetMe();
   const versions = useListCvVersions();
-  // Extraction runs in the background, so poll for a minute after an upload.
-  const [watching, setWatching] = useState(false);
-  const changes = useListCvChanges({ query: { refetchInterval: watching ? 4000 : false } });
+  const changes = useListCvChanges();
   const remove = useDeleteMyCv();
   const [file, setFile] = useState<Picked | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,12 +133,6 @@ export default function Cv() {
   const latest = items[0];
   const pending = changes.data?.data.items ?? [];
   const reload = () => Promise.all([qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }), qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() })]);
-
-  useEffect(() => {
-    if (!watching) return;
-    const timer = setTimeout(() => setWatching(false), 60_000);
-    return () => clearTimeout(timer);
-  }, [watching]);
 
   async function choose() {
     setError(null);
@@ -121,7 +157,6 @@ export default function Cv() {
       const done = (await completeCvUpload(signed.uploadId)).data;
       if ("status" in done && done.status === "REJECTED") return setError(("message" in done && done.message) || "We couldn’t accept that file. Please choose another CV.");
       setFile(null);
-      setWatching(true);
       await reload();
     } catch {
       setError("We couldn’t upload your CV. Please try again.");
@@ -160,7 +195,17 @@ export default function Cv() {
   }
 
   return (
-    <Page tab="profile" header="home" back="My Profile" title="My CV" subtitle="Your original CV is retained. Updating it is optional." refreshing={versions.isRefetching} onRefresh={reload}>
+    <Page tab="profile" header="home" back="My Profile" title="My CV" subtitle={latest ? "Your original CV is retained. Updating it is optional." : "Add your CV so agencies can find you."} refreshing={versions.isRefetching} onRefresh={reload}>
+      {latest ? <LatestCv key={latest.uploadId} uploadId={latest.uploadId} suggestions={pending.length} /> : null}
+
+      {pending.length > 0 ? (
+        <Card label="REVIEW BEFORE APPLYING">
+          {pending.map((c) => (
+            <Change key={c.id} change={c} />
+          ))}
+        </Card>
+      ) : null}
+
       <Card label="YOUR CV">
         {versions.isPending ? <ActivityIndicator color={colours.lime} accessibilityLabel="Loading" /> : null}
         {versions.error ? <Text style={styles.error}>{problemMessage(versions.error)}</Text> : null}
@@ -184,26 +229,17 @@ export default function Cv() {
         ) : null}
       </Card>
 
-      <Card label="REPLACE CV (OPTIONAL)">
+      <Card label={latest ? "REPLACE CV (OPTIONAL)" : "ADD YOUR CV"}>
         <Text style={styles.muted}>
-          Choose a newer PDF or Word CV. LOOP will analyse it automatically, compare it with your confirmed profile, and ask you to approve any material
+          Choose a PDF or Word CV. LOOP will analyse it automatically, compare it with your confirmed profile, and ask you to approve any material
           changes.
         </Text>
         <Button secondary label={file ? "CHOOSE A DIFFERENT FILE" : "CHOOSE A FILE"} disabled={busy} onPress={() => void choose()} />
         <Text style={styles.text}>{file ? file.name : "No file chosen"}</Text>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-        <Button label={busy ? "UPLOADING…" : "ANALYSE NEW CV"} disabled={!file || busy} onPress={() => void upload()} />
+        <Button label={busy ? "UPLOADING…" : latest ? "ANALYSE NEW CV" : "UPLOAD CV"} disabled={!file || busy} onPress={() => void upload()} />
         <Text style={styles.muted}>Your previous CV versions are preserved.</Text>
       </Card>
-
-      {pending.length > 0 || watching ? (
-        <Card label="REVIEW BEFORE APPLYING">
-          {pending.length === 0 ? <Text style={styles.muted}>Reading your new CV. Differences will appear here.</Text> : null}
-          {pending.map((c) => (
-            <Change key={c.id} change={c} />
-          ))}
-        </Card>
-      ) : null}
 
       <Card label="OTHER WAYS TO UPDATE">
         <Text style={styles.muted}>Finished a contract or started a new one? Add your latest assignment without uploading another CV.</Text>
