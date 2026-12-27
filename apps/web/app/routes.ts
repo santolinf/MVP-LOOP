@@ -8,6 +8,7 @@ export default [
   route("privacy", "routes/privacy.tsx"),
   route("sign-in", "routes/sign-in.tsx"),
   route("join", "routes/join.tsx"),
+  route("add-cv", "routes/add-cv.tsx"),
   route("join/cv", "routes/join.cv.tsx"),
   route("join/profile", "routes/join.profile.tsx"),
   route("join/register", "routes/join.register.tsx"),

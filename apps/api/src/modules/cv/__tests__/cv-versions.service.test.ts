@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const tx = vi.hoisted(() => ({
   cvChange: { updateMany: vi.fn() },
-  confirmedProfileField: { deleteMany: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() },
+  confirmedProfileField: { deleteMany: vi.fn(), updateMany: vi.fn(), upsert: vi.fn(), count: vi.fn() },
+  contractorJoinProfile: { updateMany: vi.fn() },
   cvVersion: { findUnique: vi.fn() },
   extractionRun: { findUnique: vi.fn() },
 }));
@@ -10,6 +11,7 @@ const db = vi.hoisted(() => ({
   cvChange: { findFirst: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
   cvVersion: { findMany: vi.fn() },
   cvUpload: { findMany: vi.fn() },
+  contractor: { updateMany: vi.fn() },
   $transaction: vi.fn(),
 }));
 vi.mock("@loop/db", () => ({ prisma: db }));
@@ -43,6 +45,7 @@ beforeEach(() => {
   tx.cvChange.updateMany.mockResolvedValue({ count: 1 });
   tx.confirmedProfileField.updateMany.mockResolvedValue({ count: 1 });
   db.cvChange.findMany.mockResolvedValue([]);
+  db.contractor.updateMany.mockResolvedValue({ count: 0 });
 });
 
 describe("CvVersionsService.versions", () => {
@@ -87,15 +90,35 @@ describe("CvVersionsService.resolve", () => {
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "cv.change.accepted" }));
   });
 
-  it("accepting an ADDED proposal creates a confirmed field under the new run", async () => {
+  it("accepting a new skill puts it with the typed ones, where the profile shows it", async () => {
     db.cvChange.findFirst.mockResolvedValue(change({ kind: "ADDED", key: "skill", previousFieldId: null, previousValue: null, proposedValue: "Rust" }));
+    tx.confirmedProfileField.count.mockResolvedValue(3);
+    await svc.resolve("c1", "ch1", { decision: "ACCEPT" });
+    expect(tx.confirmedProfileField.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ create: { contractorId: "c1", extractionRunId: "manual:c1", fieldId: "skill-cv-ch1", key: "skill", value: "Rust" } }),
+    );
+  });
+
+  it("refuses a skill past the profile's limit", async () => {
+    db.cvChange.findFirst.mockResolvedValue(change({ kind: "ADDED", key: "skill", previousFieldId: null, proposedValue: "Rust" }));
+    tx.confirmedProfileField.count.mockResolvedValue(60);
+    await expect(svc.resolve("c1", "ch1", { decision: "ACCEPT" })).rejects.toThrow("most skills");
+    expect(tx.confirmedProfileField.upsert).not.toHaveBeenCalled();
+  });
+
+  it("accepting a new title updates the one the profile shows", async () => {
+    db.cvChange.findFirst.mockResolvedValue(change({ key: "headline", proposedValue: "Lead Engineer" }));
+    await svc.resolve("c1", "ch1", { decision: "ACCEPT" });
+    expect(tx.contractorJoinProfile.updateMany).toHaveBeenCalledWith({ where: { contractorId: "c1" }, data: { title: "Lead Engineer" } });
+  });
+
+  it("accepting another new field creates it under the new run", async () => {
+    db.cvChange.findFirst.mockResolvedValue(change({ kind: "ADDED", key: "summary", previousFieldId: null, proposedValue: "Builder" }));
     tx.cvVersion.findUnique.mockResolvedValue({ cvUploadId: "u2" });
     tx.extractionRun.findUnique.mockResolvedValue({ id: "r2" });
     await svc.resolve("c1", "ch1", { decision: "ACCEPT" });
     expect(tx.confirmedProfileField.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        create: expect.objectContaining({ contractorId: "c1", extractionRunId: "r2", fieldId: "f1", key: "skill", value: "Rust" }),
-      }),
+      expect.objectContaining({ create: expect.objectContaining({ extractionRunId: "r2", fieldId: "f1", key: "summary", value: "Builder" }) }),
     );
   });
 
@@ -126,6 +149,15 @@ describe("CvVersionsService.deleteAll", () => {
     expect(await svc.deleteAll("c1")).toBe(2);
     expect(purge).toHaveBeenCalledWith("c1", storage);
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "cv.deleted", after: { uploads: 2 } }));
+    expect(audit.record).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a live contractor off live first, to return when a new CV is accepted", async () => {
+    db.contractor.updateMany.mockResolvedValue({ count: 1 });
+    const at = new Date("2026-10-26T10:00:00Z");
+    await svc.deleteAll("c1", at);
+    expect(db.contractor.updateMany).toHaveBeenCalledWith({ where: { id: "c1", live: true }, data: { live: false, goLiveRequestedAt: at } });
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "golive.revoked", after: { live: false, reason: "CV deleted" } }));
   });
 });
 

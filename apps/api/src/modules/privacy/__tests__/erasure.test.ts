@@ -18,6 +18,7 @@ const tx = vi.hoisted(() => {
     message: { ...del(), findMany: vi.fn(async () => [{ id: "m1" }]) },
     scheduledReminder: del(),
     confirmLink: del(),
+    cvUploadLink: del(),
     campaignRecipient: del(),
     loopMessage: del(),
     notification: del(),
@@ -46,7 +47,7 @@ describe("eraseContractor", () => {
   it("deletes files and owned records, anonymises the row, redacts audit payloads, then writes a PII-free tombstone", async () => {
     expect(await eraseContractor("c1", store, NOW)).toBe("ERASED");
     expect(purge).toHaveBeenCalledWith("c1", store);
-    for (const t of ["device", "session", "confirmedProfileField", "contractorPreferences", "contractorProfileDetails", "contractorJoinProfile", "assignment", "consentRecord", "eligibilityDeclaration", "confirmationEvent", "message", "scheduledReminder", "confirmLink", "campaignRecipient", "loopMessage", "notification", "manualCallTask"] as const) {
+    for (const t of ["device", "session", "confirmedProfileField", "contractorPreferences", "contractorProfileDetails", "contractorJoinProfile", "assignment", "consentRecord", "eligibilityDeclaration", "confirmationEvent", "message", "scheduledReminder", "confirmLink", "cvUploadLink", "campaignRecipient", "loopMessage", "notification", "manualCallTask"] as const) {
       expect(tx[t].deleteMany).toHaveBeenCalledWith({ where: { contractorId: "c1" } });
     }
     expect(tx.retiredRefreshToken.deleteMany).toHaveBeenCalledWith({ where: { session: { contractorId: "c1" } } });

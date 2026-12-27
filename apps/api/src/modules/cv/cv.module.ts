@@ -2,6 +2,8 @@ import { Global, Module } from "@nestjs/common";
 import { AuditService } from "../../common/audit.service.js";
 import { loadEnv } from "../../config/index.js";
 import { ClamavService } from "./clamav.service.js";
+import { CvLaterController } from "./cv-later.controller.js";
+import { CV_LINK_BASE_URL, CvLaterService } from "./cv-later.service.js";
 import { CvController } from "./cv.controller.js";
 import { CvService } from "./cv.service.js";
 import { CvVersionsController } from "./cv-versions.controller.js";
@@ -14,8 +16,8 @@ import { CV_ENV, StorageService } from "./storage.service.js";
 /** Global so the auth module can adopt anonymous drafts at sign-in, and privacy can queue erasure, without importing this module. */
 @Global()
 @Module({
-  controllers: [CvController, CvVersionsController],
-  providers: [{ provide: CV_ENV, useFactory: () => loadEnv() }, StorageService, ClamavService, DraftService, EligibilityService, CvService, CvVersionsService, AuditService, { provide: JOB_QUEUE, useClass: JobQueueService }],
+  controllers: [CvController, CvVersionsController, CvLaterController],
+  providers: [{ provide: CV_ENV, useFactory: () => loadEnv() }, StorageService, ClamavService, DraftService, EligibilityService, CvService, CvVersionsService, CvLaterService, { provide: CV_LINK_BASE_URL, useFactory: () => loadEnv().APP_BASE_URL }, AuditService, { provide: JOB_QUEUE, useClass: JobQueueService }],
   exports: [DraftService, JOB_QUEUE, StorageService, ClamavService],
 })
 export class CvModule {}

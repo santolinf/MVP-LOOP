@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { recordEligibility } from "@loop/api-client";
 import { COPY } from "../../lib/copy";
+import { useMe } from "../my-loop/use-me";
 import { Card, Eyebrow, Muted } from "../marketing/primitives";
 import { writeEligibility } from "./eligibility-store";
+import { resumePath } from "./resume";
 
 type Answer = "yes" | "no";
 
@@ -28,12 +31,29 @@ export function EligibilityGate() {
   const [rtw, setRtw] = useState<Answer | null>(null);
   const rejected = uk === "no" ? "uk" : uk === "yes" && rtw === "no" ? "rtw" : null;
   const canContinue = uk === "yes" && rtw === "yes";
+  const { me } = useMe();
+  const submitting = useRef(false);
 
-  function submit(e: React.FormEvent) {
+  // Someone with an account carries on where they left off; only one missing these answers stays.
+  useEffect(() => {
+    if (!me) return;
+    void resumePath().then((path) => {
+      if (!submitting.current && path !== "/join") navigate(path, { replace: true });
+    });
+  }, [me, navigate]);
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canContinue) return;
+    if (!canContinue || submitting.current) return;
     writeEligibility({ uk, rtw });
-    navigate("/join/cv");
+    if (!me) return navigate("/join/register");
+    submitting.current = true;
+    try {
+      await recordEligibility({ ukBased: true, rightToWork: true, wordingVersion: "v1" });
+      navigate(await resumePath());
+    } catch {
+      submitting.current = false;
+    }
   }
 
   return (
@@ -42,7 +62,7 @@ export function EligibilityGate() {
       <Card>
         <h1 className="mb-4 mt-3 text-[clamp(35px,4vw,55px)] font-black leading-[1.12] tracking-[-0.04em] text-fg">Before we get started</h1>
         <Muted className="mb-6">
-          LOOP is currently for UK-based IT contractors with the right to work in the UK. These two quick questions come before CV upload.
+          LOOP is currently for UK-based IT contractors with the right to work in the UK. These two quick questions come first.
         </Muted>
         <form onSubmit={submit}>
           <YesNo

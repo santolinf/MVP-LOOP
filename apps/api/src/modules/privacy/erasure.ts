@@ -39,6 +39,7 @@ export async function eraseContractor(contractorId: string, store: ObjectStore, 
     await tx.message.deleteMany({ where: { contractorId } });
     await tx.scheduledReminder.deleteMany({ where: { contractorId } });
     await tx.confirmLink.deleteMany({ where: { contractorId } });
+    await tx.cvUploadLink.deleteMany({ where: { contractorId } });
     await tx.campaignRecipient.deleteMany({ where: { contractorId } });
     await tx.loopMessage.deleteMany({ where: { contractorId } });
     await tx.notification.deleteMany({ where: { contractorId } });
@@ -59,6 +60,8 @@ export async function eraseContractor(contractorId: string, store: ObjectStore, 
         live: false,
         paused: false,
         searchSuppressed: true,
+        cvDeferredAt: null,
+        goLiveRequestedAt: null,
         marketingConsent: false,
         searchColour: null,
         underlyingStatus: null,

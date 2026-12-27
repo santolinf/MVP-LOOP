@@ -13,8 +13,7 @@ import {
 } from "@loop/api-client";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
 import { useMe } from "../my-loop/use-me";
-import { readDraft } from "./draft-store";
-import { readProfileDraft, writeProfileDraft, type ProfileDraft } from "./join-draft";
+import { EMPTY_PROFILE, type ProfileDraft } from "./join-draft";
 import { applyExtraction, touchedFields, type ProfileField } from "./prefill";
 import { PrefillNotice, type PrefillState } from "./prefill-notice";
 import { ProfileForm, profileProblems, saveProfileDraft } from "./profile-form";
@@ -46,8 +45,7 @@ export function useServerProfileDraft(): { draft: ProfileDraft | null; ready: bo
 }
 
 /**
- * Join step 2 (V33 "Profile review"). Before an account exists the answers are held in the browser and sent when the
- * account is created; a contractor who is already signed in has them saved straight away.
+ * Join step 3 (V33 "Profile review"). The account already exists, so the answers are saved as the step is completed.
  * The CV step passes its upload id in `?upload=`; the AI suggestions for it fill only the fields still empty (A5).
  */
 /**
@@ -62,7 +60,7 @@ export function ProfileStep() {
   const qc = useQueryClient();
   const { me, isPending } = useMe();
   const server = useServerProfileDraft();
-  const [value, setValue] = useState<ProfileDraft>(() => readProfileDraft());
+  const [value, setValue] = useState<ProfileDraft>(EMPTY_PROFILE);
   const [loaded, setLoaded] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -78,14 +76,12 @@ export function ProfileStep() {
   const [retryFailed, setRetryFailed] = useState(false);
   // Fields the contractor has typed into, edited or cleared. The AI never fills these, even if they are empty.
   const touched = useRef(new Set<ProfileField>());
-  const token = readDraft()?.draftToken;
   const review = useGetExtractionReview(uploadId ?? "", {
     query: {
       enabled: !!uploadId,
       retry: false,
       refetchInterval: (q) => (q.state.data?.status === 200 && q.state.data.data.status === "PENDING" && !manual && !waitExpired ? POLL_MS : false),
     },
-    request: token ? { headers: { "x-draft-token": token } } : undefined,
   });
   const extraction = review.data?.status === 200 ? review.data.data : null;
 
@@ -96,7 +92,11 @@ export function ProfileStep() {
     return () => clearTimeout(timer);
   }, [uploadId, startedAt]);
 
-  // A signed-in contractor edits what is stored, not an old browser draft. Applied once.
+  useEffect(() => {
+    if (!isPending && !me) navigate("/join", { replace: true });
+  }, [isPending, me, navigate]);
+
+  // The contractor edits what is stored. Applied once.
   useEffect(() => {
     if (loaded || !server.draft) return;
     setLoaded(true);
@@ -104,7 +104,7 @@ export function ProfileStep() {
   }, [server.draft, loaded]);
 
   // Pre-populate once, after the stored profile (if any) has loaded, so suggestions never replace stored or typed answers.
-  const serverSettled = !isPending && (!me || loaded);
+  const serverSettled = loaded;
   useEffect(() => {
     if (applied !== null || manual || retrying || !serverSettled || extraction?.status !== "READY") return;
     const before = value;
@@ -112,6 +112,7 @@ export function ProfileStep() {
     setValue((current) => (current === before ? next : applyExtraction(current, extraction.fields, touched.current)));
     setApplied(next !== before);
   }, [applied, manual, retrying, serverSettled, extraction, value]);
+
 
   /** Every edit the contractor makes is recorded, so a response that arrives later cannot refill a field they cleared. */
   function edit(next: ProfileDraft) {
@@ -125,7 +126,7 @@ export function ProfileStep() {
     setRetrying(true);
     setRetryFailed(false);
     try {
-      const res = await retryExtraction(uploadId, token ? { headers: { "x-draft-token": token } } : undefined);
+      const res = await retryExtraction(uploadId);
       if ((res.status as number) !== 200) throw new Error("retry not started");
       qc.setQueryData(getGetExtractionReviewQueryKey(uploadId), res);
       setManual(false);
@@ -160,11 +161,6 @@ export function ProfileStep() {
     setProblems(found);
     if (found.length > 0) return;
     setError(null);
-    writeProfileDraft(value);
-    if (!me) {
-      navigate("/join/register");
-      return;
-    }
     setBusy(true);
     try {
       await saveProfileDraft(value);
@@ -183,12 +179,13 @@ export function ProfileStep() {
 
   return (
     <section className="mx-auto max-w-[720px] px-5 py-12">
-      <StepBar step={2} />
+      <StepBar step={3} />
       <Card className="!border-[#294357] !bg-[#0b2237] !bg-none !p-8">
-        <h1 className={PAGE_H1}>Review your CV profile</h1>
+        <h1 className={PAGE_H1}>{uploadId ? "Review your CV profile" : "Your profile"}</h1>
         <Muted className="mb-6">
-          AI will pre-populate what it can from your CV — including your name, previous job titles, relevant skills and other supported details. Review,
-          correct, confirm and add anything missing.
+          {uploadId
+            ? "AI will pre-populate what it can from your CV — including your name, previous job titles, relevant skills and other supported details. Review, correct, confirm and add anything missing."
+            : "Add your details. You can add your CV later."}
         </Muted>
         <div className="mb-6">
           <PrefillNotice
@@ -201,11 +198,11 @@ export function ProfileStep() {
             onContinue={() => setManual(true)}
           />
         </div>
-        {isPending ? (
+        {!loaded ? (
           <Muted>Loading…</Muted>
         ) : (
           <form onSubmit={submit} noValidate className="grid gap-5">
-            <ProfileForm value={value} onChange={edit} signedIn={!!me} />
+            <ProfileForm value={value} onChange={edit} />
             {problems.length > 0 && (
               <ul role="alert" className="grid gap-1 text-orange">
                 {problems.map((p) => (

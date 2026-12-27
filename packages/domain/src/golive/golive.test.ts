@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConsentPurpose } from "../consent/index.js";
-import { decideGoLive, mustLeaveLive, type GoLiveBlocker, type GoLiveInput } from "./index.js";
+import { decideGoLive, onlyCvBlocks, mustLeaveLive, type GoLiveBlocker, type GoLiveInput } from "./index.js";
 
 const ready: GoLiveInput = {
   firstName: "Ada",
@@ -11,6 +11,7 @@ const ready: GoLiveInput = {
   profileComplete: true,
   preferencesComplete: true,
   activeConsents: new Set<ConsentPurpose>(["PROFILE_VISIBILITY", "OPERATIONAL_EMAIL"]),
+  cv: "ACCEPTED",
 };
 
 describe("decideGoLive", () => {
@@ -35,6 +36,20 @@ describe("decideGoLive", () => {
     expect(decideGoLive({ ...ready, ...patch })).toEqual({ allowed: false, blockers });
   });
 
+  it.each([
+    ["NONE", "CV_MISSING"],
+    ["PROCESSING", "CV_PROCESSING"],
+    ["UNREADABLE", "CV_UNREADABLE"],
+  ] as const)("needs an accepted CV: %s", (cv, blocker) => {
+    expect(decideGoLive({ ...ready, cv })).toEqual({ allowed: false, blockers: [blocker] });
+  });
+
+  it("knows when the CV is all that is missing", () => {
+    expect(onlyCvBlocks(["CV_MISSING"])).toBe(true);
+    expect(onlyCvBlocks(["CV_MISSING", "NAME_MISSING"])).toBe(false);
+    expect(onlyCvBlocks([])).toBe(false);
+  });
+
   it("reports every blocker at once", () => {
     const d = decideGoLive({
       firstName: null,
@@ -42,6 +57,7 @@ describe("decideGoLive", () => {
       eligibilityDeclared: false,
       availabilityConfirmed: false,
       confirmedProfileFields: 0,
+      cv: "ACCEPTED",
       profileComplete: false,
       preferencesComplete: false,
       activeConsents: new Set(),

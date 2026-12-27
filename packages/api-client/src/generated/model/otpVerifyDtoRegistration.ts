@@ -23,4 +23,5 @@ export type OtpVerifyDtoRegistration = {
   mobile: string;
   termsAccepted: true;
   marketingOptIn?: boolean;
+  eligibilityDeclared?: true;
 };

@@ -46,12 +46,12 @@ test.describe("eligibility gate (A1)", () => {
     await expect(page.getByRole("button", { name: /Continue/ })).toBeDisabled();
   });
 
-  test("eligible contractor continues to CV upload", async ({ page }) => {
+  test("eligible contractor continues to create their account", async ({ page }) => {
     await page.goto("/join");
     await page.getByRole("group", { name: /UK based/ }).getByLabel("Yes").check();
     await page.getByRole("group", { name: /right to work/ }).getByLabel("Yes").check();
     await page.getByRole("button", { name: /Continue/ }).click();
-    await expect(page).toHaveURL(/\/join\/cv$/);
+    await expect(page).toHaveURL(/\/join\/register$/);
   });
 });
 

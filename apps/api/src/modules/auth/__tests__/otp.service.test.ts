@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   contractors: [] as { id: string; email: string; phone: string; firstAppSignInAt: Date | null }[],
   sessionCreate: vi.fn(),
   consents: [] as { contractorId: string; purpose: string; wordingVersion: string; source: string; grantedAt: Date }[],
+  pending: new Map<string, Record<string, unknown>>(),
+  eligibility: [] as Record<string, unknown>[],
 }));
 
 vi.mock("@loop/db", () => {
@@ -46,6 +48,15 @@ vi.mock("@loop/db", () => {
       $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db.prisma)),
       consentRecord: { create: vi.fn(async ({ data }: { data: (typeof h.consents)[number] }) => void h.consents.push(data)) },
       reminderConfig: { findUnique: vi.fn().mockResolvedValue(null) },
+      eligibilityDeclaration: { create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => void h.eligibility.push(data)) },
+      pendingRegistration: {
+        findUnique: vi.fn(async ({ where }: { where: { email: string } }) => h.pending.get(where.email) ?? null),
+        upsert: vi.fn(async ({ where, create, update }: { where: { email: string }; create: Record<string, unknown>; update: Record<string, unknown> }) => {
+          const old = h.pending.get(where.email);
+          h.pending.set(where.email, old ? { ...old, ...update } : create);
+        }),
+        deleteMany: vi.fn(async ({ where }: { where: { email: string } }) => void h.pending.delete(where.email)),
+      },
       session: { create: h.sessionCreate },
       emailOtp: {
         findFirst: vi.fn(async ({ where }: { where: Where }) =>
@@ -116,6 +127,8 @@ describe("OtpService", () => {
     h.rows.length = 0;
     h.contractors.length = 0;
     h.consents.length = 0;
+    h.pending.clear();
+    h.eligibility.length = 0;
     h.clock.now = new Date("2026-10-17T12:00:00Z");
     h.sessionCreate.mockImplementation(async ({ data }: { data: { contractorId: string } }) => ({ id: "sess1", ...data }));
     svc = new OtpService(settings, sender as never, new SessionService(settings), audit as never, drafts as never, referrals as never);
@@ -351,6 +364,56 @@ describe("OtpService", () => {
       h.contractors.push({ id: "c0", email: "other@example.com", phone: "+447700900001", firstAppSignInAt: null });
       await request("new@example.com", "REGISTER");
       await expect(verifyReg("new@example.com", sentCode())).rejects.toThrow("Could not complete registration");
+    });
+  });
+
+  describe("saved registration (issue #41)", () => {
+    const details = { ...(reg as object), eligibilityDeclared: true } as never;
+    const start = () => svc.request({ email: "new@example.com", purpose: "REGISTER", clientType: "WEB", registration: details, referralCode: "ABCD2345" } as never, "1.1.1.1", h.clock.now);
+    const signIn = (clientType = "WEB") => svc.request({ email: "new@example.com", purpose: "SIGN_IN", clientType } as never, "1.1.1.1", h.clock.now);
+    const verify = (extra: Record<string, unknown> = {}) =>
+      svc.verify({ email: "new@example.com", code: sentCode(), purpose: "SIGN_IN", clientType: "WEB", ...extra } as never, h.clock.now);
+
+    it("saves what was typed before any contractor exists", async () => {
+      await start();
+      expect(h.contractors).toHaveLength(0);
+      expect(h.pending.get("new@example.com")).toMatchObject({ firstName: "Sam", phone: "+447700900001", eligibilityDeclared: true, referralCode: "ABCD2345" });
+    });
+
+    it("creates the account from it on a sign-in code, dated when the Terms were ticked", async () => {
+      await start();
+      const ticked = h.clock.now;
+      advance(3600);
+      await signIn();
+      const res = await verify();
+      expect(res.registered).toBe(true);
+      expect(h.contractors).toHaveLength(1);
+      expect(h.consents[0]).toMatchObject({ purpose: "TERMS_ACCEPTANCE", grantedAt: ticked });
+      expect(h.eligibility).toHaveLength(1);
+      expect(h.pending.size).toBe(0);
+      expect(referrals.attribute).toHaveBeenCalledWith(res.contractorId, "ABCD2345", expect.anything());
+    });
+
+    it("cannot be finished from the app, and sends it no code", async () => {
+      await start();
+      advance(61);
+      sender.send.mockClear();
+      await signIn("MOBILE_APP");
+      expect(sender.send).not.toHaveBeenCalled();
+    });
+
+    it("saves nothing for an email that already has an account", async () => {
+      h.contractors.push({ id: "c0", email: "new@example.com", phone: "+447700900009", firstAppSignInAt: null });
+      await start();
+      expect(h.pending.size).toBe(0);
+    });
+
+    it("refuses a bad mobile before saving or sending anything", async () => {
+      await expect(
+        svc.request({ email: "new@example.com", purpose: "REGISTER", clientType: "WEB", registration: { ...(details as object), mobile: "0131 496 0000" } } as never, "1.1.1.1", h.clock.now),
+      ).rejects.toThrow("UK mobile");
+      expect(h.pending.size).toBe(0);
+      expect(sender.send).not.toHaveBeenCalled();
     });
   });
 

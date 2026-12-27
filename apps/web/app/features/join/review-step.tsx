@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,6 +8,7 @@ import {
   useGetManualProfile,
   useGetProfileDetails,
   useGetReview,
+  useListCvChanges,
   useGoLive,
   useUpdateConsents,
   type JoinProfileDto,
@@ -30,6 +31,9 @@ const BLOCKER_HELP: Record<string, { text: string; to: string }> = {
   PROFILE_FIELD_MISSING: { text: "Confirm at least your professional title or one skill.", to: "/join/profile" },
   PROFILE_INCOMPLETE: { text: "Complete your profile: title, at least five skills and a confirmed location.", to: "/join/profile" },
   PREFERENCES_INCOMPLETE: { text: "Complete your contract preferences.", to: "/join/preferences" },
+  CV_MISSING: { text: "Add your CV. You can ask to go live now, and we'll do it when your CV arrives.", to: "/join/cv" },
+  CV_UNREADABLE: { text: "We couldn't read your CV. Please add a different file.", to: "/join/cv" },
+  CV_PROCESSING: { text: "We're still reading your CV. You can ask to go live now.", to: "/join/review" },
 };
 
 export const LOCATION_LABELS: Record<string, string> = {
@@ -103,10 +107,15 @@ export function ReviewStep() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { me, unauthenticated: noSession } = useMe();
-  const review = useGetReview();
+  // While a requested go-live waits on a CV being read, check for it.
+  const review = useGetReview({
+    query: { refetchInterval: (q) => (q.state.data?.status === 200 && q.state.data.data.goLiveRequested && !q.state.data.data.live ? 5000 : false) },
+  });
   const manual = useGetManualProfile();
   const joined = useGetJoinProfile();
   const details = useGetProfileDetails();
+  const cvChanges = useListCvChanges();
+  const suggestions = cvChanges.data?.status === 200 ? cvChanges.data.data.items.length : 0;
   const updateConsents = useUpdateConsents();
   const goLive = useGoLive();
   // undefined = untouched, so the server's recorded choice shows until the contractor changes it. Never pre-ticked.
@@ -120,13 +129,21 @@ export function ReviewStep() {
   const unauthenticated = noSession || (review.isError && (review.error as { status?: number } | null)?.status === 401);
   const busy = updateConsents.isPending || goLive.isPending;
 
+  // It happened in the background: welcome them.
+  const arrived = !!body?.live && body.status === "LIVE";
+  const waited = useRef(false);
+  if (body?.goLiveRequested) waited.current = true;
+  useEffect(() => {
+    if (arrived && waited.current) navigate("/welcome");
+  }, [arrived, navigate]);
+
   if (unauthenticated)
     return (
       <section className="mx-auto max-w-[720px] px-5 py-12">
         <p role="alert" className="text-red">
           Your session has ended. Please{" "}
-          <Link to="/join/register" className="underline">
-            create your account
+          <Link to="/sign-in" className="underline">
+            sign in
           </Link>{" "}
           again.
         </p>
@@ -143,7 +160,9 @@ export function ReviewStep() {
   // Marketing choices are taken on the Account step; the two consents LOOP needs to operate are confirmed here.
   const required = body.consents.filter((c) => c.required);
   const otherBlockers = body.blockers.filter((b) => !b.startsWith("CONSENT_"));
-  const ready = otherBlockers.length === 0 && required.every(checked) && accurate;
+  // With only the CV outstanding they can still ask: the server completes it when a CV is accepted.
+  const waitingOnCv = otherBlockers.some((b) => b.startsWith("CV_"));
+  const ready = otherBlockers.every((b) => b.startsWith("CV_")) && required.every(checked) && accurate;
   const items = summaryItems(me, j.title ?? m.headline ?? "", m.skills, j, d);
 
   async function submit() {
@@ -154,9 +173,9 @@ export function ReviewStep() {
         .filter((c) => checked(c) !== c.granted)
         .map((c) => (checked(c) ? { purpose: c.purpose, granted: true, wordingVersion: c.wordingVersion } : { purpose: c.purpose, granted: false }));
       if (changes.length > 0) await updateConsents.mutateAsync({ data: { changes } });
-      await goLive.mutateAsync();
+      const result = await goLive.mutateAsync();
       await Promise.all([qc.invalidateQueries({ queryKey: getGetMeQueryKey() }), qc.invalidateQueries({ queryKey: getGetReviewQueryKey() })]);
-      navigate("/welcome");
+      if (result.status === 200 && result.data.me.live) navigate("/welcome");
     } catch {
       setError("We couldn't take you live. Please check the details above and try again.");
       await qc.invalidateQueries({ queryKey: getGetReviewQueryKey() });
@@ -171,6 +190,14 @@ export function ReviewStep() {
         <Muted className="mb-6">
           Check the information you've provided. Going LIVE makes your profile discoverable to approved agencies once access launches.
         </Muted>
+        {suggestions > 0 && (
+          <p className="mb-4 rounded-xl border border-[#294357] p-4 text-fg">
+            Your CV has {suggestions} {suggestions === 1 ? "suggestion" : "suggestions"} for your profile.{" "}
+            <Link to="/my-loop/cv" className="underline">
+              Review them
+            </Link>
+          </p>
+        )}
         <section aria-label="Your details" className="mb-6 grid gap-3 sm:grid-cols-2">
           {items.map(([k, v]) => (
             <div key={k} className="rounded-xl border border-[#294357] p-3">
@@ -222,6 +249,14 @@ export function ReviewStep() {
           <span className="font-semibold">Your privacy:</span> your contact details and CV are not shared with agencies automatically. What agencies can see,
           and when, is governed by your permissions and our Privacy Policy.
         </Note>
+        {body.goLiveRequested && waitingOnCv && (
+          <p role="status" className="mt-4 rounded-xl border border-[#294357] p-4 text-fg">
+            You’re all set. We’ll take you LIVE and email you as soon as your CV is in.{" "}
+            <Link to="/my-loop" className="underline">
+              Go to My LOOP
+            </Link>
+          </p>
+        )}
         {error && (
           <p role="alert" className="mt-4 text-red">
             {error}
@@ -231,8 +266,8 @@ export function ReviewStep() {
           <Link to="/join/preferences" className={BTN_OUTLINE}>
             ← Back
           </Link>
-          <button type="button" className={BTN_SOLID} disabled={!ready || busy} onClick={submit}>
-            Go LIVE →
+          <button type="button" className={BTN_SOLID} disabled={!ready || busy || (body.goLiveRequested && waitingOnCv)} onClick={submit}>
+            {waitingOnCv ? "Go LIVE when my CV is in →" : "Go LIVE →"}
           </button>
         </div>
       </Card>

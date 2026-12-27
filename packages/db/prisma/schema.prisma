@@ -135,6 +135,10 @@ model Contractor {
   /// Phase 7: set when the contractor asks to delete their account; the erasure job anonymises the row.
   erasureRequestedAt  DateTime?            @db.Timestamptz
   erasedAt            DateTime?            @db.Timestamptz
+  /// Issue #41: when "Do it later" was chosen for the CV.
+  cvDeferredAt        DateTime?            @db.Timestamptz
+  /// Issue #41: they asked to go live and only a CV was missing; completed when one is accepted.
+  goLiveRequestedAt   DateTime?            @db.Timestamptz
   /// Profile photograph: private object-store key (photos/<contractorId>/<uuid>) and its verified MIME type.
   photoKey            String?
   photoContentType    String?
@@ -603,7 +607,37 @@ model EmailSuppression {
   createdAt DateTime @default(now()) @db.Timestamptz
 }
 
+/// Issue #41: what was typed before the email code was accepted. Becomes a Contractor on the code, else purged.
+model PendingRegistration {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  phone               String
+  firstName           String
+  lastName            String
+  marketingOptIn      Boolean   @default(false)
+  termsVersion        String
+  termsAcceptedAt     DateTime  @db.Timestamptz
+  eligibilityDeclared Boolean   @default(false)
+  referralCode        String?
+  /// Set when the one "finish signing up" email has been claimed for sending.
+  reminderSentAt      DateTime? @db.Timestamptz
+  createdAt           DateTime  @default(now()) @db.Timestamptz
+
+  @@index([createdAt])
+}
+
 /// Single-purpose "still the same" link. Only the SHA-256 of the token is stored.
+/// Issue #41: an emailed link that can only upload a CV to one account. Stored as a SHA-256 hash.
+model CvUploadLink {
+  id           String   @id @default(uuid())
+  contractorId String
+  tokenHash    String   @unique
+  expiresAt    DateTime @db.Timestamptz
+  createdAt    DateTime @default(now()) @db.Timestamptz
+
+  @@index([contractorId])
+}
+
 model ConfirmLink {
   id           String    @id @default(uuid())
   contractorId String

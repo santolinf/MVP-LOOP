@@ -13,7 +13,7 @@ import {
 import { Muted } from "../marketing/primitives";
 import { Check, ConfirmBox, Note, TextField } from "./form-bits";
 import type { ProfileDraft } from "./join-draft";
-import { PHOTO_ACCEPT, PHOTO_HELP, photoProblem, setPendingPhoto, uploadPhoto } from "./photo-upload";
+import { PHOTO_ACCEPT, PHOTO_HELP, photoProblem, uploadPhoto } from "./photo-upload";
 
 /** Mirrors MIN_SKILLS in @loop/domain; the server enforces it at GO LIVE. */
 const MIN_SKILLS = 5;
@@ -68,15 +68,12 @@ export async function saveProfileDraft(d: ProfileDraft): Promise<void> {
   if (saved.status !== 200) throw new Error("join");
 }
 
-/**
- * Profile photograph. Signed in, a chosen image is uploaded and attached straight away; before an account exists it is
- * held in memory and uploaded when registration completes (see register-step), so it is never lost on the way to My LOOP.
- */
+/** Profile photograph. A chosen image is uploaded and attached straight away, unless the editor stages it for Save. */
 export type PhotoChange = { file: File | null; remove: boolean };
 
-export function PhotoEditor({ signedIn, onStage }: { signedIn: boolean; onStage?: (change: PhotoChange) => void }) {
+export function PhotoEditor({ onStage }: { onStage?: (change: PhotoChange) => void }) {
   const qc = useQueryClient();
-  const stored = useGetMyPhoto({ query: { enabled: signedIn } });
+  const stored = useGetMyPhoto();
   const storedUrl = stored.data?.status === 200 ? stored.data.data.url : null;
   const [local, setLocal] = useState<string | null>(null);
   const [notice, setNotice] = useState(PHOTO_HELP);
@@ -104,12 +101,6 @@ export function PhotoEditor({ signedIn, onStage }: { signedIn: boolean; onStage?
         setNotice("Your photo will be saved when you choose Save changes.");
         return;
       }
-      if (!signedIn) {
-        setPendingPhoto(file);
-        setLocal(preview);
-        setNotice("Your photo will be saved when you create your account.");
-        return;
-      }
       setBusy(true);
       try {
         await uploadPhoto(file);
@@ -132,12 +123,6 @@ export function PhotoEditor({ signedIn, onStage }: { signedIn: boolean; onStage?
       setRemoved(true);
       onStage({ file: null, remove: true });
       setNotice("Your photo will be removed when you choose Save changes.");
-      return;
-    }
-    if (!signedIn) {
-      setPendingPhoto(null);
-      setLocal(null);
-      setNotice(PHOTO_HELP);
       return;
     }
     setBusy(true);
@@ -198,12 +183,10 @@ export function PhotoEditor({ signedIn, onStage }: { signedIn: boolean; onStage?
 export function ProfileForm({
   value,
   onChange,
-  signedIn = false,
   onPhotoStage,
 }: {
   value: ProfileDraft;
   onChange: (v: ProfileDraft) => void;
-  signedIn?: boolean;
   onPhotoStage?: (change: PhotoChange) => void;
 }) {
   const set = <K extends keyof ProfileDraft>(k: K, v: ProfileDraft[K]) => onChange({ ...value, [k]: v });
@@ -214,7 +197,7 @@ export function ProfileForm({
   };
   return (
     <div className="grid gap-4">
-      <PhotoEditor signedIn={signedIn} onStage={onPhotoStage} />
+      <PhotoEditor onStage={onPhotoStage} />
       <TextField label="Full name" required value={value.fullName} placeholder="Your name" autoComplete="name" maxLength={160} onChange={(v) => set("fullName", v)} />
       <TextField label="Professional title" required value={value.title} placeholder="e.g. Senior Data Engineer" maxLength={200} onChange={(v) => set("title", v)} />
       <Note>

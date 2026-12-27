@@ -52,6 +52,9 @@ export const GoLiveBlockerSchema = z.enum([
   "PROFILE_FIELD_MISSING",
   "PROFILE_INCOMPLETE",
   "PREFERENCES_INCOMPLETE",
+  "CV_MISSING",
+  "CV_PROCESSING",
+  "CV_UNREADABLE",
   "CONSENT_PROFILE_VISIBILITY",
   "CONSENT_OPERATIONAL_EMAIL",
 ]);
@@ -76,6 +79,19 @@ export const ReviewSchema = z.object({
   /** Computed by the domain; the client only displays it. */
   canGoLive: z.boolean(),
   blockers: z.array(GoLiveBlockerSchema),
+  /** Where an unfinished registration resumes; null for someone who has been live. */
+  nextStep: z.enum(["ELIGIBILITY", "CV", "PROFILE", "AVAILABILITY", "PREFERENCES", "REVIEW"]).nullable().meta({ type: "string", nullable: true } as never),
+  /** The newest CV on file, so the profile review can offer its suggestions again. */
+  latestCvUploadId: z.string().nullable().meta({ type: "string", nullable: true } as never),
+  /** The four statuses of issue #41. */
+  status: z.enum(["CV_NEEDED", "PROCESSING", "ACTION_NEEDED", "LIVE"]),
+  cv: z.object({
+    state: z.enum(["NONE", "PROCESSING", "UNREADABLE", "ACCEPTED"]),
+    /** What went wrong reading the newest CV. AI_FAILED is accepted; UNREADABLE needs another file unless an earlier one stands. */
+    problem: z.enum(["AI_FAILED", "UNREADABLE"]).nullable().meta({ type: "string", nullable: true } as never),
+  }),
+  /** They asked to go live and will, once a CV is accepted. */
+  goLiveRequested: z.boolean(),
 });
 export type Review = z.infer<typeof ReviewSchema>;
 

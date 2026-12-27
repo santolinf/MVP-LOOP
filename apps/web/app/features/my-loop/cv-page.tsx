@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   completeCvUpload,
+  getGetJoinProfileQueryKey,
+  getGetManualProfileQueryKey,
+  getGetMeQueryKey,
+  getGetReviewQueryKey,
   getListCvChangesQueryKey,
   getListCvVersionsQueryKey,
   presignCvUpload,
@@ -11,18 +15,13 @@ import {
   useResolveCvChange,
   type CvChangeListDtoItemsItem,
 } from "@loop/api-client";
-import { validateCv } from "../join/cv-step";
+import { CV_ACCEPT, uploadCv, validateCv } from "../join/upload-cv";
 import { Muted } from "../marketing/primitives";
+import { LatestCvCard } from "./latest-cv-card";
 import { BTN_DANGER, BTN_PRIMARY, BTN_SMALL, MeGate, PANEL, Status } from "./frame";
 
-const MIME_BY_EXT: Record<string, string> = {
-  pdf: "application/pdf",
-  doc: "application/msword",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-};
-
 const KEY_LABELS: Record<string, string> = {
-  headline: "Headline",
+  headline: "Job title",
   fullName: "Name",
   currentRole: "Current role",
   previousRole: "Previous role",
@@ -34,7 +33,7 @@ const KEY_LABELS: Record<string, string> = {
   clearance: "Security clearance",
 };
 
-export function Upload({ onUploaded }: { onUploaded: () => void }) {
+export function Upload({ onUploaded, replacing = true }: { onUploaded: () => void; replacing?: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,19 +50,8 @@ export function Upload({ onUploaded }: { onUploaded: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const mimeType = MIME_BY_EXT[file.name.split(".").pop()?.toLowerCase() ?? ""];
-      if (!mimeType) throw new Error("unsupported");
-      const presigned = await presignCvUpload({ mimeType, sizeBytes: file.size });
-      if (presigned.status !== 200) throw new Error("presign failed");
-      const signed = presigned.data;
-      const put = await fetch(signed.uploadUrl, { method: signed.method, headers: signed.headers, body: file });
-      if (!put.ok) throw new Error("put failed");
-      const done = await completeCvUpload(signed.uploadId);
-      if (done.status !== 200) throw new Error("complete failed");
-      if (done.data.status === "REJECTED") {
-        setError(done.data.message ?? "We couldn’t accept that file. Please choose another CV.");
-        return;
-      }
+      const { rejected } = await uploadCv(file, { presign: (input) => presignCvUpload(input), complete: (id) => completeCvUpload(id) });
+      if (rejected) return setError(rejected);
       setFile(null);
       onUploaded();
     } catch {
@@ -75,9 +63,9 @@ export function Upload({ onUploaded }: { onUploaded: () => void }) {
 
   return (
     <section className={`${PANEL} grid gap-3`}>
-      <h2 className="text-sm text-[#f0f6fa]">Replace your CV</h2>
+      <h2 className="text-sm text-[#f0f6fa]">{replacing ? "Replace your CV" : "Add your CV"}</h2>
       <Muted className="text-xs">
-        Uploading a new CV never changes your profile by itself. We compare it with what you have confirmed and ask you to review any differences.
+        Uploading a CV never changes your profile by itself. We compare it with what you have confirmed and ask you to review any differences.
       </Muted>
       {/* The native control is visually hidden; the label is the visible button, so it looks like the other buttons and shows what was chosen. */}
       <div className="flex flex-wrap items-center gap-2.5">
@@ -86,7 +74,7 @@ export function Upload({ onUploaded }: { onUploaded: () => void }) {
           <input
             type="file"
             aria-label="Choose a CV"
-            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            accept={CV_ACCEPT}
             onChange={(e) => {
               choose(e.target.files?.[0]);
               // Lets the same file be chosen again after an error or a completed upload.
@@ -124,7 +112,12 @@ function ChangeRow({ c }: { c: CvChangeListDtoItemsItem }) {
     setError(null);
     try {
       await resolve.mutateAsync({ changeId: c.id, data: { decision } });
-      await Promise.all([qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() }), qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() })]);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() }),
+        qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }),
+        qc.invalidateQueries({ queryKey: getGetManualProfileQueryKey() }),
+        qc.invalidateQueries({ queryKey: getGetJoinProfileQueryKey() }),
+      ]);
     } catch {
       setError("We couldn’t record that. Please refresh and try again.");
     }
@@ -156,7 +149,7 @@ function ChangeRow({ c }: { c: CvChangeListDtoItemsItem }) {
       <Status error={error} saved={false} />
       <div className="flex gap-2">
         <button type="button" className={BTN_PRIMARY} disabled={resolve.isPending} onClick={() => decide("ACCEPT")}>
-          {c.kind === "REMOVED" ? "Remove from my profile" : "Use the new CV’s value"}
+          {c.kind === "REMOVED" ? "Remove from my profile" : c.kind === "ADDED" ? "Add to my profile" : "Use the new CV’s value"}
         </button>
         <button type="button" className={BTN_SMALL} disabled={resolve.isPending} onClick={() => decide("REJECT")}>
           Keep what I have
@@ -166,32 +159,32 @@ function ChangeRow({ c }: { c: CvChangeListDtoItemsItem }) {
   );
 }
 
-function Body() {
+function Body({ live }: { live: boolean }) {
   const qc = useQueryClient();
-  // Extraction runs in the background, so poll briefly after an upload.
-  const [watching, setWatching] = useState(false);
   const versions = useListCvVersions();
-  const changes = useListCvChanges({ query: { refetchInterval: watching ? 4000 : false } });
+  const changes = useListCvChanges();
   const del = useDeleteMyCv();
   const [error, setError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState(false);
   const versionItems = versions.data?.status === 200 ? versions.data.data.items : [];
   const changeItems = changes.data?.status === 200 ? changes.data.data.items : [];
+  const latest = versionItems.reduce<(typeof versionItems)[number] | null>((a, v) => (!a || v.versionNumber > a.versionNumber ? v : a), null);
 
   async function uploaded() {
     setDeleted(false);
-    setWatching(true);
     await Promise.all([qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }), qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() })]);
-    setTimeout(() => setWatching(false), 60_000);
   }
 
   async function removeAll() {
-    if (!window.confirm("Delete your CV files, all earlier versions and anything we suggested from them? Details you have confirmed stay on your profile.")) return;
+    const offLive = live ? " Your profile will stop being LIVE until you add a new CV. To swap CVs and stay LIVE, use Replace your CV instead." : "";
+    if (!window.confirm(`Delete your CV files, all earlier versions and anything we suggested from them? Details you have confirmed stay on your profile.${offLive}`)) return;
     setError(null);
     try {
       await del.mutateAsync();
       setDeleted(true);
-      await Promise.all([qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }), qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() })]);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: getGetMeQueryKey() }),
+        qc.invalidateQueries({ queryKey: getGetReviewQueryKey() }),qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }), qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() })]);
     } catch {
       setError("We couldn’t delete your CV. Please try again.");
     }
@@ -199,26 +192,22 @@ function Body() {
 
   return (
     <div className="grid max-w-[820px] gap-3">
-      <Upload onUploaded={uploaded} />
+      {latest && <LatestCvCard key={latest.uploadId} uploadId={latest.uploadId} />}
 
-      <section aria-labelledby="changes-h" className="grid gap-2.5">
-        <h2 id="changes-h" className="text-sm text-[#f0f6fa]">
-          Changes to review
-        </h2>
-        {watching && changeItems.length === 0 && (
-          <p role="status" className="text-xs text-[#a0b8c6]">
-            Reading your new CV. Differences will appear here.
-          </p>
-        )}
-        {changeItems.length === 0 && !watching && <Muted className="text-xs">
-            Nothing to review. Either your new CV matches what you have confirmed, or we couldn’t compare it yet. Your profile has not been changed.
-          </Muted>}
-        <ul className="grid gap-2.5">
-          {changeItems.map((c) => (
-            <ChangeRow key={c.id} c={c} />
-          ))}
-        </ul>
-      </section>
+      {changeItems.length > 0 && (
+        <section aria-labelledby="changes-h" className="grid gap-2.5">
+          <h2 id="changes-h" className="text-sm text-[#f0f6fa]">
+            Changes to review
+          </h2>
+          <ul className="grid gap-2.5">
+            {changeItems.map((c) => (
+              <ChangeRow key={c.id} c={c} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Upload onUploaded={uploaded} replacing={versionItems.length > 0} />
 
       <section className={PANEL}>
         <h2 className="mb-2 text-sm text-[#f0f6fa]">CV versions</h2>
@@ -250,7 +239,7 @@ function Body() {
 export function CvPage() {
   return (
     <MeGate selected="cv" title="CV & documents" intro="Replace your CV, review what changed, or delete it.">
-      {() => <Body />}
+      {(me) => <Body live={me.live} />}
     </MeGate>
   );
 }

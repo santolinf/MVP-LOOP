@@ -1542,6 +1542,133 @@
         ]
       }
     },
+    "/api/v1/me/cv/defer": {
+      "post": {
+        "operationId": "deferMyCv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvDeferResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add the CV later; emails an upload link once",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
+    "/api/v1/cv-links/status": {
+      "post": {
+        "operationId": "getCvLinkStatus",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvLinkTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvLinkStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What an emailed upload link can still do",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
+    "/api/v1/cv-links/uploads": {
+      "post": {
+        "operationId": "presignCvLinkUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvLinkPresignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvLinkPresignResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
+    "/api/v1/cv-links/uploads/{id}/complete": {
+      "post": {
+        "operationId": "completeCvLinkUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvLinkTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvLinkUploadStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
     "/api/v1/cv/uploads/{id}/extraction": {
       "get": {
         "operationId": "getExtractionReview",
@@ -3647,6 +3774,52 @@
               "WEB",
               "MOBILE_APP"
             ]
+          },
+          "registration": {
+            "type": "object",
+            "properties": {
+              "firstName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "lastName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "mobile": {
+                "type": "string",
+                "minLength": 10,
+                "maxLength": 20
+              },
+              "termsAccepted": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "marketingOptIn": {
+                "type": "boolean"
+              },
+              "eligibilityDeclared": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "firstName",
+              "lastName",
+              "mobile",
+              "termsAccepted"
+            ],
+            "additionalProperties": false
+          },
+          "referralCode": {
+            "type": "string",
+            "maxLength": 32
           }
         },
         "required": [
@@ -3736,6 +3909,12 @@
               },
               "marketingOptIn": {
                 "type": "boolean"
+              },
+              "eligibilityDeclared": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
               }
             },
             "required": [
@@ -3810,6 +3989,9 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "registered": {
+            "type": "boolean"
           },
           "returnTo": {
             "type": "string"
@@ -5405,10 +5587,69 @@
                 "PROFILE_FIELD_MISSING",
                 "PROFILE_INCOMPLETE",
                 "PREFERENCES_INCOMPLETE",
+                "CV_MISSING",
+                "CV_PROCESSING",
+                "CV_UNREADABLE",
                 "CONSENT_PROFILE_VISIBILITY",
                 "CONSENT_OPERATIONAL_EMAIL"
               ]
             }
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "ELIGIBILITY",
+              "CV",
+              "PROFILE",
+              "AVAILABILITY",
+              "PREFERENCES",
+              "REVIEW",
+              null
+            ],
+            "nullable": true
+          },
+          "latestCvUploadId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CV_NEEDED",
+              "PROCESSING",
+              "ACTION_NEEDED",
+              "LIVE"
+            ]
+          },
+          "cv": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "NONE",
+                  "PROCESSING",
+                  "UNREADABLE",
+                  "ACCEPTED"
+                ]
+              },
+              "problem": {
+                "type": "string",
+                "enum": [
+                  "AI_FAILED",
+                  "UNREADABLE",
+                  null
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "state",
+              "problem"
+            ]
+          },
+          "goLiveRequested": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -5417,7 +5658,12 @@
           "hidden",
           "consents",
           "canGoLive",
-          "blockers"
+          "blockers",
+          "nextStep",
+          "latestCvUploadId",
+          "status",
+          "cv",
+          "goLiveRequested"
         ]
       },
       "GoLiveResultDto": {
@@ -6239,6 +6485,145 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "CvDeferResultDto": {
+        "type": "object",
+        "properties": {
+          "deferred": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "deferred"
+        ]
+      },
+      "CvLinkTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "CvLinkStatusDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "NEEDED",
+              "PROCESSING",
+              "UNREADABLE",
+              "DONE",
+              "EXPIRED"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "CvLinkPresignDto": {
+        "type": "object",
+        "properties": {
+          "mimeType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "mimeType",
+          "sizeBytes",
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "CvLinkPresignResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ]
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "maxBytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "uploadId",
+          "uploadUrl",
+          "method",
+          "headers",
+          "expiresInSeconds",
+          "maxBytes"
+        ]
+      },
+      "CvLinkUploadStatusDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SCANNING",
+              "READY",
+              "REJECTED"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "uploadId",
+          "status",
+          "message"
         ]
       },
       "ExtractionReviewDto": {

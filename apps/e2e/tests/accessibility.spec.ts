@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/introduce", "/founding", "/join", "/join/cv", "/join/register", "/sign-in", "/terms", "/privacy"];
+const PAGES = ["/", "/introduce", "/founding", "/join", "/join/register", "/sign-in", "/terms", "/privacy"];
 
 for (const path of PAGES) {
   test.describe(`a11y ${path}`, () => {
+    // The account page sends anyone who hasn't answered the eligibility questions back to them.
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(() => sessionStorage.setItem("loop.join.eligibility", JSON.stringify({ uk: "yes", rtw: "yes" })));
+    });
+
     test("has lang, one h1, a main landmark and a navigation landmark", async ({ page }) => {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");

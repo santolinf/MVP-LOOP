@@ -28,7 +28,17 @@ const failed = (reason: string, retryable = true): Review => ({ uploadId: UPLOAD
 /** Serves the review from a function the test can change, and records retry presses. */
 async function stub(page: Page, review: () => Review) {
   const calls = { retry: 0, reviews: 0 };
-  await page.route("**/api/v1/me", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+  // The account exists before the profile review (issue #41): a signed-in contractor with nothing stored yet.
+  const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  const availability = { colour: "GREY", label: "Unconfirmed", lastConfirmedAt: null, underlyingStatus: "UNCONFIRMED", freshnessState: "UNCONFIRMED" };
+  await page.route("**/api/v1/me", (r) =>
+    r.fulfill(json({ id: "c1", firstName: null, lastName: null, live: false, paused: false, employment: null, availableFrom: null, contractEndDate: null, availability })),
+  );
+  await page.route("**/api/v1/me/profile/manual", (r) => r.fulfill(json({ headline: null, skills: [] })));
+  await page.route("**/api/v1/me/profile/join", (r) =>
+    r.fulfill(json({ title: null, preferredRoles: [], additionalRoles: null, linkedinUrl: null, location: null, locationConfirmed: false, includeHomeCity: true })),
+  );
+  await page.route("**/api/v1/me/photo", (r) => r.fulfill(json({ url: null })));
   await page.route("**/api/v1/cv/uploads/*/extraction", (r) => {
     calls.reviews++;
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(review()) });

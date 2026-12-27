@@ -11,6 +11,9 @@ import { registerCvOrphanCleanup } from "./jobs/cv-orphan-cleanup.job.js";
 import { registerCvRescan } from "./jobs/cv-rescan.job.js";
 import { registerPrivacyErase } from "./jobs/privacy-erase.job.js";
 import { registerCvExtract } from "./jobs/cv-extract.job.js";
+import { registerPendingRegistration } from "./jobs/pending-registration.job.js";
+import { registerPendingGoLive } from "./jobs/pending-go-live.job.js";
+import { PendingGoLiveService } from "./modules/me/pending-go-live.service.js";
 import { registerJobs } from "./jobs/freshness-sweep.job.js";
 import { registerCampaignSend } from "./jobs/campaign-send.job.js";
 import { registerReminderSweep } from "./jobs/reminder-sweep.job.js";
@@ -31,8 +34,9 @@ async function bootstrap() {
     }
     throw err;
   }
+  let app: NestExpressApplication | undefined;
   if (env.APP_ROLE !== "worker") {
-    const app = await NestFactory.create<NestExpressApplication>(AppModule);
+    app = await NestFactory.create<NestExpressApplication>(AppModule);
     app.disable("x-powered-by");
     if (env.TRUST_PROXY_HOPS > 0) app.set("trust proxy", env.TRUST_PROXY_HOPS);
     app.useBodyParser("json", { limit: "100kb" });
@@ -58,6 +62,10 @@ async function bootstrap() {
     await registerCvRescan(boss);
     await registerCvExtract(boss);
     await registerPrivacyErase(boss);
+    await registerPendingRegistration(boss);
+    // Going live needs the application's own services; a worker has no HTTP app, so it builds them without one.
+    const context = app ?? (await NestFactory.createApplicationContext(AppModule));
+    await registerPendingGoLive(boss, context.get(PendingGoLiveService, { strict: false }));
   }
 }
 

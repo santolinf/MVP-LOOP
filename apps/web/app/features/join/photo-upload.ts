@@ -21,24 +21,3 @@ export async function uploadPhoto(file: File): Promise<void> {
   if (done.status !== 200) throw new Error("complete");
 }
 
-// A photograph chosen before an account exists is held in memory (it survives in-app navigation, not a reload) and
-// uploaded as soon as registration creates the session.
-let pending: File | null = null;
-
-export const getPendingPhoto = (): File | null => pending;
-export const setPendingPhoto = (file: File | null): void => {
-  pending = file;
-};
-
-/** Returns false only when there was a photograph and it could not be saved. */
-export async function uploadPendingPhoto(): Promise<boolean> {
-  const file = pending;
-  if (!file) return true;
-  try {
-    await uploadPhoto(file);
-    pending = null;
-    return true;
-  } catch {
-    return false;
-  }
-}

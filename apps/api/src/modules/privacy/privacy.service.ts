@@ -123,7 +123,7 @@ export class PrivacyService {
     if (!before) throw new NotFoundException("Contractor not found");
     if (!before.erasureRequestedAt) {
       await prisma.$transaction([
-        prisma.contractor.update({ where: { id: contractorId }, data: { erasureRequestedAt: now, live: false, searchSuppressed: true } }),
+        prisma.contractor.update({ where: { id: contractorId }, data: { erasureRequestedAt: now, live: false, searchSuppressed: true, goLiveRequestedAt: null } }),
         prisma.session.updateMany({ where: { contractorId, revokedAt: null }, data: { revokedAt: now, refreshTokenHash: null } }),
         prisma.device.deleteMany({ where: { contractorId } }),
       ]);

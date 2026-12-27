@@ -91,7 +91,7 @@ describe("PrivacyService.export", () => {
 describe("PrivacyService.requestErasure", () => {
   it("takes the account off LIVE, signs it out everywhere and queues one job", async () => {
     expect(await svc.requestErasure("c1", NOW)).toEqual({ status: "ERASURE_REQUESTED" });
-    expect(db.contractor.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { erasureRequestedAt: NOW, live: false, searchSuppressed: true } });
+    expect(db.contractor.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { erasureRequestedAt: NOW, live: false, searchSuppressed: true, goLiveRequestedAt: null } });
     expect(db.session.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { contractorId: "c1", revokedAt: null } }));
     expect(db.device.deleteMany).toHaveBeenCalledWith({ where: { contractorId: "c1" } });
     expect(jobs.send).toHaveBeenCalledWith("privacy.erase", { contractorId: "c1" }, expect.objectContaining({ singletonKey: "c1" }));

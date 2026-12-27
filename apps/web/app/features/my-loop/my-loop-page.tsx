@@ -16,6 +16,7 @@ import { NOTICE_PERIOD_LABELS, describeEarliestStart } from "@loop/ui/notice-opt
 import { Muted } from "../marketing/primitives";
 import { SignInRequired } from "../auth/sign-in-required";
 import { LOCATION_LABELS, LONDON_LABELS } from "../join/review-step";
+import { CvStatusCard } from "./cv-status-card";
 import { BTN, BTN_PRIMARY, BTN_SMALL, EYEBROW, PROTO_FONT } from "./desktop-profile-ui";
 import { MyLoopNav } from "./frame";
 import { AvailabilityEditor, ProfileEditor, type ProfileScope } from "./profile-editors";
@@ -206,6 +207,8 @@ export function MyLoopPage() {
             <span className="text-[13px] text-[#aebfc4]">Desktop is for registration and occasional profile edits</span>
           </div>
 
+          <CvStatusCard />
+
           <section aria-label="Profile summary" className={`${CARD} bg-gradient-to-br from-[#08263a] to-[#0b3045]`}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-4">
@@ -337,7 +340,7 @@ export function MyLoopPage() {
                     Download CV
                   </button>
                   <Link to="/my-loop/cv" className={`${BTN} ${BTN_SMALL}`}>
-                    Replace CV
+                    {latestCv ? "Replace CV" : "Add CV"}
                   </Link>
                 </div>
                 {cvError && (

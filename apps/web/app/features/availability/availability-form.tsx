@@ -17,7 +17,6 @@ import { uuid } from "../../lib/uuid";
 import { SignInRequired } from "../auth/sign-in-required";
 import { OptionGroup, Radio, TextField } from "../join/form-bits";
 import { NoticeFields, useNotice } from "./notice-fields";
-import { takeJoinNotice } from "../join/join-draft";
 import { StepBar } from "../join/step-bar";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1, Eyebrow } from "../marketing/primitives";
 import { useMe } from "../my-loop/use-me";
@@ -54,7 +53,6 @@ export function AvailabilityForm({ next = "/my-loop", join = false }: { next?: s
   const notice = useNotice(profile);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [carried] = useState(() => (join ? takeJoinNotice() : null));
   // One key per form instance: a retry of the same confirmation replays instead of duplicating.
   const idempotencyKey = useRef(uuid());
   const confirm = useConfirmAvailability({ request: { headers: { "Idempotency-Key": idempotencyKey.current } } });
@@ -132,11 +130,6 @@ export function AvailabilityForm({ next = "/my-loop", join = false }: { next?: s
         <div className="mb-4 flex items-center gap-3">
           <AvailabilityBadge colour={me.availability.colour} />
         </div>
-        {carried && (
-          <p role="status" className="mb-4 text-orange">
-            {carried}
-          </p>
-        )}
         <form onSubmit={submit} noValidate className="grid gap-5">
           <OptionGroup legend="Your situation">
             {OPTIONS.map((o) => (
