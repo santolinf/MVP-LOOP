@@ -12,6 +12,11 @@ export interface ExtractionReviewDto {
   uploadId: string;
   status: ExtractionReviewDtoStatus;
   fields: ExtractionReviewDtoFieldsItem[];
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  waitMs?: number;
   reason?: ExtractionReviewDtoReason;
   retryable?: boolean;
   /**

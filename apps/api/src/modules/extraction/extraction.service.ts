@@ -77,7 +77,8 @@ export class ExtractionService {
       // it as timed out so the contractor is never left on the reading screen.
       const startedAt = run?.createdAt ?? upload.completedAt ?? upload.createdAt;
       if (isStalePending(startedAt, new Date(), this.config.EXTRACTION_DEADLINE_MS)) return this.failedReview(upload.id, RUN_ERROR_TIMED_OUT);
-      return { uploadId, status: "PENDING", fields: [] };
+      // Past the server's own stale limit (deadline + 30 s), so the client normally hears "timed out" from here first.
+      return { uploadId, status: "PENDING", fields: [], waitMs: this.config.EXTRACTION_DEADLINE_MS + 60_000 };
     }
     if (run.status !== "READY") return this.failedReview(upload.id, run.error);
 

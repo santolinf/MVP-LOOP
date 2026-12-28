@@ -9,9 +9,7 @@ import { StepBar } from "./step-bar";
 import { isEligible, readEligibility } from "./eligibility-store";
 import { useMe } from "../my-loop/use-me";
 import { resumePath } from "./resume";
-import { CV_ACCEPT, uploadCv, validateCv } from "./upload-cv";
-
-const UPLOAD_FAILED = "We couldn't upload your CV. Try again, or choose Do it later.";
+import { CV_ACCEPT, uploadCv, uploadFailureMessage, validateCv } from "./upload-cv";
 
 /** Join step 2 (issue #41): add the CV now, or later from an emailed link. Both choices lead on to the next step. */
 export function CvStep() {
@@ -42,8 +40,8 @@ export function CvStep() {
       const { rejected } = await uploadCv(file, { presign: (input) => presignCvUpload(input), complete: (id) => completeCvUpload(id) });
       if (rejected) return setError(rejected);
       await onward();
-    } catch {
-      setError(UPLOAD_FAILED);
+    } catch (e) {
+      setError(uploadFailureMessage(e, "Try again, or choose Do it later."));
     } finally {
       setBusy(false);
     }

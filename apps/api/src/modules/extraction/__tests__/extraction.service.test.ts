@@ -106,7 +106,7 @@ describe("ExtractionService.getReview failure states (Phase 4A.3)", () => {
 
   it("keeps a young PENDING run pending", async () => {
     h.run = { id: "r1", status: "PENDING", createdAt: new Date(Date.now() - 30_000), fields: [] };
-    expect(await svc.getReview({ contractorId: "c9" }, "u1")).toEqual({ uploadId: "u1", status: "PENDING", fields: [] });
+    expect(await svc.getReview({ contractorId: "c9" }, "u1")).toEqual({ uploadId: "u1", status: "PENDING", fields: [], waitMs: 150_000 });
   });
 
   it("reports a run that is still PENDING long after the deadline as timed out, so the screen never hangs", async () => {

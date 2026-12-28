@@ -2,6 +2,7 @@ import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import { Catch, HttpException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ZodValidationException } from "nestjs-zod";
+import { describeError, logger } from "./logger.js";
 
 const TITLES: Record<number, string> = {
   400: "Bad Request",
@@ -48,6 +49,9 @@ export class ProblemFilter implements ExceptionFilter {
       status,
       instance: (req.originalUrl ?? req.url ?? "").split("?")[0],
     };
+
+    // Without this a server error leaves no trace at all.
+    if (status >= 500) logger.error({ method: req.method, path: body.instance, status, ...describeError(err) }, "request failed");
 
     if (err instanceof ZodValidationException) {
       body.detail = "The request did not pass validation.";

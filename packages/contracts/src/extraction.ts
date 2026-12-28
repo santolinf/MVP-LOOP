@@ -51,6 +51,8 @@ export const ExtractionReviewSchema = z.object({
   /** PENDING = still processing; READY = review the fields; COULD_NOT_READ = retry or enter details manually. */
   status: z.enum(["PENDING", "READY", "COULD_NOT_READ"]),
   fields: z.array(ExtractedFieldSchema),
+  /** Present when status is PENDING: how long to keep asking before giving up. Additive: older clients ignore it. */
+  waitMs: z.number().int().optional(),
   /** Present when status is COULD_NOT_READ. Additive: older clients ignore it. */
   reason: ExtractionFailureReasonSchema.optional(),
   /** True when Retry can help (the stored CV is reused; nothing is uploaded again). */

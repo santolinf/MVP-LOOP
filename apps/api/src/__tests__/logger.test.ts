@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { createLogger, scrub } from "../common/logger.js";
+import { createLogger, describeError, scrub } from "../common/logger.js";
 
 function capture() {
   const lines: string[] = [];
@@ -41,5 +41,15 @@ describe("logger redaction", () => {
 
   it("scrub handles emails, UK phones, OTPs and long tokens", () => {
     expect(scrub(`a@b.co +44 7700 900123 123456 ${"a".repeat(40)}`)).toBe("[email] [phone] [code] [token]");
+  });
+});
+
+describe("describeError", () => {
+  it("keeps the class, code and frames but never the message", () => {
+    const err = new TypeError("fetch failed for SECRETVALUE", { cause: { code: "ECONNREFUSED" } });
+    const out = describeError(err);
+    expect(out).toMatchObject({ errorName: "TypeError", errorCode: "ECONNREFUSED" });
+    expect(out.stack).toContain("at ");
+    expect(JSON.stringify(out)).not.toContain("SECRETVALUE");
   });
 });
