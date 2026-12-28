@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { AuditService } from "../../common/audit.service.js";
 import { ConsentModule } from "../consent/consent.module.js";
+import { FoundingModule } from "../founding/founding.module.js";
 import { ReferralsModule } from "../referrals/referrals.module.js";
 import { MessagingModule } from "../messaging/messaging.module.js";
 import { ConfirmLinkController } from "./confirm-link.controller.js";
@@ -16,7 +17,7 @@ import { PhotoService } from "./photo.service.js";
 import { PreferencesService } from "./preferences.service.js";
 
 @Module({
-  imports: [ConsentModule, MessagingModule, ReferralsModule],
+  imports: [ConsentModule, FoundingModule, MessagingModule, ReferralsModule],
   controllers: [MeController, ConfirmLinkController],
   providers: [MeService, PreferencesService, GoLiveService, ProfileService, DetailsService, JoinProfileService, PhotoService, DeviceService, PendingGoLiveService, AuditService],
   exports: [MeService],

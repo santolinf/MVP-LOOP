@@ -1,10 +1,12 @@
 # Notice period and earliest start date (permanent employees), with the contractor app QA round
 
-Status: proposed, updated 20 Dec 2026. Requested by Richard. No code written yet.
+Status: **Built**, 28 Dec 2026 (proposed 20 Dec). Requested by Richard. Work packages 1 to 3 are on `develop` and 4 on
+`mobile`. The sections below are the plan as proposed; for current testing status see
+[contractor-beta-qa-record](contractor-beta-qa-record.md).
 
 Richard's QA brief of 16 Dec 2026 (`requirements/LOOP_Contractor_App_QA_Claude_Brief.md`) contains this change as
 **APP-012** (rolling start date) and **APP-011** (permanent wording). Both are covered here. The other brief items are
-in section 7. Nothing here has been run; the findings come from reading the code.
+in section 7. The findings came from reading the code before the work started.
 
 ## 1. Requirement
 

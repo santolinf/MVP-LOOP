@@ -1,3 +1,5 @@
+// Must stay first: client.ts reads DATABASE_URL as soon as it is imported.
+import "./load-env.js";
 import { prisma } from "./client.js";
 
 // Every flag is seeded disabled: payouts.live, agency.access and profit_sharing.live must stay off.
