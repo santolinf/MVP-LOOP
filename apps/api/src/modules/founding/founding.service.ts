@@ -58,7 +58,8 @@ export class FoundingService {
   /**
    * B6: allocate the next place if eligible. One conditional counter update plus the contractor
    * update in a single transaction; never count-then-insert. Returns the place, or null.
-   * Invoked when a referee completes registration. TODO(spec): also invoke when a contractor reconfirms availability.
+   * Invoked when a referee completes registration, on an Admin attribution change and after the contractor's
+   * availability is confirmed.
    */
   async allocateIfEligible(id: string, now = new Date()): Promise<number | null> {
     const s = await this.snapshot(id, now);

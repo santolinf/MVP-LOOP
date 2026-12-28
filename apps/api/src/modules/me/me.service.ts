@@ -9,6 +9,7 @@ import {
 } from "@loop/domain";
 import type { ConfirmAvailabilityRequest, Me } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
+import { FOUNDING_CHECK, type FoundingCheck } from "../../common/founding-check.js";
 import { loadFreshnessThresholds } from "../../common/freshness-config.js";
 import { logger } from "../../common/logger.js";
 import { REMINDER_REFRESH, type ReminderRefresher } from "../../common/reminder-refresh.js";
@@ -64,6 +65,7 @@ export class MeService {
   constructor(
     @Inject(AuditService) private readonly audit: AuditService,
     @Optional() @Inject(REMINDER_REFRESH) private readonly reminders?: ReminderRefresher,
+    @Optional() @Inject(FOUNDING_CHECK) private readonly founding?: FoundingCheck,
   ) {}
 
   async get(id: string, now = new Date()): Promise<Me> {
@@ -157,6 +159,12 @@ export class MeService {
       await this.reminders?.refresh(id, now);
     } catch (e) {
       logger.error({ contractorId: id, err: e instanceof Error ? e.name : "unknown" }, "reminder refresh failed after confirmation");
+    }
+    // B6: being current again can be the last Founding condition. A failure here must not undo the confirmation.
+    try {
+      await this.founding?.allocateIfEligible(id, now);
+    } catch (e) {
+      logger.error({ contractorId: id, err: e instanceof Error ? e.name : "unknown" }, "founding check failed after confirmation");
     }
     return toMe(after, thresholds, now);
   }

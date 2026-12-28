@@ -64,6 +64,19 @@ async function eligibleContractor(): Promise<string> {
 }
 
 describe("Founding allocation against Postgres (B6)", () => {
+  it("allocates a place when a contractor who had gone grey confirms their availability", async () => {
+    const id = await eligibleContractor();
+    await prisma.contractor.update({ where: { id }, data: { lastConfirmedAt: new Date("2020-01-01T00:00:00Z") } });
+    expect(await founding.allocateIfEligible(id)).toBeNull();
+
+    const { MeService } = await import("../../me/me.service.js");
+    const { AuditService } = await import("../../../common/audit.service.js");
+    const me = new MeService(new AuditService(), undefined, founding);
+    await me.confirmAvailability(id, { employment: "BETWEEN_CONTRACTS", availableFrom: null, contractEndDate: null });
+
+    expect((await prisma.contractor.findUniqueOrThrow({ where: { id } })).foundingPlace).toBe(1);
+  });
+
   it("never allocates more places than the cap under parallel completions", async () => {
     const ids = await Promise.all(Array.from({ length: 20 }, () => eligibleContractor()));
     const results = await Promise.all(ids.map((id) => founding.allocateIfEligible(id)));
