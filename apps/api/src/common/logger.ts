@@ -52,6 +52,17 @@ export function scrub(value: string): string {
     .replace(OTP, "[code]");
 }
 
+/**
+ * What may be logged about an unexpected error: its class, code and stack frames. Never the message, which can quote
+ * input values (Prisma, the S3 SDK and fetch all do).
+ */
+export function describeError(err: unknown): { errorName: string; errorCode?: string; stack?: string } {
+  if (!(err instanceof Error)) return { errorName: typeof err };
+  const code = (err as { code?: unknown }).code ?? (err.cause as { code?: unknown } | undefined)?.code;
+  const frames = err.stack?.split("\n").filter((line) => line.trimStart().startsWith("at "));
+  return { errorName: err.name, errorCode: typeof code === "string" ? code : undefined, stack: frames?.slice(0, 8).join("\n") };
+}
+
 export function loggerOptions(level = process.env["LOG_LEVEL"] ?? "info"): LoggerOptions {
   return {
     level,

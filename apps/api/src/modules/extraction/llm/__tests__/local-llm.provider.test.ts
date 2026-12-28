@@ -38,6 +38,15 @@ describe("LocalLlmProvider", () => {
     expect((err as Error).message).toBe("local-llm: HTTP 500");
   });
 
+  it("stops when the overall deadline aborts, as a timeout the job can end on", async () => {
+    const controller = new AbortController();
+    const f: Fetch = (_url, init) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("a"), { name: "AbortError" }))));
+    const run = new LocalLlmProvider(config, { fetch: f }).extractFields(CV, { signal: controller.signal });
+    controller.abort();
+    await expect(run).rejects.toMatchObject({ name: "LlmUnavailableError", kind: "TIMEOUT" });
+  });
+
   it("maps timeout, network failure and a malformed body", async () => {
     const timeout = Object.assign(new Error("t"), { name: "TimeoutError" });
     await expect(new LocalLlmProvider(config, { fetch: () => Promise.reject(timeout) }).extractFields(CV)).rejects.toThrow("local-llm: timeout");

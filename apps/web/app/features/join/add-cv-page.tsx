@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { completeCvLinkUpload, getCvLinkStatus, presignCvLinkUpload, type CvLinkStatusDtoState } from "@loop/api-client";
 import { BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
-import { CV_ACCEPT, uploadCv, validateCv } from "./upload-cv";
+import { CV_ACCEPT, uploadCv, uploadFailureMessage, validateCv } from "./upload-cv";
 
 const POLL_MS = 4000;
 
@@ -58,8 +58,8 @@ export function AddCvPage() {
       });
       if (rejected) return setError(rejected);
       await refresh();
-    } catch {
-      setError("We couldn't upload your CV. Please try again.");
+    } catch (e) {
+      setError(uploadFailureMessage(e));
     } finally {
       setBusy(false);
     }

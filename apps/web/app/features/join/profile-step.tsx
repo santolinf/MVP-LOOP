@@ -49,8 +49,9 @@ export function useServerProfileDraft(): { draft: ProfileDraft | null; ready: bo
  * The CV step passes its upload id in `?upload=`; the AI suggestions for it fill only the fields still empty (A5).
  */
 /**
- * The server ends every run within about two minutes (it reports a stuck run as timed out), so this is only a safety
- * net for a lost connection: past it the screen stops waiting and offers Retry and Continue manually.
+ * The server reports a stuck run as timed out and says how long that can take (`waitMs`), so this is only a safety net
+ * for a lost connection: past it the screen stops waiting and offers Retry and Continue manually. The constant covers
+ * the time before the server's first answer.
  */
 const CLIENT_WAIT_MS = 150_000;
 const POLL_MS = 3000;
@@ -84,13 +85,14 @@ export function ProfileStep() {
     },
   });
   const extraction = review.data?.status === 200 ? review.data.data : null;
+  const waitMs = extraction?.waitMs ?? CLIENT_WAIT_MS;
 
   useEffect(() => {
     if (!uploadId) return;
     setWaitExpired(false);
-    const timer = setTimeout(() => setWaitExpired(true), Math.max(0, CLIENT_WAIT_MS - (Date.now() - startedAt)));
+    const timer = setTimeout(() => setWaitExpired(true), Math.max(0, waitMs - (Date.now() - startedAt)));
     return () => clearTimeout(timer);
-  }, [uploadId, startedAt]);
+  }, [uploadId, startedAt, waitMs]);
 
   useEffect(() => {
     if (!isPending && !me) navigate("/join", { replace: true });

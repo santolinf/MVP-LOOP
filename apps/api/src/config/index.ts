@@ -158,7 +158,8 @@ const EnvSchema = z
     /** One Vertex request. 45 s from the 4A.3 plan: a placeholder until real timings (the eval harness prints them) confirm it. */
     VERTEX_TIMEOUT_MS: z.coerce.number().int().min(1000).default(45000),
     /** Whole extraction (text, LLM and its one retry). After this the run ends as TIMED_OUT and the contractor can retry or continue manually. */
-    EXTRACTION_DEADLINE_MS: z.coerce.number().int().min(5000).default(90000),
+    // Unset: 90 s, or for local_llm its request timeout plus 30 s, so a slow local model is not reported as timed out.
+    EXTRACTION_DEADLINE_MS: z.coerce.number().int().min(5000).optional(),
     /** Manual Retry presses allowed per uploaded CV. */
     EXTRACTION_MANUAL_RETRIES: z.coerce.number().int().min(0).default(3),
   })
@@ -215,6 +216,7 @@ const EnvSchema = z
   })
   .transform((env) => ({
     ...env,
+    EXTRACTION_DEADLINE_MS: env.EXTRACTION_DEADLINE_MS ?? (env.LLM_PROVIDER === "local_llm" ? env.LOCAL_LLM_TIMEOUT_MS + 30_000 : 90_000),
     SESSION_SECRET: env.SESSION_SECRET ?? DEV_SECRET,
     JWT_SECRET: env.JWT_SECRET ?? DEV_SECRET,
     SMTP_TLS: env.SMTP_TLS ?? (env.NODE_ENV === "production" ? ("starttls" as const) : ("none" as const)),

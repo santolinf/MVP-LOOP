@@ -37,8 +37,6 @@ jobs:
     timeout-minutes: 30
     env:
       E2E_API: "1"
-      # The seed script does not read .env, so the database address is set for the whole job.
-      DATABASE_URL: postgresql://loop:loop@localhost:5432/loop?schema=public
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

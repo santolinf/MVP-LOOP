@@ -1,5 +1,6 @@
 import { logger } from "../../../common/logger.js";
 import type { LlmProvider } from "../../../jobs/cv-extract.job.js";
+import { LlmUnavailableError, type LlmCallOptions } from "./llm-errors.js";
 import { SYSTEM_INSTRUCTION } from "./vertex-gemini.provider.js";
 
 export interface LocalLlmConfig {
@@ -29,7 +30,7 @@ export class LocalLlmProvider implements LlmProvider {
     this.doFetch = deps.fetch ?? ((url, init) => fetch(url, init));
   }
 
-  async extractFields(cvText: string): Promise<unknown> {
+  async extractFields(cvText: string, options: LlmCallOptions = {}): Promise<unknown> {
     const { baseUrl, model, timeoutMs } = this.config;
     const url = `${baseUrl.replace(/\/+$/, "")}/v1/chat/completions`;
     const started = Date.now();
@@ -47,23 +48,23 @@ export class LocalLlmProvider implements LlmProvider {
             { role: "user", content: `<cv>\n${cvText}\n</cv>` },
           ],
         }),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(options.signal ? [options.signal] : [])]),
       });
     } catch (err) {
       const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       logger.warn({ model, durationMs: Date.now() - started, reason: timedOut ? "TIMEOUT" : "NETWORK" }, "local llm request failed");
-      throw new Error(timedOut ? "local-llm: timeout" : "local-llm: network error", { cause: err });
+      throw new LlmUnavailableError(timedOut ? "TIMEOUT" : "UNAVAILABLE", timedOut ? "local-llm: timeout" : "local-llm: network error", false, { cause: err });
     }
     if (!res.ok) {
       logger.warn({ model, status: res.status, durationMs: Date.now() - started }, "local llm request failed");
-      throw new Error(`local-llm: HTTP ${res.status}`);
+      throw new LlmUnavailableError("UNAVAILABLE", `local-llm: HTTP ${res.status}`, false);
     }
 
     let payload: { choices?: { message?: { content?: unknown } }[] } | null;
     try {
       payload = (await res.json()) as typeof payload;
     } catch {
-      throw new Error("local-llm: malformed response");
+      throw new LlmUnavailableError("UNAVAILABLE", "local-llm: malformed response", false);
     }
     logger.info({ model, durationMs: Date.now() - started }, "local llm extraction finished");
     const text = payload?.choices?.[0]?.message?.content;

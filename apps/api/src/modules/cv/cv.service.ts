@@ -4,6 +4,7 @@ import { prisma } from "@loop/db";
 import { checkCvDeclaration, decideAnonymousUpload, detectCvType, detectedMatchesDeclared } from "@loop/domain";
 import type { CvDownload, CvPresignRequest, CvPresignResponse, CvUploadStatus } from "@loop/contracts";
 import { AuditService } from "../../common/audit.service.js";
+import { describeError, logger } from "../../common/logger.js";
 import { hashKey } from "../../common/rate-limit.js";
 import type { Env } from "../../config/index.js";
 import { CV_EXTRACT_JOB, CV_EXTRACT_SEND_OPTIONS } from "../../jobs/cv-extract.job.js";
@@ -62,6 +63,8 @@ export class CvService {
     });
     const ttl = this.env.CV_PRESIGN_TTL_SECONDS;
     const uploadUrl = await this.storage.presignPut(quarantineKey, input.mimeType, ttl);
+    // The browser sends the file straight to storage. A link with no later "check started" means that step failed.
+    logger.info({ upload: shortId(row.id), sizeBytes: input.sizeBytes }, "cv upload: link issued");
     return { uploadId: row.id, uploadUrl, method: "PUT", headers: { "Content-Type": input.mimeType }, expiresInSeconds: ttl, maxBytes };
   }
 
@@ -73,6 +76,8 @@ export class CvService {
     const claimed = await prisma.cvUpload.updateMany({ where: { id: upload.id, status: "PENDING" }, data: { status: "SCANNING" } });
     if (claimed.count !== 1) return toStatus((await this.findOwned(owner, uploadId)) ?? upload);
 
+    let stage: "storage-read" | "scan" | "storage-promote" | "record" = "storage-read";
+    logger.info({ upload: shortId(upload.id) }, "cv upload: check started");
     try {
       const maxBytes = owner.contractorId ? this.env.CV_MAX_BYTES_AUTH : this.env.CV_MAX_BYTES_ANON;
       const size = await this.storage.size(upload.quarantineKey);
@@ -84,16 +89,21 @@ export class CvService {
         return await this.reject(upload.id, upload.quarantineKey, owner, "TYPE_MISMATCH");
       }
 
-      const verdict = await this.clamav.scan(await this.storage.readStream(upload.quarantineKey));
+      const stream = await this.storage.readStream(upload.quarantineKey);
+      stage = "scan";
+      const verdict = await this.clamav.scan(stream);
       if (verdict !== "CLEAN") return await this.reject(upload.id, upload.quarantineKey, owner, "MALWARE");
 
+      stage = "storage-promote";
       const objectKey = `${READY_PREFIX}${randomUUID()}`;
       await this.storage.promote(upload.quarantineKey, objectKey);
+      stage = "record";
       const done = await prisma.cvUpload.update({
         where: { id: upload.id },
         data: { status: "READY", objectKey, sizeBytes: size, detectedType: detected, completedAt: new Date(), lastScannedAt: new Date() },
       });
       await this.auditUpload(owner, upload.id, "CV_UPLOAD_READY", { detectedType: detected, sizeBytes: size });
+      logger.info({ upload: shortId(upload.id) }, "cv upload: ready");
       // Phase 7: a signed-in upload is a new CV version; the extraction job compares it with the confirmed profile.
       if (owner.contractorId) {
         await recordCvVersion(owner.contractorId, upload.id);
@@ -108,6 +118,7 @@ export class CvService {
       }
       return toStatus(done);
     } catch (e) {
+      logger.error({ upload: shortId(upload.id), stage, ...describeError(e) }, "cv upload: check failed");
       await prisma.cvUpload.updateMany({ where: { id: upload.id, status: "SCANNING" }, data: { status: "PENDING" } });
       throw e;
     }
@@ -131,6 +142,7 @@ export class CvService {
   }
 
   private async reject(id: string, quarantineKey: string, owner: CvOwner, reason: string): Promise<CvUploadStatus> {
+    logger.warn({ upload: shortId(id), reason }, "cv upload: rejected");
     await this.storage.delete(quarantineKey);
     const row = await prisma.cvUpload.update({ where: { id }, data: { status: "REJECTED", completedAt: new Date() } });
     await this.auditUpload(owner, id, "CV_UPLOAD_REJECTED", { reason });
@@ -150,6 +162,9 @@ export class CvService {
     return row;
   }
 }
+
+/** Enough to find the row; a whole id would be masked by the logger's token scrubber. */
+const shortId = (id: string): string => id.slice(0, 8);
 
 function toStatus(row: { id: string; status: string }): CvUploadStatus {
   const status = row.status as UploadStatus;
