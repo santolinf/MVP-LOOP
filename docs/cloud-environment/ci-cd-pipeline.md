@@ -13,7 +13,9 @@ A managed-platform (registry plus platform deploy) path remains a `TODO(spec)` u
 | Deploy   | after Build, manual approval for prod | `compose up -d` on the target host; migrations run first | GitHub Environment approval |
 | Smoke    | after Deploy               | health, `/`, `/admin/`, `/my-loop`, public config flags         | fails the run + alerts      |
 
-Verify is already in `ci.yml`. Add `pnpm e2e` (spec C2) to Verify or a separate job when user journeys change.
+`ci.yml` runs Verify, plus two jobs that must also pass: `integration` (`test:integration`, with Testcontainers,
+MinIO and Mailpit) and `e2e` (all of `pnpm e2e`, including the `@api` journeys, against the API and the compose
+services). A failed `e2e` run keeps its Playwright traces as an artifact for 7 days.
 
 ## Facts the pipeline relies on
 
@@ -140,7 +142,7 @@ and the CI side in the `deploy.yml` TODO (workload-identity auth, no long-lived 
 
 ## Checklist to implement
 
-1. Add `workflow_call` to `ci.yml`; optionally add an e2e job.
+1. Done: `ci.yml` has `workflow_call` and runs the e2e tests.
 2. Create the `production` Environment, reviewers, and the secrets/variables above.
 3. Decide the host access route (SSH vs self-hosted runner vs registry).
 4. Replace the stub `deploy.yml` with the sketch; test on a non-prod host first.

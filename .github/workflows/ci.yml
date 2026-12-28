@@ -14,6 +14,61 @@ jobs:
       - run: pnpm --filter @loop/db generate
       - run: pnpm lint && pnpm typecheck && pnpm test
 
+  # Real Postgres through Testcontainers, plus MinIO and Mailpit for the storage and SMTP tests.
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter="@loop/api^..."
+      - run: docker compose up -d --build --wait minio mailpit
+      # The bucket is created by the MinIO entrypoint shortly after the server starts.
+      - run: timeout 60 sh -c 'until docker compose exec -T minio mc ls local/loop-cv >/dev/null 2>&1; do sleep 2; done'
+      - run: cp .env.example .env
+      - run: pnpm --filter @loop/api test:integration
+
+  # Acceptance tests (spec C2), including the @api journeys against a running API and its services.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_API: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter="@loop/api^..." --filter="@loop/web^..." --filter="@loop/admin^..."
+      - run: docker compose up -d --build --wait postgres minio mailpit clamav-scanner
+      # The scanner answers 503 until ClamAV has loaded its signatures.
+      - run: timeout 600 sh -c 'until curl -fsS http://localhost:8080/healthz >/dev/null; do sleep 5; done'
+      - run: cp .env.example .env
+      - run: pnpm --filter @loop/db migrate:deploy
+      - run: pnpm db:seed
+      - name: Start the API
+        run: |
+          nohup pnpm --filter @loop/api exec tsx src/main.ts > api.log 2>&1 &
+          timeout 120 sh -c 'until curl -fsS http://localhost:3000/api/v1/health >/dev/null; do sleep 2; done'
+      - run: pnpm --filter @loop/e2e exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - name: Show service logs
+        if: failure()
+        run: |
+          tail -n 200 api.log || true
+          docker compose logs --tail=100
+      # Traces and screenshots of failed tests. All data in them is synthetic.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-results
+          path: apps/e2e/test-results/
+          retention-days: 7
+
   security:
     runs-on: ubuntu-latest
     # gitleaks-action lists the pull request's commits through the API, which needs pull-requests: read.
