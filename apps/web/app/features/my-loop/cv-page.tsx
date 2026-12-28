@@ -15,7 +15,7 @@ import {
   useResolveCvChange,
   type CvChangeListDtoItemsItem,
 } from "@loop/api-client";
-import { CV_ACCEPT, uploadCv, validateCv } from "../join/upload-cv";
+import { CV_ACCEPT, uploadCv, uploadFailureMessage, validateCv } from "../join/upload-cv";
 import { Muted } from "../marketing/primitives";
 import { LatestCvCard } from "./latest-cv-card";
 import { BTN_DANGER, BTN_PRIMARY, BTN_SMALL, MeGate, PANEL, Status } from "./frame";
@@ -54,8 +54,8 @@ export function Upload({ onUploaded, replacing = true }: { onUploaded: () => voi
       if (rejected) return setError(rejected);
       setFile(null);
       onUploaded();
-    } catch {
-      setError("We couldn’t upload your CV. Please try again.");
+    } catch (e) {
+      setError(uploadFailureMessage(e));
     } finally {
       setBusy(false);
     }
