@@ -2,7 +2,9 @@
 
 > Part of [Phase 11](phase-11-deferred-contractor-app.md) in the [master plan](../LOOP_V33_Phased_Implementation_Plan.md).
 > Follows [Phase 11A](phase-11a-contractor-app-plan.md). Stack: [ADR 0015](../adr/0015-contractor-app-stack.md).
-> Status: **In progress**, 10 Dec 2026. WP0, WP1 and WP2 done; WP3 in review. iOS first. Stops for review after each WP.
+> Status: **In progress**, 28 Dec 2026. WP0 to WP4 built. WP5 (push in the app) and WP6 (universal links) not started.
+> WP7: a TestFlight build has been tested (1.0.0 (2)); see [contractor-beta-qa-record](contractor-beta-qa-record.md).
+> iOS first. Stops for review after each WP.
 > Agreed: D11 (scope split). D12: the Apple Developer account is ready; bundle ID and link scheme are still to be fixed.
 
 ## 1. Goal
@@ -99,7 +101,7 @@ facts lead to sign-in. e2e covers both. "Sign out everywhere" signs the app out.
 
 **Acceptance:** deletion in the app signs out every session and removes devices; the erasure job runs as it does today.
 
-### App design alignment (`mobile`, done before WP4, which is paused)
+### App design alignment (`mobile`, done before WP4)
 
 The screens were rebuilt to the approved V33 prototype (`02_CONTRACTOR_APP`): dark theme, brand header, bottom tabs
 (Home, Invite, Messages, Profile) and the pages Availability, Invite, Messages, Profile, Experience, CV, Founding and
