@@ -145,10 +145,70 @@ Open ports 3000, 9000 and 8025 to **each tester's IP address only** and bind to 
 This is plain HTTP, and Mailpit shows every sign-in code to anyone who can reach it, so the allow-list is the only
 protection. Only use it if a tester cannot install `gcloud`, and never open these ports to `0.0.0.0/0`.
 
-### Later, not now
+### Option C: HTTPS with Traefik (for iPhone testing)
 
-A DNS name with a TLS reverse proxy (Caddy) in front, if a friendlier URL is wanted. Out of scope for the first
-iteration.
+A real domain and certificate, for testing on an iPhone, invitation links and the TestFlight build. Traefik
+([docker-compose.traefik.yml](../../docker-compose.traefik.yml)) ends TLS on port 443 and routes:
+
+| Address | Goes to | Protected by |
+|---|---|---|
+| `https://test.join-loop.com` | app | tester IP allow-list |
+| `https://files.test.join-loop.com` | MinIO S3 API (CV uploads) | tester IP allow-list |
+| `https://mail.test.join-loop.com` | Mailpit | tester IP allow-list and a password |
+
+It is still a DEV environment: test data only. Testers must be on an allow-listed network, not mobile data, with
+iCloud Private Relay off.
+
+**1. Fixed address and firewall (your machine).** In `infra/terraform/gcp/terraform.tfvars` set `enable_https = true`
+and remove `direct_access_cidrs` (option B is not needed any more). Then:
+
+```bash
+cd infra/terraform/gcp
+terraform plan     # expect two new resources, and the VM "updated in-place", never "replaced"
+terraform apply
+terraform output https_dns_target
+```
+
+The VM's public address changes once. Plain-HTTP links and app builds that use the old address stop working.
+
+**2. DNS.** At the DNS provider for `join-loop.com`, add `A` records `test`, `files.test` and `mail.test` pointing at
+that address. Wait until `nslookup test.join-loop.com` returns it.
+
+**3. Settings (on the VM).** Fill in the HTTPS block of `.env.vm-dev` (see
+[.env.vm-dev.example](../../.env.vm-dev.example)). Start with `ACME_CA_SERVER` set to the staging service.
+
+**4. Start (on the VM).**
+
+```bash
+C="docker compose -f docker-compose.vm-dev.yml -f docker-compose.traefik.yml --env-file .env.vm-dev"
+$C up -d --build
+$C logs traefik
+```
+
+Every later command, including those in sections 7.1 and 7.2, needs the same two `-f` files.
+
+**5. Switch to trusted certificates.** When the three addresses answer (with a certificate warning), remove
+`ACME_CA_SERVER` from `.env.vm-dev`, then discard the staging certificates and recreate Traefik:
+
+```bash
+$C rm -sf traefik && docker volume rm loop-dev_acme && $C up -d
+```
+
+`down -v` also discards the certificates. Let's Encrypt limits how often the same names can be issued, so avoid
+repeating it in one week.
+
+**6. The app.** Build it with `EXPO_PUBLIC_API_BASE_URL=https://test.join-loop.com`. The address is fixed into the
+build.
+
+**7. Push alerts.** Set the four `APNS_` values in `.env.vm-dev`, run `$C up -d`, then turn the flag on:
+
+```bash
+$C exec postgres psql -U loop -d loop -c \
+  "INSERT INTO \"FeatureFlag\" (key, enabled) VALUES ('push.enabled', true) ON CONFLICT (key) DO UPDATE SET enabled = true;"
+```
+
+To go back to plain HTTP, restore `APP_BASE_URL` and `S3_PUBLIC_ENDPOINT`, leave out the Traefik file and add
+`--remove-orphans` to `up -d`.
 
 ---
 
@@ -413,7 +473,8 @@ the app sees the proxy's address for every user and applies the per-IP limits to
 
 - **Test data only.** Real contractor data must never enter it (UK-data and consent rules; the email provider is not yet
   chosen or contracted).
-- No inbound access except IAP SSH (Option A) or an explicit single-IP allow-list (Option B). The scanner is never
+- No inbound access except IAP SSH (Option A), an explicit single-IP allow-list (Option B) or port 443 with Traefik's
+  allow-list (Option C). The scanner is never
   published; Postgres and the MinIO console are published on loopback only, for administrators' own tunnels.
 - Mailpit holds every sign-in code: treat access to port 8025 as access to every account.
 - Secrets live only in `.env.vm-dev` on the VM (gitignored). Rotate by editing the file and running `up -d`.

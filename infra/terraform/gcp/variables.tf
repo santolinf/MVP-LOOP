@@ -71,6 +71,15 @@ variable "direct_access_cidrs" {
   }
 }
 
+variable "enable_https" {
+  description = <<-EOT
+    Option C: a fixed public IP and tcp:443 open to the internet, for Traefik with Let's Encrypt
+    (docker-compose.traefik.yml). Traefik, not the firewall, limits who gets through (TESTER_IPS in .env.vm-dev).
+  EOT
+  type        = bool
+  default     = false
+}
+
 variable "enable_daily_snapshots" {
   description = "Optional daily snapshot of the boot disk (test data only, so a convenience)."
   type        = bool

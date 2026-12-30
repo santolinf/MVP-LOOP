@@ -1,0 +1,63 @@
+# HTTPS for the shared DEV VM, layered on docker-compose.vm-dev.yml (docs/cloud-environment/gcp-dev-environment.md,
+# section 5, option C). Traefik ends TLS on 443 with Let's Encrypt certificates for the app, MinIO and Mailpit.
+# Still a DEV environment: NODE_ENV=development and test data only.
+#
+#   docker compose -f docker-compose.vm-dev.yml -f docker-compose.traefik.yml --env-file .env.vm-dev up -d --build
+#
+# Port 443 is open to the internet so Let's Encrypt can validate, so every route is limited to TESTER_IPS.
+services:
+  traefik:
+    image: traefik:v3.6
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL:?set ACME_EMAIL in .env.vm-dev}
+      - --certificatesresolvers.le.acme.storage=/acme/acme.json
+      - --certificatesresolvers.le.acme.caserver=${ACME_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
+    ports:
+      - "443:443"
+    volumes:
+      # Read-only mount, but access to this socket is still control of the Docker host. Acceptable on a disposable DEV VM.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - acme:/acme
+
+  app:
+    environment:
+      # One proxy in front: take the client address from Traefik, so per-IP limits apply to each tester.
+      TRUST_PROXY_HOPS: "1"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.app.rule=Host(`${TEST_DOMAIN:?set TEST_DOMAIN in .env.vm-dev}`)
+      - traefik.http.routers.app.entrypoints=websecure
+      - traefik.http.routers.app.tls.certresolver=le
+      - traefik.http.routers.app.middlewares=testers
+      - traefik.http.services.app.loadbalancer.server.port=3000
+      - traefik.http.middlewares.testers.ipallowlist.sourcerange=${TESTER_IPS:?set TESTER_IPS in .env.vm-dev}
+
+  # The browser and the app upload CVs straight to storage with presigned URLs, so it needs HTTPS too.
+  # Only the S3 API (9000) is routed, never the console (9001).
+  minio:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.files.rule=Host(`files.${TEST_DOMAIN}`)
+      - traefik.http.routers.files.entrypoints=websecure
+      - traefik.http.routers.files.tls.certresolver=le
+      - traefik.http.routers.files.middlewares=testers
+      - traefik.http.services.files.loadbalancer.server.port=9000
+
+  # Mailpit shows every sign-in code, so it has a password as well as the address limit.
+  mailpit:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mail.rule=Host(`mail.${TEST_DOMAIN}`)
+      - traefik.http.routers.mail.entrypoints=websecure
+      - traefik.http.routers.mail.tls.certresolver=le
+      - traefik.http.routers.mail.middlewares=testers,mailauth
+      - traefik.http.services.mail.loadbalancer.server.port=8025
+      - traefik.http.middlewares.mailauth.basicauth.users=${MAIL_USERS:?set MAIL_USERS in .env.vm-dev}
+
+volumes:
+  acme:
