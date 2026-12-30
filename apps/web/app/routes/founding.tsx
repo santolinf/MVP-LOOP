@@ -10,11 +10,16 @@ const STEPS = [
   { n: "01", title: "Join LOOP", body: "Register, complete your contractor profile and go LIVE." },
   {
     n: "02",
-    title: "Introduce five",
-    body: "Five different UK IT contractors must successfully register and confirm you as their introducer. Verbal recommendations count too.",
+    title: "Introduce contractors",
+    body: "At least five different UK IT contractors must successfully register and confirm you as their introducer. Verbal recommendations count too.",
   },
-  { n: "03", title: "Get the app", body: "Download LOOP and sign in successfully once." },
-  { n: "04", title: "Stay current", body: "Keep your availability and profile up to date." },
+  {
+    n: "03",
+    title: "Introduce recruiters",
+    body: "Introduce at least two individual IT recruiters you know. How to do this will follow when agencies are integrated with LOOP.",
+  },
+  { n: "04", title: "Get the app", body: "Download LOOP and sign in successfully once." },
+  { n: "05", title: "Stay current", body: "Keep your availability and profile up to date." },
 ];
 
 const METRICS = [
@@ -37,7 +42,7 @@ export default function Founding() {
         <br />
         <em className="not-italic text-lime">Share in its success.</em>
       </h1>
-      <Lead>The first 50,000 qualifying UK IT contractors can secure Founding Membership for life.</Lead>
+      <Lead>The first 50,000 qualifying UK IT contractors can secure Founding Membership for life. Founding Membership will be available as soon as agencies are integrated with LOOP.</Lead>
       <FoundingProgress />
       <div className="mb-[30px] mt-8 grid gap-4 sm:grid-cols-2">
         {STEPS.map((s) => (
@@ -49,8 +54,8 @@ export default function Founding() {
         ))}
       </div>
       <div className="mb-10 rounded-r-[14px] border-l-[3px] border-lime bg-[#112b3d] px-6 py-[21px] text-fg">
-        Once you meet the criteria while places remain, your Founding Membership is yours for life. You don’t have to
-        wait for LOOP’s commercial launch.
+        Once you meet all the criteria while places remain, your Founding Membership is yours for life. Five contractors
+        and two recruiters are minimums, not limits. You can register and start introducing contractors now.
       </div>
       <h2 className={PAGE_H2}>What could Founding Members share in?</h2>
       <div className="mb-10 mt-4 grid gap-4 sm:grid-cols-2">

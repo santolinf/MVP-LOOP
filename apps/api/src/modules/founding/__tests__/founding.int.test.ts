@@ -37,6 +37,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await prisma.$executeRaw`TRUNCATE "Referral", "ReferralFlag", "Contractor", "AuditEvent" CASCADE`;
+  await prisma.featureFlag.upsert({ where: { key: "founding.allocation_open" }, create: { key: "founding.allocation_open", enabled: true }, update: { enabled: true } });
   await prisma.foundingCounter.upsert({ where: { id: 1 }, create: { id: 1, allocated: 0, cap: CAP }, update: { allocated: 0, cap: CAP } });
 });
 
