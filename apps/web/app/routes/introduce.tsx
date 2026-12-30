@@ -28,8 +28,10 @@ export default function Introduce() {
         <p className="mb-4 text-muted">
           <strong className="text-fg">£50 per successful introduction</strong>
           <br />
-          Earn £50 when someone you directly introduce completes three months of agency-verified service on their
-          first qualifying LOOP contract.
+          Introduce a contractor to LOOP and you’ll each receive £50 once they’ve completed six verified months on their first qualifying contract through a recruiter or consultancy using LOOP. Extensions on the same assignment count towards the six months. Radar contracts do not qualify.
+        </p>
+        <p className="mb-4 text-muted">
+          For example: a three-month contract followed by a three-month extension on the same assignment counts once all six months of work have been completed and verified. Time on unrelated assignments cannot be combined.
         </p>
         <p className="mb-6 text-muted">
           <strong className="text-fg">Unlimited introductions</strong>

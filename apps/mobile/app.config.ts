@@ -20,7 +20,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: "com.join-loop.loop",
     // Raise for every upload of the same version to App Store Connect.
-    buildNumber: "3",
+    buildNumber: "5",
     supportsTablet: false,
     // Only the encryption built into iOS (HTTPS, Keychain), which is exempt from export documentation.
     config: { usesNonExemptEncryption: false },
@@ -30,7 +30,7 @@ const config: ExpoConfig = {
     // Android package names cannot contain hyphens, so the domain's becomes an underscore.
     package: "com.join_loop.loop",
   },
-  plugins: ["expo-router", "expo-secure-store"],
+  plugins: ["expo-router", "expo-secure-store", "expo-notifications"],
 };
 
 export default config;

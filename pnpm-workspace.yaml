@@ -13,6 +13,7 @@ overrides:
   multer: ">=2.5.0"
   cross-spawn: ">=7.1.1 <8"
   plist: ">=5.0.1 <6"
+  node-forge: ">=1.5.0 <2"
 minimumReleaseAgeExclude:
   - "@prisma/config@7.10.1"
   - "@prisma/debug@7.10.1"

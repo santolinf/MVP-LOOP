@@ -56,10 +56,14 @@ export async function proposeCvChanges(cvUploadId: string): Promise<number> {
   const first = version.versionNumber <= 1;
   if (first && confirmed.length === 0) return 0;
   const diff = first ? diffLateFirstCv : diffCvExtraction;
-  const changes = diff(
-    confirmed.map((c) => ({ id: c.id, key: c.key, value: c.value })),
-    proposed,
-  );
+  const held = confirmed.map((c) => ({ id: c.id, key: c.key as string, value: c.value }));
+  // The name is usually typed at registration and held on the account, not as a confirmed field.
+  if (!held.some((f) => f.key === "fullName")) {
+    const account = await prisma.contractor.findUnique({ where: { id: version.contractorId }, select: { firstName: true, lastName: true } });
+    const name = [account?.firstName, account?.lastName].filter(Boolean).join(" ");
+    if (name) held.push({ id: "account-name", key: "fullName", value: name });
+  }
+  const changes = diff(held, proposed);
   if (changes.length === 0) return 0;
   // Keyed by the CV's own field id: a proposal's value may be tidied, its evidence is not.
   const excerpts = new Map(proposed.map((p) => [p.id, p.sourceExcerpt]));

@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRequestOtp, useVerifyOtp } from "@loop/api-client";
 import { OtpVerifySchema } from "@loop/contracts";
 import { problemMessage } from "../../src/api/problem";
-import { registerThisDevice, session } from "../../src/app-context";
+import { session } from "../../src/app-context";
+import { registerThisDevice } from "../../src/push";
 import { Button, LinkButton } from "../../src/components/button";
 import { colours, styles } from "../../src/theme";
 

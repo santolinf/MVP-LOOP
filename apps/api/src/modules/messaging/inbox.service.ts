@@ -2,10 +2,10 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { prisma } from "@loop/db";
 import type { LoopMessage, LoopMessageList, Notification, NotificationList } from "@loop/contracts";
 
-type MessageRow = { id: string; subject: string; body: string; createdAt: Date; readAt: Date | null };
+type MessageRow = { id: string; subject: string; body: string; target: string | null; createdAt: Date; readAt: Date | null };
 type NotificationRow = { id: string; kind: string; title: string; body: string; target: string | null; createdAt: Date; readAt: Date | null };
 
-const toMessage = (r: MessageRow): LoopMessage => ({ id: r.id, subject: r.subject, body: r.body, createdAt: r.createdAt.toISOString(), read: r.readAt !== null });
+const toMessage = (r: MessageRow): LoopMessage => ({ id: r.id, subject: r.subject, body: r.body, target: r.target, createdAt: r.createdAt.toISOString(), read: r.readAt !== null });
 const toNotification = (r: NotificationRow): Notification => ({
   id: r.id,
   kind: r.kind as Notification["kind"],
@@ -39,9 +39,9 @@ export class InboxService {
     return toMessage(row);
   }
 
-  /** For the Admin portal (later phase): one-way message from the LOOP team. */
-  async sendMessage(contractorId: string, subject: string, body: string, sentBy: string | null): Promise<LoopMessage> {
-    return toMessage(await prisma.loopMessage.create({ data: { contractorId, subject, body, sentBy } }));
+  /** A one-way message from the LOOP team, or an automatic routine update (no sender). */
+  async sendMessage(contractorId: string, subject: string, body: string, sentBy: string | null, target: string | null = null): Promise<LoopMessage> {
+    return toMessage(await prisma.loopMessage.create({ data: { contractorId, subject, body, sentBy, target } }));
   }
 
   /** Records a system notification (reminder sent, availability confirmed, security event). */

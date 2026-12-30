@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { prisma } from "@loop/db";
-import { isRewardApprovable, londonDate, mayApproveReward, wholeMonthsBetween } from "@loop/domain";
+import { isRewardApprovable, londonDate, mayApproveReward, QUALIFYING_SERVICE_MONTHS, wholeMonthsBetween } from "@loop/domain";
 import type { AdminRecordVerificationSchema, AdminRewardRow } from "@loop/contracts";
 import type { z } from "zod";
 import { loadFourEyesThresholdPence } from "../../common/admin-config.js";
@@ -24,7 +24,7 @@ export class AdminRewardsService {
     let blockedReason: string | null = null;
     if (r.status !== "UNDER_VERIFICATION") blockedReason = r.status === "PENDING" ? "Waiting for agency evidence" : "Already decided";
     else if (!isRewardApprovable({ agencyVerified: r.agencyVerifiedAt !== null, paidServiceMonths: months })) {
-      blockedReason = "Needs agency-verified paid service of at least 3 months";
+      blockedReason = `Needs agency-verified paid service of at least ${QUALIFYING_SERVICE_MONTHS} months`;
     } else if (!mayApproveReward({ approverId: viewerId, requesterId: r.verificationRecordedBy, amountPence: r.amountPence, thresholdPence: threshold })) {
       blockedReason = "You recorded the evidence; a different person must approve";
     }

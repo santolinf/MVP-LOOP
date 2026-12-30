@@ -91,14 +91,21 @@ describe("decideSend", () => {
     expect(d.deferred).toHaveLength(1);
   });
   it.each([
-    [{ hasEmail: false }, "NO_EMAIL"],
-    [{ operationalConsent: false }, "NO_OPERATIONAL_CONSENT"],
-    [{ emailSuppressed: true }, "EMAIL_SUPPRESSED"],
-    [{ erased: true }, "ERASED"],
-  ] as const)("blocks %j at send time", (over, reason) => {
+    [{ hasEmail: false }],
+    [{ operationalConsent: false }],
+    [{ emailSuppressed: true }],
+  ])("still sends, to LOOP alone, when email is not allowed: %j", (over) => {
     const d = decideSend(input({ ...over, due: [due("a", "AVAILABLE_NOW_CHECK", "2026-10-26")] }));
+    expect(d.send?.id).toBe("a");
+    expect(d.channels).toEqual([]);
+  });
+  it.each(["INTRODUCTIONS_NUDGE", "CV_REVIEW", "PROFILE_REVIEW"] as const)("never pushes %s, which is not about availability", (type) => {
+    expect(decideSend(input({ pushReachable: true, due: [due("a", type, "2026-10-26")] })).channels).toEqual(["EMAIL"]);
+  });
+  it("sends nothing to an erased account", () => {
+    const d = decideSend(input({ erased: true, due: [due("a", "AVAILABLE_NOW_CHECK", "2026-10-26")] }));
     expect(d.send).toBeNull();
-    expect(d.blocked).toBe(reason);
+    expect(d.blocked).toBe("ERASED");
   });
 });
 

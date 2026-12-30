@@ -6,6 +6,8 @@ export const LoopMessageSchema = z.object({
   id: z.string(),
   subject: z.string(),
   body: z.string(),
+  /** Allow-listed return target id for the message's button, or null. */
+  target: z.string().nullable(),
   createdAt: z.string().datetime(),
   read: z.boolean(),
 });

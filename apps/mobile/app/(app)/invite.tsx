@@ -75,8 +75,9 @@ export default function Invite() {
       <Card label="SHARE YOUR INTRODUCTION LINK">
         <Text style={styles.headline}>Bring someone into the LOOP.</Text>
         <Text style={styles.body}>
-          Share your personal link. Your friend confirms you as their introducer when they register. If they complete three verified months on their first
-          qualifying contract through a recruiter or consultancy using LOOP, you both receive £50. Radar contracts do not qualify.
+          Share your personal link. Your friend confirms you as their introducer when they register. Introduce a contractor to LOOP and you’ll each receive
+          £50 once they’ve completed six verified months on their first qualifying contract through a recruiter or consultancy using LOOP. Extensions on
+          the same assignment count towards the six months. Radar contracts do not qualify.
         </Text>
         <Button label="↗  INVITE A CONTRACTOR" disabled={!url} onPress={() => (url ? void shareInvite(url) : undefined)} />
         <Button secondary label="COPY PERSONAL LINK" disabled={!url} onPress={() => (url ? void copyInvite(url).then(() => showToast("Personal link copied")) : undefined)} />

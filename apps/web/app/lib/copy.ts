@@ -97,7 +97,7 @@ export const COPY = {
       exampleEyebrow: "Separate one-time contract rewards",
       exampleTitle: "Meet Bill and Mary.",
       example:
-        "Bill introduces Mary. Mary secures her first qualifying contract through a recruiter or consultancy using LOOP and completes three months of agency-verified paid service.",
+        "Bill introduces Mary. Mary secures her first qualifying contract through a recruiter or consultancy using LOOP and completes six months of agency-verified paid service.",
       persons: [
         { name: "Mary", amount: "+£50", caption: "For her first qualifying LOOP contract" },
         { name: "Bill", amount: "+£50", caption: "For directly introducing Mary" },
@@ -106,6 +106,8 @@ export const COPY = {
       inviteManyRest:
         " Bill can earn another £50 for every different contractor he directly introduces who completes their first qualifying LOOP contract. Mary can invite others too.",
       exampleNotes: [
+        "Introduce a contractor to LOOP and you’ll each receive £50 once they’ve completed six verified months on their first qualifying contract through a recruiter or consultancy using LOOP. Extensions on the same assignment count towards the six months. Radar contracts do not qualify.",
+        "A three-month contract followed by a three-month extension on the same assignment counts once all six months of work have been completed and verified. Time on unrelated assignments cannot be combined.",
         "Each contractor earns their own completion reward once; their direct introducer earns once for that contractor. No downstream rewards. LOOP Radar contracts do not qualify. All rewards require verification and approval.",
       ],
       invitePrompt: "Know another IT contractor?",

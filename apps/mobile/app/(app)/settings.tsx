@@ -1,14 +1,25 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, Switch, Text } from "react-native";
+import { ActivityIndicator, Alert, Linking, Switch, Text } from "react-native";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
-import { getGetConsentsQueryKey, getGetMeQueryKey, useGetConsents, useGetMe, useUpdateConsents, type ConsentListDtoItemsItem } from "@loop/api-client";
+import {
+  getGetConsentsQueryKey,
+  getGetMeQueryKey,
+  getGetNotificationSettingsQueryKey,
+  useGetConsents,
+  useGetMe,
+  useGetNotificationSettings,
+  useUpdateConsents,
+  useUpdateNotificationSettings,
+  type ConsentListDtoItemsItem,
+} from "@loop/api-client";
 import { problemMessage } from "../../src/api/problem";
 import { config, session } from "../../src/app-context";
 import { Button } from "../../src/components/button";
 import { Card, Row, Sheet } from "../../src/components/kit";
 import { Page } from "../../src/components/page";
+import { askForPush, registerThisDevice, usePushPermission } from "../../src/push";
 import { colours, styles } from "../../src/theme";
 
 type Purpose = ConsentListDtoItemsItem["purpose"];
@@ -33,6 +44,11 @@ export default function Settings() {
   const consents = useGetConsents();
   const me = useGetMe();
   const update = useUpdateConsents();
+  const pushSetting = useGetNotificationSettings();
+  const updatePush = useUpdateNotificationSettings();
+  const { permission, refresh: refreshPermission } = usePushPermission();
+  // On only when LOOP may send and the phone will show it.
+  const pushOn = permission === "granted" && pushSetting.data?.data.push === true;
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<keyof typeof INFO | null>(null);
   const items = consents.data?.data.items ?? [];
@@ -54,6 +70,25 @@ export default function Settings() {
       { text: "Cancel", style: "cancel" },
       { text: "Turn off", style: "destructive", onPress: () => void save(c, false) },
     ]);
+  }
+
+  async function togglePush(on: boolean) {
+    setError(null);
+    try {
+      if (on && permission === "denied") {
+        return Alert.alert("Alerts are off", "Allow notifications for LOOP in your iPhone settings.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Open Settings", onPress: () => void Linking.openSettings() },
+        ]);
+      }
+      if (on && permission !== "granted" && (await askForPush()) !== "granted") return refreshPermission();
+      await updatePush.mutateAsync({ data: { push: on } });
+      if (on) await registerThisDevice();
+      refreshPermission();
+    } catch (e) {
+      setError(problemMessage(e));
+    }
+    await qc.invalidateQueries({ queryKey: getGetNotificationSettingsQueryKey() });
   }
 
   function consentRow(purpose: Purpose, first?: boolean) {
@@ -85,7 +120,20 @@ export default function Settings() {
       {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
 
       <Card label="NOTIFICATIONS">
-        <Row first title="Push notifications" detail="Coming soon." right={<Switch accessibilityLabel="Push notifications, coming soon" disabled value={false} />} />
+        <Row
+          first
+          title="Push notifications"
+          detail={permission === "denied" ? "Alerts are off in your iPhone settings." : "Availability alerts on this phone."}
+          right={
+            <Switch
+              accessibilityLabel="Push notifications for availability"
+              disabled={permission === null || pushSetting.isPending || updatePush.isPending}
+              value={pushOn}
+              trackColor={{ true: colours.lime }}
+              onValueChange={(v) => void togglePush(v)}
+            />
+          }
+        />
         {consentRow("OPERATIONAL_EMAIL")}
         <Text style={styles.muted}>Essential security and service messages may still be sent. Routine reminders are not sent by SMS.</Text>
       </Card>

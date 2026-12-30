@@ -18,6 +18,23 @@ export const REMINDER_PRIORITY: readonly ReminderType[] = [
   "INTRODUCTIONS_NUDGE",
 ];
 
+/** The reminders that ask about availability. Only these reach a phone and the Notifications list; the rest are LOOP messages. */
+const AVAILABILITY_REMINDERS: ReadonlySet<ReminderType> = new Set([
+  "CONTRACT_END_DATE",
+  "CONTRACT_END_FOLLOW_UP",
+  "CONTRACT_END_PROMPT",
+  "FUTURE_START_PROMPT",
+  "NOTICE_DATE_PASSED",
+  "AVAILABLE_NOW_CHECK",
+  "IN_CONTRACT_CHECK",
+  "PERMANENT_CHECK",
+  "UNCONFIRMED_FOLLOW_UP",
+]);
+
+export function isAvailabilityReminder(type: ReminderType): boolean {
+  return AVAILABILITY_REMINDERS.has(type);
+}
+
 /** Europe/London: nothing is sent from 21:00 until 08:00. */
 export const QUIET_HOURS = { startHour: 21, endHour: 8 } as const;
 
@@ -45,7 +62,7 @@ export interface DueReminder {
   dueAt: Date;
 }
 
-export type BlockReason = "NO_EMAIL" | "NO_OPERATIONAL_CONSENT" | "EMAIL_SUPPRESSED" | "ERASED";
+export type BlockReason = "ERASED";
 
 export interface SendInput {
   now: Date;
@@ -67,7 +84,10 @@ export interface SendDecision {
   stale: DueReminder[];
   /** The one reminder to send now. */
   send: DueReminder | null;
-  /** Where to send it. Push adds to email and never replaces it (D15); either can be available without the other. */
+  /**
+   * Where to send it outside LOOP. Push adds to email and never replaces it (D15), and is for availability reminders
+   * only. Empty when neither is allowed: the reminder is then recorded in LOOP alone.
+   */
   channels: ("EMAIL" | "PUSH")[];
   /** Left pending to compete again later. */
   deferred: DueReminder[];
@@ -88,22 +108,19 @@ export function decideSend(i: SendInput): SendDecision {
   const base: SendDecision = { stale, send: null, channels: [], deferred: live };
 
   if (i.erased) return { ...base, blocked: "ERASED" };
-  const emailBlocked: BlockReason | undefined = !i.hasEmail
-    ? "NO_EMAIL"
-    : !i.operationalConsent
-      ? "NO_OPERATIONAL_CONSENT"
-      : i.emailSuppressed
-        ? "EMAIL_SUPPRESSED"
-        : undefined;
-  const channels: SendDecision["channels"] = [...(emailBlocked ? [] : ["EMAIL" as const]), ...(i.pushReachable ? ["PUSH" as const] : [])];
-  if (channels.length === 0) return { ...base, blocked: emailBlocked };
   if (live.length === 0) return base;
   if (isQuietHours(i.now)) return { ...base, heldUntil: nextSendTime(i.now) };
   if (i.sentToday) return base;
 
   const ordered = [...live].sort((a, b) => rank(a.type) - rank(b.type) || a.dueAt.getTime() - b.dueAt.getTime());
   const [winner, ...rest] = ordered;
-  return { stale, send: winner ?? null, channels: winner ? channels : [], deferred: rest };
+  if (!winner) return base;
+  const emailAllowed = i.hasEmail && i.operationalConsent && !i.emailSuppressed;
+  const channels: SendDecision["channels"] = [
+    ...(emailAllowed ? ["EMAIL" as const] : []),
+    ...(i.pushReachable && isAvailabilityReminder(winner.type) ? ["PUSH" as const] : []),
+  ];
+  return { stale, send: winner, channels, deferred: rest };
 }
 
 export function isSameLondonDay(a: Date, b: Date): boolean {
