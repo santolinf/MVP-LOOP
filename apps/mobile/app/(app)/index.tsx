@@ -49,11 +49,11 @@ function Network({ onCopied }: { onCopied: () => void }) {
       )}
       {status ? (
         status.registeredReferrals >= status.required ? (
-          <Text style={styles.lime}>✓ Founding referral requirement achieved — keep growing your network.</Text>
+          <Text style={styles.lime}>✓ Founding contractor introductions achieved — keep growing your network.</Text>
         ) : (
           <>
             <Progress filled={status.registeredReferrals} total={status.required} />
-            <Text style={styles.muted}>{status.required - status.registeredReferrals} more towards the Founding referral requirement.</Text>
+            <Text style={styles.muted}>{status.required - status.registeredReferrals} more towards the Founding contractor introductions.</Text>
           </>
         )
       ) : null}
