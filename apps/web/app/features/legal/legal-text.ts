@@ -4,8 +4,8 @@
  * Beta changes to the pack (Richard's report, 29 December 2026): the company is described as being incorporated, and
  * who can see profiles during the beta is stated, and Tick Recruitment is named as the short-term operator.
  *
- * DRAFT: not to be published as final until LOOP Ltd is incorporated, the company number and effective date
- * are filled in, Tick Recruitment's legal name, number and address are added, and the international transfers wording is confirmed against the providers actually used.
+ * Before going live (not shown on the pages): fill in the company number and effective date, add Tick Recruitment's
+ * legal name, number and address, and confirm the international transfers wording against the providers actually used.
  */
 export interface LegalDocument {
   title: string;
@@ -18,7 +18,7 @@ export interface LegalDocument {
 export const TERMS: LegalDocument = {
   title: "Contractor Terms & Conditions",
   details: [
-    ["Version", "Final working draft 1.0"],
+    ["Version", "1.0 | Beta Release"],
     ["Effective date", "To be confirmed once LOOP Ltd is incorporated"],
     [
       "Contracting entity",
@@ -52,6 +52,7 @@ export const TERMS: LegalDocument = {
 export const PRIVACY: LegalDocument = {
   title: "Contractor Privacy Notice",
   details: [
+    ["Version", "1.0 | Beta Release"],
     [
       "Data controller",
       "Tick Recruitment, which operates LOOP for the time being. LOOP Ltd, a company being incorporated in Scotland (proposed registered office 70 Warrender Park Road, Edinburgh EH9 1EX), is intended to take over. LOOP Ltd will be a new company with no connection to Tick Recruitment. Website: https://www.join-loop.com. Privacy contact: support@join-loop.com.",

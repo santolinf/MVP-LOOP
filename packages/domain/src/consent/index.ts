@@ -9,7 +9,7 @@ export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
  * choice or withdrawn. Bump TERMS_VERSION whenever the published Terms change.
  */
 export const TERMS_PURPOSE = "TERMS_ACCEPTANCE";
-export const TERMS_VERSION = "1.1-draft";
+export const TERMS_VERSION = "1.0";
 
 /** Purposes that must be granted before a profile can go LIVE. Marketing never blocks. */
 export const CONSENTS_REQUIRED_FOR_LIVE: readonly ConsentPurpose[] = ["PROFILE_VISIBILITY", "OPERATIONAL_EMAIL"];

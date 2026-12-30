@@ -7,9 +7,6 @@ export function LegalPage({ document, extras = {} }: { document: LegalDocument; 
   return (
     <Section narrow>
       <h1 className={PAGE_H1}>{document.title}</h1>
-      <p role="note" className="mb-6 text-orange">
-        Draft: not yet published as final. LOOP Ltd is being incorporated.
-      </p>
       <Card>
         <dl className="mb-6 grid gap-2 text-sm">
           {document.details.map(([label, value]) => (

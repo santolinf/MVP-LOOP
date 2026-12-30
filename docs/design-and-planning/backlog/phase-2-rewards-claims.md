@@ -8,7 +8,7 @@ attribution and permanent account linking, B5) is delivered; see `Referral` in `
 
 - £50 one-off to a contractor for their first qualifying LOOP assignment.
 - £50 one-off to their direct introducer when that referred contractor completes their first qualifying assignment.
-- Qualifying period: three months of agency-verified paid service.
+- Qualifying period: six months of agency-verified paid service on the first qualifying assignment, its extensions included (was three months until Richard's Build 4 report, 29 Dec 2026). The record must let an extension move the service end date.
 - Unlimited separate direct introductions; each can earn independently.
 - No recurring or multi-level rewards.
 

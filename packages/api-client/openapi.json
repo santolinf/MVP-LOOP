@@ -6074,6 +6074,10 @@
                 "body": {
                   "type": "string"
                 },
+                "target": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time",
@@ -6087,6 +6091,7 @@
                 "id",
                 "subject",
                 "body",
+                "target",
                 "createdAt",
                 "read"
               ]
@@ -6115,6 +6120,10 @@
           "body": {
             "type": "string"
           },
+          "target": {
+            "type": "string",
+            "nullable": true
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -6128,6 +6137,7 @@
           "id",
           "subject",
           "body",
+          "target",
           "createdAt",
           "read"
         ]

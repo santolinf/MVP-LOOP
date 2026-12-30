@@ -180,7 +180,7 @@ function RewardSection({ can }: { can: (p: string) => boolean }) {
   return (
     <>
       <h3>Reward review</h3>
-      <p className="muted">Payment is not live. Approval needs agency-verified paid service of at least 3 months, and the person who recorded the evidence cannot approve it.</p>
+      <p className="muted">Payment is not live. Approval needs agency-verified paid service of at least 6 months on the same assignment, extensions included, and the person who recorded the evidence cannot approve it.</p>
       <label>
         Status
         <select value={status} onChange={(e) => { setPage(1); setStatus(e.target.value as typeof status); }}>

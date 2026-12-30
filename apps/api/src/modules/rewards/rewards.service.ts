@@ -5,6 +5,7 @@ import {
   introductionCounts,
   isPlacementRewardEligible,
   isRewardApprovable,
+  QUALIFYING_SERVICE_MONTHS,
   mayApproveReward,
   PLACEMENT_REWARD_PENCE,
   wholeMonthsBetween,
@@ -133,7 +134,7 @@ export class RewardsService {
     this.assertTransition(reward.status, "APPROVED");
     const months = reward.serviceStart && reward.serviceEnd ? wholeMonthsBetween(reward.serviceStart, reward.serviceEnd) : 0;
     if (!isRewardApprovable({ agencyVerified: reward.agencyVerifiedAt !== null, paidServiceMonths: months })) {
-      throw new UnprocessableEntityException("Needs agency-verified paid service of at least 3 months");
+      throw new UnprocessableEntityException(`Needs agency-verified paid service of at least ${QUALIFYING_SERVICE_MONTHS} months`);
     }
     // Four-eyes: whoever recorded the evidence cannot also approve it above the configured threshold.
     const allowed = mayApproveReward({

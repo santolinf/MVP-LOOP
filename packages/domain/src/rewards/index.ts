@@ -1,4 +1,5 @@
-export const QUALIFYING_SERVICE_MONTHS = 3;
+/** Verified months on the first qualifying assignment, its extensions included. */
+export const QUALIFYING_SERVICE_MONTHS = 6;
 /** Money is integer pence. Each beneficiary earns this once; it is a fixed reward, not a profit share (B10). */
 export const PLACEMENT_REWARD_PENCE = 5_000;
 
