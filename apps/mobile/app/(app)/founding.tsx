@@ -26,8 +26,9 @@ const INFO = {
   rewards: [
     "How the £50 rewards work",
     [
-      "A contractor can receive a one-time £50 reward after completing three months of their first qualifying LOOP assignment, verified by the supplying agency and approved by LOOP.",
+      "A contractor can receive a one-time £50 reward after completing six verified months on their first qualifying LOOP assignment, verified by the supplying agency and approved by LOOP.",
       "Their direct introducer can separately receive a one-time £50 reward when that same qualifying milestone is met. There are no downstream or multi-level rewards.",
+      "Extensions on the same assignment count towards the six months. A three-month contract followed by a three-month extension on the same assignment counts once all six months of work have been completed and verified. Time on unrelated assignments cannot be combined.",
       "Registration and introductions alone do not trigger payment.",
     ],
   ],
@@ -129,7 +130,7 @@ export default function Founding() {
           <View style={styles.grow}>
             <Text style={styles.strong}>Your first qualifying LOOP assignment</Text>
             <Text style={styles.muted}>
-              You receive £50 after completing three verified months on your first qualifying contract through a recruiter or IT consultancy using LOOP,
+              You receive £50 after completing six verified months on your first qualifying contract through a recruiter or IT consultancy using LOOP,
               subject to approval.
             </Text>
           </View>
@@ -139,14 +140,14 @@ export default function Founding() {
           <View style={styles.grow}>
             <Text style={styles.strong}>For a direct introduction</Text>
             <Text style={styles.muted}>
-              Introduce Mary: when she completes three verified months on her first qualifying contract through a LOOP recruiter or consultancy, Mary gets
+              Introduce Mary: when she completes six verified months on her first qualifying contract through a LOOP recruiter or consultancy, Mary gets
               £50 and you get £50. Repeat for every different contractor you directly introduce who qualifies.
             </Text>
           </View>
         </View>
         <Text style={styles.muted}>
           Each contractor receives their own completion reward once. Unlimited direct introductions; one introducer reward per qualifying person; no
-          downstream rewards. LOOP Radar contracts do not qualify. Rewards are separate from Founding participation.
+          downstream rewards. Extensions on the same assignment count towards the six months. LOOP Radar contracts do not qualify. Rewards are separate from Founding participation.
         </Text>
         <More label="When do rewards become payable?" onPress={() => setInfo("rewards")} />
       </Card>

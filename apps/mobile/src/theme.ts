@@ -113,6 +113,7 @@ export const styles = StyleSheet.create({
   navIcon: { color: colours.navText, fontSize: 22 },
   navLabel: { color: colours.navText, fontSize: 11 },
   navSelected: { color: colours.lime },
+  navBadge: { position: "absolute", top: -4, right: "22%", minWidth: 17, borderRadius: 9, backgroundColor: colours.lime, paddingHorizontal: 4, alignItems: "center" },
 
   backdrop: { flex: 1, backgroundColor: "#000b", justifyContent: "flex-end" },
   sheet: { maxHeight: "86%", backgroundColor: colours.sheet, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: "#455051" },

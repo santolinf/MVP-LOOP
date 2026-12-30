@@ -15,18 +15,10 @@ import { problemMessage } from "../../src/api/problem";
 import { Button } from "../../src/components/button";
 import { Card } from "../../src/components/kit";
 import { Page } from "../../src/components/page";
+import { TARGETS } from "../../src/targets";
 import { colours, styles } from "../../src/theme";
 
 type Tab = "messages" | "notifications";
-
-/** Links go only to allow-listed targets, each with a screen in the app. */
-const TARGETS = {
-  MY_LOOP: { label: "BACK TO MY LOOP", href: "/" },
-  AVAILABILITY: { label: "CONFIRM OR UPDATE", href: "/availability" },
-  INTRODUCE: { label: "INVITE A CONTRACTOR", href: "/invite" },
-  FOUNDING: { label: "VIEW FOUNDING", href: "/founding" },
-  JOIN_CV: { label: "REVIEW MY CV", href: "/cv" },
-} as const satisfies Record<ReturnTargetId, { label: string; href: string }>;
 
 const CATEGORY = { REMINDER: "REMINDER", CONFIRMATION: "CONFIRMATION", SECURITY: "SECURITY" } as const;
 
@@ -55,7 +47,7 @@ export default function Messages() {
 
   const items: Item[] =
     tab === "messages"
-      ? (messages.data?.data.items ?? []).map((m) => ({ id: m.id, category: "LOOP TEAM", title: m.subject, body: m.body, createdAt: m.createdAt, read: m.read, target: null }))
+      ? (messages.data?.data.items ?? []).map((m) => ({ id: m.id, category: "LOOP TEAM", title: m.subject, body: m.body, createdAt: m.createdAt, read: m.read, target: m.target }))
       : (notifications.data?.data.items ?? []).map((n) => ({ id: n.id, category: CATEGORY[n.kind], title: n.title, body: n.body, createdAt: n.createdAt, read: n.read, target: n.target }));
   const current = items.find((i) => i.id === openId);
   const counts: Record<Tab, number> = { messages: messages.data?.data.unreadCount ?? 0, notifications: notifications.data?.data.unreadCount ?? 0 };

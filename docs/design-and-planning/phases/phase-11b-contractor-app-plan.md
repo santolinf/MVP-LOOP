@@ -2,7 +2,7 @@
 
 > Part of [Phase 11](phase-11-deferred-contractor-app.md) in the [master plan](../LOOP_V33_Phased_Implementation_Plan.md).
 > Follows [Phase 11A](phase-11a-contractor-app-plan.md). Stack: [ADR 0015](../adr/0015-contractor-app-stack.md).
-> Status: **In progress**, 28 Dec 2026. WP0 to WP4 built. WP5 (push in the app) and WP6 (universal links) not started.
+> Status: **In progress**, 28 Dec 2026. WP0 to WP5 built (WP5 on 30 Dec, not yet tried on a device). WP6 (universal links) not started.
 > WP7: a TestFlight build has been tested (1.0.0 (2)); see [contractor-beta-qa-record](contractor-beta-qa-record.md).
 > iOS first. Stops for review after each WP.
 > Agreed: D11 (scope split). D12: the Apple Developer account is ready; bundle ID and link scheme are still to be fixed.
@@ -135,6 +135,10 @@ one email, retries never duplicate, and tokens are never logged.
 - Tapping a notification opens the screen for its target id; signed out, it goes through sign-in first.
 
 **Acceptance:** on a real device, a reminder arrives and opens availability. Signing out stops pushes to that device.
+
+**Before alerts can arrive:** an APNs key in `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY` and `APNS_BUNDLE_ID`; `APNS_ENVIRONMENT=production` for TestFlight builds; the `push.enabled` flag on; and the Push Notifications capability on the bundle ID.
+
+Only availability reminders are pushed (Build 4 QA, APP-003). Other routine updates go to LOOP messages.
 
 ### WP6 — Universal links (server on `develop`, app on `mobile`)
 

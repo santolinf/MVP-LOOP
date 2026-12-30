@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { Platform } from "react-native";
 import * as Application from "expo-application";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { QueryClient } from "@tanstack/react-query";
-import { logout, registerDevice } from "@loop/api-client";
+import { logout } from "@loop/api-client";
 import { configureApi } from "./api/configure";
 import { requestRefresh } from "./api/refresh";
 import { createSession } from "./auth/session";
@@ -41,20 +40,6 @@ export const session = createSession({
 configureApi(config.apiBaseUrl, session, store);
 
 export const appVersion = Application.nativeApplicationVersion;
-
-/** Best effort: a failure here must not undo a successful sign-in. No notification permission is asked for in 11A. */
-export async function registerThisDevice(): Promise<void> {
-  try {
-    await registerDevice({
-      platform: Platform.OS === "android" ? "ANDROID" : "IOS",
-      appVersion: appVersion ?? "0.0.0",
-      osVersion: String(Platform.Version),
-      pushToken: null,
-    });
-  } catch {
-    // Registered again at the next sign-in.
-  }
-}
 
 export function useSessionStatus() {
   return useSyncExternalStore(session.subscribe, session.getStatus);
