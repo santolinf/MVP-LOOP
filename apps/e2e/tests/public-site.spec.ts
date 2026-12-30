@@ -86,31 +86,39 @@ test("the Privacy page lets a visitor stop being counted, and undo it", async ({
   expect(counted).toBe(true);
 });
 
-// Issue #80: invitation links open the homepage, so the code has to survive the walk to registration.
-test("an introduction link opened on the homepage reaches registration with its code", async ({ page }) => {
-  const bodies: { referralCode?: string }[] = [];
-  await page.route("**/api/v1/**", (route) => {
-    const request = route.request();
-    const isCodeRequest = request.method() === "POST" && request.postData()?.includes('"REGISTER"');
-    if (isCodeRequest) bodies.push(request.postDataJSON());
-    return route.fulfill({
-      status: isCodeRequest ? 200 : 401,
-      contentType: "application/json",
-      body: JSON.stringify(isCodeRequest ? { expiresInSeconds: 600 } : {}),
+// Issue #80: invitation links open the homepage, so the code has to survive the walk to registration. B5: the invited
+// person sees who the link belongs to, and can say they did not introduce them.
+for (const [answer, sent] of [["Yes", "ABCD2345"], ["No", undefined]] as const) {
+  test(`an introduction link reaches registration and is ${sent ? "credited on Yes" : "dropped on No"}`, async ({ page }) => {
+    const bodies: { referralCode?: string; registration?: { declinedLinkIntroduction?: boolean } }[] = [];
+    await page.route("**/api/v1/**", (route) => {
+      const request = route.request();
+      const isCodeRequest = request.method() === "POST" && request.postData()?.includes('"REGISTER"');
+      const isCodeCheck = request.url().includes("/referrals/code/");
+      if (isCodeRequest) bodies.push(request.postDataJSON());
+      return route.fulfill({
+        status: isCodeRequest || isCodeCheck ? 200 : 401,
+        contentType: "application/json",
+        body: JSON.stringify(isCodeRequest ? { expiresInSeconds: 600 } : isCodeCheck ? { valid: true, referrerFirstName: "Rowan" } : {}),
+      });
     });
+    await page.goto("/?ref=abcd2345");
+    // No waiting: an early tap, before the page hydrates, must not lose the code.
+    await page.getByRole("link", { name: /^Join LOOP/ }).first().click();
+    await page.getByRole("group", { name: /UK based/ }).getByLabel("Yes").check();
+    await page.getByRole("group", { name: /right to work/ }).getByLabel("Yes").check();
+    await page.getByRole("button", { name: /Continue/ }).click();
+    await page.getByLabel("Full name").fill("Ada Lovelace");
+    await page.getByLabel("Email address").fill("ada@example.com");
+    await page.getByLabel("Mobile number").fill("07700 900123");
+    await expect(page.getByText("You were invited by Rowan")).toBeVisible();
+    const asked = page.getByRole("group", { name: "Did someone introduce you to LOOP?" });
+    await expect(asked.getByLabel("Yes")).toBeChecked();
+    await asked.getByLabel(answer).check();
+    await page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/).check();
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await expect.poll(() => bodies.length).toBe(1);
+    expect(bodies[0]?.referralCode).toBe(sent);
+    expect(bodies[0]?.registration?.declinedLinkIntroduction).toBe(sent === undefined);
   });
-  await page.goto("/?ref=abcd2345");
-  // No waiting: an early tap, before the page hydrates, must not lose the code.
-  await page.getByRole("link", { name: /^Join LOOP/ }).first().click();
-  await page.getByRole("group", { name: /UK based/ }).getByLabel("Yes").check();
-  await page.getByRole("group", { name: /right to work/ }).getByLabel("Yes").check();
-  await page.getByRole("button", { name: /Continue/ }).click();
-  await page.getByLabel("Full name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill("ada@example.com");
-  await page.getByLabel("Mobile number").fill("07700 900123");
-  const asked = page.getByRole("group", { name: "Did someone introduce you to LOOP?" });
-  if (await asked.isVisible()) await asked.getByLabel("No").check();
-  await page.getByLabel(/I agree to the LOOP Contractor Terms & Conditions/).check();
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect.poll(() => bodies[0]?.referralCode).toBe("ABCD2345");
-});
+}

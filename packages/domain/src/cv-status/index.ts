@@ -44,10 +44,13 @@ export function cvStanding(newestFirst: readonly CvReading[]): CvStanding {
 export const CONTRACTOR_STATUSES = ["CV_NEEDED", "PROCESSING", "ACTION_NEEDED", "LIVE"] as const;
 export type ContractorStatus = (typeof CONTRACTOR_STATUSES)[number];
 
-/** The four statuses of the developer brief. */
-export function contractorStatus(live: boolean, cv: CvState): ContractorStatus {
+/**
+ * The four statuses of the developer brief. `activationQueued` is someone who asked to go live with only their CV
+ * missing: once it is in, the background job takes them live and there is nothing left for them to do.
+ */
+export function contractorStatus(live: boolean, cv: CvState, activationQueued = false): ContractorStatus {
   if (live) return "LIVE";
   if (cv === "NONE") return "CV_NEEDED";
-  if (cv === "PROCESSING") return "PROCESSING";
+  if (cv === "PROCESSING" || (activationQueued && cv === "ACCEPTED")) return "PROCESSING";
   return "ACTION_NEEDED";
 }

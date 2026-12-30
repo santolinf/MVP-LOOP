@@ -65,8 +65,8 @@ export default function Founding() {
       <h2 className={PAGE_H2}>Five is the starting point, not the limit.</h2>
       <Muted className="mb-8">
         Introduce more contractors and grow your potential rewards. You can earn a separate one-off £50 for every
-        directly introduced contractor who completes three months of agency-verified service on their first qualifying
-        LOOP contract.
+        directly introduced contractor who completes six months of agency-verified service on their first qualifying
+        LOOP contract. Extensions on the same assignment count towards the six months. Radar contracts do not qualify.
       </Muted>
       <h2 className={PAGE_H2}>Founding status and payment eligibility are different.</h2>
       <Muted className="mb-8">

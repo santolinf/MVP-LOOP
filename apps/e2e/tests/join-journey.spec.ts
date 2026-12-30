@@ -282,6 +282,7 @@ test("@api do it later: finishes the other steps, then goes live when the CV arr
   for (const box of await page.getByRole("group", { name: "Your choices" }).getByRole("checkbox").all()) await box.check();
   await page.getByRole("button", { name: /Go LIVE when my CV is in/ }).click();
   await expect(page.getByText(/We’ll take you LIVE and email you/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Go LIVE/ })).toHaveCount(0);
 
   // Another device, not signed in: only the emailed link.
   const other = await browser.newContext();

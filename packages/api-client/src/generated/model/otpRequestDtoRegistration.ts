@@ -24,4 +24,5 @@ export type OtpRequestDtoRegistration = {
   termsAccepted: true;
   marketingOptIn?: boolean;
   eligibilityDeclared?: true;
+  declinedLinkIntroduction?: boolean;
 };

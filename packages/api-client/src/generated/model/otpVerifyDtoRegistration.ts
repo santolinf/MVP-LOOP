@@ -24,4 +24,5 @@ export type OtpVerifyDtoRegistration = {
   termsAccepted: true;
   marketingOptIn?: boolean;
   eligibilityDeclared?: true;
+  declinedLinkIntroduction?: boolean;
 };

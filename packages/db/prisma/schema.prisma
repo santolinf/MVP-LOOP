@@ -673,6 +673,8 @@ model LoopMessage {
   contractorId String
   subject      String
   body         String
+  /// Allow-listed return target id for the message's button, never a URL.
+  target       String?
   sentBy       String?
   readAt       DateTime? @db.Timestamptz
   createdAt    DateTime  @default(now()) @db.Timestamptz

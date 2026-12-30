@@ -35,13 +35,15 @@ export interface AccountDraft {
   mobile: string;
   introduced: "yes" | "no" | null;
   introducer: string;
+  /** The invite link's code, kept here so it survives being dropped from storage when the registrant says No. */
+  linkCode: string | null;
   terms: boolean;
   offers: boolean;
   /** The address a code was last sent to, so a reload still accepts it. */
   sentTo: string | null;
 }
 
-export const EMPTY_ACCOUNT: AccountDraft = { fullName: "", email: "", mobile: "", introduced: null, introducer: "", terms: false, offers: false, sentTo: null };
+export const EMPTY_ACCOUNT: AccountDraft = { fullName: "", email: "", mobile: "", introduced: null, introducer: "", linkCode: null, terms: false, offers: false, sentTo: null };
 
 export function readAccountDraft(): AccountDraft {
   if (typeof sessionStorage === "undefined") return EMPTY_ACCOUNT;

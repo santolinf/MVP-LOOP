@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   join: null as { noticeGiven: boolean | null; earliestStartDate: Date | null } | null,
   callTasks: [] as unknown[],
   notifications: [] as { title: string; target: string | null }[],
+  messages: [] as { subject: string; target: string | null }[],
   n: 0,
 }));
 
@@ -50,7 +51,9 @@ vi.mock("@loop/db", () => ({
       }),
     },
     templateVersion: { findFirst: vi.fn(async () => null) },
+    loopMessage: { create: vi.fn(async ({ data }: { data: { subject: string; target: string | null } }) => void h.messages.push(data)) },
     scheduledReminder: {
+      findFirst: vi.fn(async () => h.reminders.find((r) => r.status === "SENT") ?? null),
       findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => h.reminders.filter((r) => match(r as never, where))),
       createMany: vi.fn(async ({ data }: { data: Partial<Reminder>[] }) => {
         for (const d of data) {
@@ -125,6 +128,7 @@ beforeEach(() => {
   h.suppressed = false;
   h.callTasks = [];
   h.notifications = [];
+  h.messages = [];
   h.pushFlag = false;
   h.devices = [];
   h.lastReminderId = null;
@@ -163,6 +167,15 @@ describe("RemindersService.runSweep", () => {
   it.each([
     ["without operational email consent", () => consents.active.mockResolvedValue(new Set())],
     ["to a suppressed address", () => void (h.suppressed = true)],
+  ])("records the reminder in LOOP, and emails nothing, %s", async (_name, arrange) => {
+    arrange();
+    await svc.runSweep(NOW);
+    expect(delivery.claim).not.toHaveBeenCalled();
+    expect(h.reminders.find((x) => x.type === "AVAILABLE_NOW_CHECK")?.status).toBe("SENT");
+    expect(h.notifications).toHaveLength(1);
+  });
+
+  it.each([
     ["after one routine reminder today", () => void (h.lastSentAt = d("2026-10-24T08:00:00Z"))],
   ])("sends nothing %s, and keeps the reminder pending", async (_name, arrange) => {
     arrange();
@@ -343,6 +356,26 @@ describe("push reminders", () => {
     expect(check()?.status).toBe("SENT");
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "DEVICE_PUSH_TOKEN_REMOVED" }));
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain("tok-secret");
+  });
+});
+
+describe("routine updates that are not about availability", () => {
+  beforeEach(() => {
+    h.pushFlag = true;
+    h.devices = [{ id: "dev1", pushToken: "tok-secret" }];
+    // Confirmed today, so no availability check is due; registered long enough ago to be nudged.
+    h.contractors = [contractor({ lastConfirmedAt: NOW, createdAt: d("2026-10-10T09:00:00Z") })];
+  });
+
+  it("go to LOOP messages, with no push and nothing under Notifications", async () => {
+    const { prisma } = await import("@loop/db");
+    vi.mocked(prisma.referral.count).mockResolvedValue(0);
+    await svc.runSweep(NOW);
+    expect(h.reminders.filter((x) => x.status === "SENT").map((x) => x.type)).toEqual(["INTRODUCTIONS_NUDGE"]);
+    expect(delivery.send.mock.calls.map((c) => (c[1] as { channel: string }).channel)).toEqual(["EMAIL"]);
+    expect(h.messages).toMatchObject([{ subject: "Introduce a contractor you trust", target: "INTRODUCE" }]);
+    expect(h.notifications).toHaveLength(0);
+    vi.mocked(prisma.referral.count).mockResolvedValue(1);
   });
 });
 

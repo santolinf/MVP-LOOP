@@ -46,4 +46,13 @@ describe("contractorStatus", () => {
   ])("live=%s cv=%s", (live, cv, expected) => {
     expect(contractorStatus(live, cv)).toBe(expected);
   });
+
+  it.each<[CvState, string]>([
+    ["NONE", "CV_NEEDED"],
+    ["PROCESSING", "PROCESSING"],
+    ["UNREADABLE", "ACTION_NEEDED"],
+    ["ACCEPTED", "PROCESSING"],
+  ])("with activation queued, cv=%s is %s", (cv, expected) => {
+    expect(contractorStatus(false, cv, true)).toBe(expected);
+  });
 });

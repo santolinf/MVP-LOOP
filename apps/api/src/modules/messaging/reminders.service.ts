@@ -4,6 +4,7 @@ import {
   decideSend,
   describeAvailability,
   escalationStage,
+  isAvailabilityReminder,
   isSameLondonDay,
   londonDate,
   planReminders,
@@ -50,8 +51,9 @@ export interface SweepResult {
 /**
  * The Phase 8 cadence engine. Per contractor it (1) keeps the grey-since marker and escalation current, (2) reconciles
  * stored ScheduledReminders with what `planReminders` says should exist, cancelling the obsolete, and (3) sends at most
- * one routine reminder (by email, push or both), checking consent and suppression at send time. All the rules are in
- * `@loop/domain`.
+ * one routine reminder, checking consent and suppression at send time. Every reminder is recorded in LOOP (availability
+ * ones under Notifications, the rest under Messages) and also goes by email and push where allowed. All the rules are
+ * in `@loop/domain`.
  */
 @Injectable()
 export class RemindersService {
@@ -247,15 +249,18 @@ export class RemindersService {
     if (dueRows.length === 0) return "NONE";
 
     // Consent, suppression and devices are read now, at send time, not when the reminder was scheduled.
-    const [active, suppressed, lastSent, devices] = await Promise.all([
+    const [active, suppressed, lastSent, lastDone, devices] = await Promise.all([
       this.consents.active(c.id),
       c.email ? prisma.emailSuppression.findUnique({ where: { emailHash: hashKey(c.email.toLowerCase()) } }) : null,
       prisma.message.findFirst({ where: { contractorId: c.id, kind: "REMINDER", sentAt: { not: null } }, orderBy: { sentAt: "desc" } }),
+      // A reminder recorded in LOOP alone leaves no Message row, so the daily cap reads the reminders too.
+      prisma.scheduledReminder.findFirst({ where: { contractorId: c.id, status: "SENT" }, orderBy: { resolvedAt: "desc" } }),
       this.pushDevices(c),
     ]);
-    const sentToday = lastSent?.sentAt ? isSameLondonDay(lastSent.sentAt, now) : false;
+    const messagedToday = lastSent?.sentAt ? isSameLondonDay(lastSent.sentAt, now) : false;
+    const sentToday = messagedToday || (lastDone?.resolvedAt ? isSameLondonDay(lastDone.resolvedAt, now) : false);
     // Today's reminder reached one channel but not the other: finish that one, and only that one.
-    const unfinished = sentToday ? dueRows.find((r) => r.id === lastSent?.reminderId) : undefined;
+    const unfinished = messagedToday ? dueRows.find((r) => r.id === lastSent?.reminderId) : undefined;
     const due = (unfinished ? [unfinished] : dueRows).map((r) => ({ id: r.id, type: r.type as ReminderType, dueAt: r.dueAt }));
     const decision = decideSend({
       now,
@@ -327,14 +332,16 @@ export class RemindersService {
         else await this.forgetToken(c.id, device);
       }
     }
-    if (emailOpen || !delivered) return failed ? "FAILED" : "NONE";
+    // With no channel allowed there is nothing to wait for: the reminder is recorded in LOOP alone.
+    if (emailOpen || (decision.channels.length > 0 && !delivered)) return failed ? "FAILED" : "NONE";
 
     const marked = await prisma.scheduledReminder.updateMany({ where: { id: chosen.id, status: "PENDING" }, data: { status: "SENT", resolvedAt: now } });
     if (marked.count !== 1) return "NONE";
     const rendered = render(null);
-    await prisma.notification.create({
-      data: { contractorId: c.id, kind: "REMINDER", title: rendered.subject, body: rendered.text.split("\n\n")[0] ?? rendered.subject, target },
-    });
+    const title = rendered.subject;
+    const body = rendered.text.split("\n\n")[0] ?? title;
+    if (isAvailabilityReminder(chosen.type)) await prisma.notification.create({ data: { contractorId: c.id, kind: "REMINDER", title, body, target } });
+    else await prisma.loopMessage.create({ data: { contractorId: c.id, subject: title, body, target } });
     return "SENT";
   }
 

@@ -3,7 +3,9 @@ import { canTransitionReward, isPlacementRewardEligible, isRewardApprovable, who
 
 describe("isRewardApprovable (B7)", () => {
   it.each([
-    [{ agencyVerified: true, paidServiceMonths: 3 }, true],
+    [{ agencyVerified: true, paidServiceMonths: 6 }, true],
+    [{ agencyVerified: true, paidServiceMonths: 5 }, false],
+    [{ agencyVerified: true, paidServiceMonths: 3 }, false],
     [{ agencyVerified: false, paidServiceMonths: 6 }, false],
     [{ agencyVerified: true, paidServiceMonths: 2 }, false],
   ])("%j -> %s", (c, expected) => {

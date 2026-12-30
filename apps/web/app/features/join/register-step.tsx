@@ -5,13 +5,14 @@ import {
   getGetMeQueryKey,
   lookupIntroducer,
   setIntroducer,
+  useCheckReferralCode,
   useRequestOtp,
   useVerifyOtp,
 } from "@loop/api-client";
 import { CONSENT_WORDING } from "@loop/domain";
 import { BTN_OUTLINE, BTN_SOLID, Card, Muted, PAGE_H1 } from "../marketing/primitives";
 import { useMe } from "../my-loop/use-me";
-import { readReferralCode } from "../referrals/referral-capture";
+import { clearReferralCode, readReferralCode } from "../referrals/referral-capture";
 import { ConfirmBox, Note, OptionGroup, Radio, TextField } from "./form-bits";
 import { isEligible, readEligibility } from "./eligibility-store";
 import { clearAccountDraft, readAccountDraft, writeAccountDraft, type AccountDraft } from "./join-draft";
@@ -88,11 +89,24 @@ export function RegisterStep() {
   const { me } = useMe();
   // Set while this page creates the account, so the "already signed in" redirect doesn't jump in ahead of it.
   const submitting = useRef(false);
+  // The invite link's owner is shown, so the registrant can confirm, correct or decline the introduction (B5).
+  const linkCode = form.linkCode;
+  const check = useCheckReferralCode(linkCode ?? "", { query: { enabled: linkCode !== null } });
+  const invite = check.data?.status === 200 ? check.data.data : null;
+  const inviter = invite?.valid ? (invite.referrerFirstName ?? "A LOOP member") : null;
+  const declinedLink = form.introduced === "no" || (form.introduced === "yes" && form.introducer.trim() !== "");
   const mobileOk = isUkMobile(form.mobile);
   const emailOk = EMAIL.test(form.email.trim());
   const name = splitFullName(form.fullName);
 
   useEffect(() => writeAccountDraft(form), [form]);
+  useEffect(() => {
+    const code = readReferralCode();
+    if (code) set("linkCode", code);
+  }, []);
+  useEffect(() => {
+    if (inviter) setForm((f) => (f.introduced === null ? { ...f, introduced: "yes" } : f));
+  }, [inviter]);
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
@@ -124,7 +138,7 @@ export function RegisterStep() {
     if (!emailOk) return "Enter a valid email address.";
     if (!mobileOk) return "Enter a UK mobile number, for example 07700 900123.";
     if (form.introduced === null) return "Tell us whether someone introduced you to LOOP.";
-    if (form.introduced === "yes" && !form.introducer.trim()) return "Please enter who introduced you, or select No.";
+    if (form.introduced === "yes" && !form.introducer.trim() && !inviter) return "Please enter who introduced you, or select No.";
     if (!form.terms) return "Please accept the Terms and Conditions to continue.";
     return {
       firstName: name.firstName,
@@ -133,6 +147,7 @@ export function RegisterStep() {
       termsAccepted: true as const,
       marketingOptIn: form.offers,
       eligibilityDeclared: true as const,
+      declinedLinkIntroduction: linkCode !== null && declinedLink,
     };
   }
 
@@ -144,9 +159,11 @@ export function RegisterStep() {
     const email = form.email.trim().toLowerCase();
     if (cooldown > 0) return setStatus(`You can ask for another code in ${cooldown}s. The code we emailed is still valid until it expires.`);
     setBusy(true);
+    // Otherwise a later sign-in on this browser would still credit the link.
+    if (details.declinedLinkIntroduction) clearReferralCode();
     try {
       const res = await requestOtp.mutateAsync({
-        data: { email: form.email.trim(), purpose: "REGISTER", clientType: "WEB", registration: details, referralCode: readReferralCode() ?? undefined },
+        data: { email: form.email.trim(), purpose: "REGISTER", clientType: "WEB", registration: details, referralCode: declinedLink ? undefined : (linkCode ?? undefined) },
       });
       setSentTo(email);
       setCode("");
@@ -194,7 +211,7 @@ export function RegisterStep() {
           clientType: "WEB",
           purpose: "REGISTER",
           registration: details,
-          referralCode: readReferralCode() ?? undefined,
+          referralCode: declinedLink ? undefined : (linkCode ?? undefined),
         },
       });
       registered = result.status !== 200 || result.data.registered !== false;
@@ -213,6 +230,8 @@ export function RegisterStep() {
       setBusy(false);
       return;
     }
+    // Before the session is seen, so the page-wide attribution has nothing left to send.
+    if (details.declinedLinkIntroduction) clearReferralCode();
     await qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
     // The email already had an account: nothing typed here is applied to it.
     if (!registered) {
@@ -220,7 +239,7 @@ export function RegisterStep() {
       navigate(await resumePath());
       return;
     }
-    if (form.introduced === "yes" && !(await attachIntroducer(form.introducer))) {
+    if (form.introduced === "yes" && form.introducer.trim() && !(await attachIntroducer(form.introducer))) {
       // Stay here with the answer preserved; do not jump ahead and strand the attribution.
       setBusy(false);
       setIntroFailed(true);
@@ -274,6 +293,11 @@ export function RegisterStep() {
           <TextField label="Full name" required value={form.fullName} autoComplete="name" maxLength={161} onChange={(v) => set("fullName", v)} />
           <TextField label="Email address" type="email" required value={form.email} placeholder="name@example.com" autoComplete="email" maxLength={254} onChange={(v) => set("email", v)} />
           <TextField label="Mobile number" type="tel" required value={form.mobile} placeholder="e.g. 07700 900000" autoComplete="tel" maxLength={20} onChange={(v) => set("mobile", v)} />
+          {inviter && (
+            <p className="rounded-xl border border-[#294357] p-4 text-fg">
+              You were invited by <strong>{inviter}</strong>. Choose No if they didn’t introduce you.
+            </p>
+          )}
           <OptionGroup legend="Did someone introduce you to LOOP?">
             <Radio name="introduced" label="Yes" checked={form.introduced === "yes"} onChange={() => set("introduced", "yes")} />
             <Radio name="introduced" label="No" checked={form.introduced === "no"} onChange={() => set("introduced", "no")} />
@@ -281,8 +305,10 @@ export function RegisterStep() {
           {form.introduced === "yes" && (
             <div className="grid gap-2">
               <Muted className="text-sm">
-                Verbal recommendations count. Enter their email address or introduction code; private contact details are not shown. Only one confirmed
-                introducer receives credit.
+                {inviter
+                  ? `Leave this blank to credit ${inviter}. If someone else introduced you, enter their email address or introduction code.`
+                  : "Verbal recommendations count. Enter their email address or introduction code; private contact details are not shown."}{" "}
+                Only one confirmed introducer receives credit.
               </Muted>
               <TextField label="Who introduced you?" value={form.introducer} placeholder="Their email address or introduction code" maxLength={254} onChange={(v) => set("introducer", v)} />
             </div>

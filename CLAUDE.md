@@ -124,4 +124,4 @@ docs             All documentation: design-and-planning/, local-development/, cl
 | Grey | Availability unconfirmed; follow-up, then manual call, then search suppression |
 | Freshness | Date and source of the last meaningful confirmation |
 | Founding Contractor | One of the first 50,000 to be current with 5 unique registered direct referrals |
-| Qualifying contract | First LOOP contract with 3 months of agency-verified paid service |
+| Qualifying contract | First LOOP contract with 6 months of agency-verified paid service, extensions of the same assignment included |

@@ -172,7 +172,7 @@ function Body({ live }: { live: boolean }) {
 
   async function uploaded() {
     setDeleted(false);
-    await Promise.all([qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }), qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() })]);
+    await Promise.all([qc.invalidateQueries({ queryKey: getGetReviewQueryKey() }), qc.invalidateQueries({ queryKey: getListCvVersionsQueryKey() }), qc.invalidateQueries({ queryKey: getListCvChangesQueryKey() })]);
   }
 
   async function removeAll() {
@@ -238,7 +238,7 @@ function Body({ live }: { live: boolean }) {
 
 export function CvPage() {
   return (
-    <MeGate selected="cv" title="CV & documents" intro="Replace your CV, review what changed, or delete it.">
+    <MeGate selected="cv" title="CV & documents" intro="Your CV, and anything it suggests for your profile.">
       {(me) => <Body live={me.live} />}
     </MeGate>
   );

@@ -342,7 +342,7 @@ describe("OtpService", () => {
       await request("new@example.com", "REGISTER");
       const res = await verifyReg("new@example.com", sentCode(), { ...(reg as object), marketingOptIn });
       expect(h.consents.map((c) => c.purpose)).toEqual(purposes);
-      expect(h.consents[0]).toMatchObject({ contractorId: res.contractorId, wordingVersion: "1.0-draft", source: "WEB" });
+      expect(h.consents[0]).toMatchObject({ contractorId: res.contractorId, wordingVersion: "1.0", source: "WEB" });
       expect(h.consents[0]?.grantedAt).toBeInstanceOf(Date);
     });
 
@@ -392,6 +392,13 @@ describe("OtpService", () => {
       expect(h.eligibility).toHaveLength(1);
       expect(h.pending.size).toBe(0);
       expect(referrals.attribute).toHaveBeenCalledWith(res.contractorId, "ABCD2345", expect.anything());
+    });
+
+    it("drops the link's code, saved copy included, once the introduction is declined", async () => {
+      await start();
+      const res = await verify({ purpose: "REGISTER", registration: { ...(details as object), declinedLinkIntroduction: true } });
+      expect(res.registered).toBe(true);
+      expect(referrals.attribute).not.toHaveBeenCalled();
     });
 
     it("cannot be finished from the app, and sends it no code", async () => {
