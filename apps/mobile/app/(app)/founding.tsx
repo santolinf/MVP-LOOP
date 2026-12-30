@@ -12,7 +12,7 @@ const INFO = {
   founding: [
     "Founding status",
     [
-      "Founding status is awarded only when a contractor is among the first 50,000 to satisfy all programme requirements: completed registration, five confirmed direct contractor registrations, a verified first app sign-in and current confirmed availability.",
+      "Founding Membership will be available as soon as agencies are integrated with LOOP. It is awarded only when a contractor is among the first 50,000 to satisfy all programme requirements: completed registration, at least five confirmed direct contractor registrations, at least two individual IT recruiter introductions, a verified first app sign-in and current confirmed availability.",
       "Once awarded, historical Founding status stays with you. Eligibility for any future distribution is separate and may depend on keeping your profile and availability current under the final programme terms.",
     ],
   ],
@@ -87,7 +87,7 @@ export default function Founding() {
           <Card style={styles.heroCard}>
             <Pill text={status.place ? `FOUNDING CONTRACTOR #${status.place}` : "FOUNDING CONTRACTOR PROGRAMME"} />
             <Text style={styles.headline}>Help build LOOP.{"\n"}Share in its success.</Text>
-            <Text style={styles.body}>The first {cap} contractors who complete the Founding requirements can earn permanent Founding status.</Text>
+            <Text style={styles.body}>The first {cap} contractors who complete the Founding requirements can earn permanent Founding status. Founding Membership will be available as soon as agencies are integrated with LOOP.</Text>
             <Text style={styles.label}>DIRECT INTRODUCTIONS</Text>
             <View style={styles.count}>
               <Text style={styles.big}>{status.registeredReferrals}</Text>
@@ -100,14 +100,15 @@ export default function Founding() {
                 : `${status.required - status.registeredReferrals} more completed introductions to reach this requirement.`}
             </Text>
             <Button label="INVITE A CONTRACTOR ↗" onPress={() => router.push("/invite")} />
-            <Text style={styles.muted}>Five is the Founding milestone, not a limit. You can continue introducing contractors afterwards.</Text>
+            <Text style={styles.muted}>Five contractors is a minimum, not a limit. You will also need to introduce at least two individual IT recruiters you know, with no limit on those either.</Text>
           </Card>
 
           <Card label="YOUR FOUNDING CHECKLIST">
             <Step done title="Register your LOOP profile" detail="Your account is registered." />
             <Step done title="Sign in to the contractor app" detail="One verified app sign-in is required." />
             <Step done={status.isCurrentProfile} title="Keep your availability confirmed" detail="Your current status must be confirmed; update it whenever it changes." />
-            <Step done={status.registeredReferrals >= status.required} title="Introduce five UK IT contractors" detail="They must complete their own registration and confirm you as their direct introducer." />
+            <Step done={status.registeredReferrals >= status.required} title="Introduce at least five UK IT contractors" detail="They must complete their own registration and confirm you as their direct introducer." />
+            <Step done={false} title="Introduce at least two individual IT recruiters" detail="Recruiters you know. How to do this will follow when agencies are integrated with LOOP." />
             <Step done={status.place !== null} title={`Qualify within the first ${cap}`} detail="No place is reserved until all eligibility requirements are met." />
             <More label="How Founding status works" onPress={() => setInfo("founding")} />
           </Card>

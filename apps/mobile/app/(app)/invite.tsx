@@ -46,7 +46,7 @@ export default function Invite() {
       tab="invite"
       header="home"
       title="Invite a Contractor"
-      subtitle="Help build LOOP. Share in what we build. Invite as many UK IT contractors as you like — five is your Founding milestone, not a limit."
+      subtitle="Help build LOOP. Share in what we build. Invite as many UK IT contractors as you like — Founding Membership, available once agencies are integrated, needs at least five contractors and two individual IT recruiters."
       toast={toast}
       refreshing={referrals.isRefetching}
       onRefresh={() => Promise.all([link.refetch(), referrals.refetch(), founding.refetch()])}
@@ -62,11 +62,11 @@ export default function Invite() {
         )}
         {status ? (
           status.registeredReferrals >= status.required ? (
-            <Text style={styles.lime}>✓ Founding referral requirement achieved. Your introduction count keeps growing.</Text>
+            <Text style={styles.lime}>✓ Founding contractor introductions achieved. Your introduction count keeps growing.</Text>
           ) : (
             <>
               <Progress filled={status.registeredReferrals} total={status.required} />
-              <Text style={styles.muted}>{status.required - status.registeredReferrals} more towards your Founding referral requirement.</Text>
+              <Text style={styles.muted}>{status.required - status.registeredReferrals} more towards your Founding contractor introductions.</Text>
             </>
           )
         ) : null}
