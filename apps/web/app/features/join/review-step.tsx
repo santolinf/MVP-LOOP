@@ -162,6 +162,9 @@ export function ReviewStep() {
   const otherBlockers = body.blockers.filter((b) => !b.startsWith("CONSENT_"));
   // With only the CV outstanding they can still ask: the server completes it when a CV is accepted.
   const waitingOnCv = otherBlockers.some((b) => b.startsWith("CV_"));
+  // Already asked, with only the CV outstanding: one message, and nothing to tick or press again.
+  const queued = body.goLiveRequested && otherBlockers.every((b) => b.startsWith("CV_"));
+  const needsCv = otherBlockers.some((b) => b === "CV_MISSING" || b === "CV_UNREADABLE");
   const ready = otherBlockers.every((b) => b.startsWith("CV_")) && required.every(checked) && accurate;
   const items = summaryItems(me, j.title ?? m.headline ?? "", m.skills, j, d);
 
@@ -186,13 +189,37 @@ export function ReviewStep() {
     <section className="mx-auto max-w-[720px] px-5 py-12">
       <StepBar step={6} />
       <Card className="!border-[#294357] !bg-[#0b2237] !bg-none !p-8">
-        <h1 className={PAGE_H1}>Review and go LIVE</h1>
+        <h1 className={PAGE_H1}>{queued ? "You’re all set" : "Review and go LIVE"}</h1>
         <Muted className="mb-6">
-          Check the information you've provided. Going LIVE makes your profile discoverable to approved agencies once access launches.
+          {queued
+            ? "Here is the information you've provided."
+            : "Check the information you've provided. Going LIVE makes your profile discoverable to approved recruitment agencies, IT consultancies and potential end clients once their access launches."}
         </Muted>
+        {queued && (
+          <div role="status" className="mb-6 rounded-xl border border-orange p-4 text-fg">
+            <p>
+              {!needsCv
+                ? "We’re checking your CV and will take you LIVE and email you as soon as that’s done."
+                : otherBlockers.includes("CV_UNREADABLE")
+                  ? "We couldn’t read your CV. Add a different file and we’ll take you LIVE and email you."
+                  : "We’ll take you LIVE and email you as soon as your CV is in."}{" "}
+              Your profile stays hidden until all checks pass.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              {needsCv && (
+                <Link to="/my-loop/cv" className={BTN_SOLID}>
+                  Add your CV
+                </Link>
+              )}
+              <Link to="/my-loop" className={BTN_OUTLINE}>
+                Go to My LOOP
+              </Link>
+            </div>
+          </div>
+        )}
         {suggestions > 0 && (
           <p className="mb-4 rounded-xl border border-[#294357] p-4 text-fg">
-            Your CV has {suggestions} {suggestions === 1 ? "suggestion" : "suggestions"} for your profile.{" "}
+            Your CV has {suggestions} {suggestions === 1 ? "suggestion" : "suggestions"} for your profile. Reviewing them is optional and doesn’t affect going live.{" "}
             <Link to="/my-loop/cv" className="underline">
               Review them
             </Link>
@@ -206,7 +233,7 @@ export function ReviewStep() {
             </div>
           ))}
         </section>
-        {otherBlockers.length > 0 && (
+        {!queued && otherBlockers.length > 0 && (
           <ul role="status" className="mb-6 grid gap-2">
             {otherBlockers.map((b) => (
               <li key={b} className="text-orange">
@@ -221,42 +248,37 @@ export function ReviewStep() {
             ))}
           </ul>
         )}
-        <div className="mb-6 grid gap-3">
-          <ConfirmBox checked={accurate} onChange={setAccurate}>
-            I confirm the information I have entered is accurate to the best of my knowledge.
-          </ConfirmBox>
-          <fieldset className="grid gap-3">
-            <legend className="mb-2 font-bold text-fg">Your choices</legend>
-            {required.map((c) => (
-              <label key={c.purpose} className="flex items-start gap-3 rounded-xl border border-[#294357] p-4">
-                <input
-                  type="checkbox"
-                  checked={checked(c)}
-                  onChange={(e) => setChoices({ ...choices, [c.purpose]: e.target.checked })}
-                  className="mt-1 accent-lime"
-                />
-                <span className="text-fg">
-                  {c.wording}
-                  <span className="ml-2 text-xs text-muted">(required to go live)</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          <Muted className="text-sm">Service and security emails, such as sign-in codes, are always sent. Your marketing choices never switch them off.</Muted>
-        </div>
+        {!queued && (
+          <div className="mb-6 grid gap-3">
+            <ConfirmBox checked={accurate} onChange={setAccurate}>
+              I confirm the information I have entered is accurate to the best of my knowledge.
+            </ConfirmBox>
+            <fieldset className="grid gap-3">
+              <legend className="mb-2 font-bold text-fg">Your choices</legend>
+              {required.map((c) => (
+                <label key={c.purpose} className="flex items-start gap-3 rounded-xl border border-[#294357] p-4">
+                  <input
+                    type="checkbox"
+                    checked={checked(c)}
+                    onChange={(e) => setChoices({ ...choices, [c.purpose]: e.target.checked })}
+                    className="mt-1 accent-lime"
+                  />
+                  <span className="text-fg">
+                    {c.wording}
+                    <span className="ml-2 text-xs text-muted">(required to go live)</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <Muted className="text-sm">Service and security emails, such as sign-in codes, are always sent. Your marketing choices never switch them off.</Muted>
+          </div>
+        )}
         <Note>
           {/* TODO(spec): QA-008 — exact visibility and permission wording is pending legal review; make no absolute claim until then. */}
-          <span className="font-semibold">Your privacy:</span> your contact details and CV are not shared with agencies automatically. What agencies can see,
-          and when, is governed by your permissions and our Privacy Policy.
+          <span className="font-semibold">Your privacy:</span> your profile is not public. During the beta, no recruitment agency, IT consultancy or end client
+          has access to it; you and LOOP’s own team can see it. Once their access launches, approved agencies, consultancies and potential end clients will be
+          able to see your full profile, including your contact details and CV. Our Privacy Notice explains more.
         </Note>
-        {body.goLiveRequested && waitingOnCv && (
-          <p role="status" className="mt-4 rounded-xl border border-[#294357] p-4 text-fg">
-            You’re all set. We’ll take you LIVE and email you as soon as your CV is in.{" "}
-            <Link to="/my-loop" className="underline">
-              Go to My LOOP
-            </Link>
-          </p>
-        )}
         {error && (
           <p role="alert" className="mt-4 text-red">
             {error}
@@ -266,9 +288,11 @@ export function ReviewStep() {
           <Link to="/join/preferences" className={BTN_OUTLINE}>
             ← Back
           </Link>
-          <button type="button" className={BTN_SOLID} disabled={!ready || busy || (body.goLiveRequested && waitingOnCv)} onClick={submit}>
-            {waitingOnCv ? "Go LIVE when my CV is in →" : "Go LIVE →"}
-          </button>
+          {!queued && (
+            <button type="button" className={BTN_SOLID} disabled={!ready || busy} onClick={submit}>
+              {waitingOnCv ? "Go LIVE when my CV is in →" : "Go LIVE →"}
+            </button>
+          )}
         </div>
       </Card>
     </section>

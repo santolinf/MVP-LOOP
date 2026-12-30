@@ -19,6 +19,8 @@ export const RegistrationDetailsSchema = z.object({
   marketingOptIn: z.boolean().optional(),
   /** The UK residency and right-to-work questions were both answered yes; recorded with the account. */
   eligibilityDeclared: z.literal(true).optional(),
+  /** Set when the registrant says the invite link's owner did not introduce them: its code is then ignored, saved copy included. */
+  declinedLinkIntroduction: z.boolean().optional(),
 }).strict();
 export type RegistrationDetails = z.infer<typeof RegistrationDetailsSchema>;
 

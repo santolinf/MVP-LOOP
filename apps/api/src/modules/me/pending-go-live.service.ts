@@ -44,7 +44,7 @@ export class PendingGoLiveService {
   }
 
   private async announce(contractorId: string): Promise<void> {
-    await this.inbox.notify(contractorId, "CONFIRMATION", "You're LIVE", "We've got your CV, so your profile is now LIVE.", "MY_LOOP");
+    await this.inbox.sendMessage(contractorId, "You're LIVE", "We've got your CV, so your profile is now LIVE.", null, "MY_LOOP");
     const c = await prisma.contractor.findUnique({ where: { id: contractorId }, select: { email: true, firstName: true } });
     if (c?.email) await this.sender.send(c.email, renderNowLiveEmail({ firstName: c.firstName, url: `${loadEnv().APP_BASE_URL}/my-loop` }));
   }

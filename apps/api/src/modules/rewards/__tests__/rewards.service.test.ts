@@ -70,7 +70,7 @@ describe("RewardsService lifecycle", () => {
       status: "UNDER_VERIFICATION",
       agencyVerifiedAt: NOW,
       serviceStart: new Date("2026-01-05"),
-      serviceEnd: new Date("2026-04-05"),
+      serviceEnd: new Date("2026-07-05"),
     });
     db.reward.update.mockResolvedValue({ id: "r1", status: "APPROVED" });
     await svc().approve("r1", "admin1", NOW);
@@ -82,7 +82,7 @@ describe("RewardsService lifecycle", () => {
 
   it.each([
     ["no agency verification", { agencyVerifiedAt: null, serviceStart: new Date("2026-01-05"), serviceEnd: new Date("2026-06-05") }],
-    ["under three months", { agencyVerifiedAt: NOW, serviceStart: new Date("2026-01-05"), serviceEnd: new Date("2026-03-20") }],
+    ["just under six months", { agencyVerifiedAt: NOW, serviceStart: new Date("2026-01-05"), serviceEnd: new Date("2026-07-04") }],
     ["no service dates", { agencyVerifiedAt: NOW, serviceStart: null, serviceEnd: null }],
   ])("refuses approval: %s (B7)", async (_n, over) => {
     db.reward.findUnique.mockResolvedValue({ id: "r1", status: "UNDER_VERIFICATION", ...over });
@@ -97,7 +97,7 @@ describe("RewardsService lifecycle", () => {
       amountPence: 5000,
       agencyVerifiedAt: NOW,
       serviceStart: new Date("2026-01-05"),
-      serviceEnd: new Date("2026-04-05"),
+      serviceEnd: new Date("2026-07-05"),
       verificationRecordedBy: "admin1",
     };
     db.reward.findUnique.mockResolvedValue(verified);
@@ -123,7 +123,7 @@ describe("RewardsService lifecycle", () => {
     db.reward.update.mockResolvedValue({ id: "r1", status: "UNDER_VERIFICATION" });
     await svc().recordAgencyVerification(
       "r1",
-      { serviceStart: new Date("2026-01-05"), serviceEnd: new Date("2026-04-05"), evidence: { ref: "AG-1" } },
+      { serviceStart: new Date("2026-01-05"), serviceEnd: new Date("2026-07-05"), evidence: { ref: "AG-1" } },
       "admin1",
       NOW,
     );

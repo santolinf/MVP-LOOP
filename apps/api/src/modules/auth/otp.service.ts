@@ -44,7 +44,7 @@ const fromRequest = (reg: RegistrationDetails, phone: string, referralCode: stri
   termsVersion: TERMS_VERSION,
   termsAcceptedAt: now,
   eligibilityDeclared: reg.eligibilityDeclared === true,
-  referralCode: referralCode ?? null,
+  referralCode: reg.declinedLinkIntroduction ? null : (referralCode ?? null),
 });
 
 function ukMobile(input: string): string {

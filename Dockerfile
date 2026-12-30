@@ -13,6 +13,9 @@ COPY . .
 # The contractor app (apps/mobile) is not part of this image (.dockerignore), so install only what the API, web and
 # admin need, plus the root project for turbo.
 RUN pnpm install --frozen-lockfile --filter loop --filter "@loop/api..." --filter "@loop/web..." --filter "@loop/admin..."
+# App install links are compiled into the web bundle, so they are build arguments, not runtime settings. Empty hides them.
+ARG VITE_IOS_APP_URL
+ARG VITE_ANDROID_APP_URL
 RUN pnpm build
 RUN pnpm --filter @loop/api deploy --prod /out
 # deploy prunes prisma (devDependency), so carry the generated client across.

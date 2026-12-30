@@ -26,7 +26,8 @@ export function ReferralAttribution() {
   const { mutate } = attribute;
 
   useEffect(() => {
-    if (!code || !signedIn || sent.current) return;
+    // Read again: registration drops the code when the contractor says its owner did not introduce them.
+    if (!code || !signedIn || sent.current || readReferralCode() !== code) return;
     sent.current = true;
     mutate(
       { data: { code } },
