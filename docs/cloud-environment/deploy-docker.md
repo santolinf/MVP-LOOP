@@ -33,6 +33,7 @@ Targeting a remote daemon: `export DOCKER_HOST=tcp://<host>:2375` first (the bui
 | `JWT_SECRET`        | yes      | ≥ 32 chars, enforced at boot.                                           |
 | `PUBLIC_BASE_URL`   | yes      | Public origin, no trailing slash. Used in email and referral links (the compose file also passes it as `APP_BASE_URL`).               |
 | `APP_PORT`          | no       | Host port, default 3000.                                                |
+| `VITE_IOS_APP_URL`, `VITE_ANDROID_APP_URL` | no | App Store/TestFlight and Play links. Compiled into the website, so rebuild (`up --build`) after changing them. Empty shows "launching shortly". |
 | `LOOP_TAG`          | no       | Image tag, default `latest`.                                            |
 | `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD` | yes | Any SMTP provider; production requires TLS and credentials ([deploy-email.md](deploy-email.md)). |
 | `EMAIL_WEBHOOK_SECRET` | no | Bounce/complaint webhook password; without it bounces are not processed. |

@@ -116,7 +116,8 @@ export class GoLiveService {
         blockers,
       }),
       latestCvUploadId: upload?.id ?? null,
-      status: contractorStatus(contractor.live, cv.state),
+      // Queued only while nothing but the CV stands in the way: anything else is still theirs to do.
+      status: contractorStatus(contractor.live, cv.state, Boolean(contractor.goLiveRequestedAt) && (decision.allowed || onlyCvBlocks(blockers))),
       cv,
       goLiveRequested: !contractor.live && Boolean(contractor.goLiveRequestedAt),
       visible: {

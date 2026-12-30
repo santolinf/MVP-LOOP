@@ -5,6 +5,7 @@ const db = vi.hoisted(() => ({
   cvChange: { count: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
   extractionRun: { findUnique: vi.fn(), deleteMany: vi.fn() },
   confirmedProfileField: { findMany: vi.fn() },
+  contractor: { findUnique: vi.fn() },
   cvUpload: { findMany: vi.fn(), deleteMany: vi.fn() },
   $transaction: vi.fn(async (ops: unknown[]) => ops),
 }));
@@ -20,6 +21,7 @@ beforeEach(() => {
   db.cvChange.count.mockResolvedValue(0);
   db.extractionRun.findUnique.mockResolvedValue(run([]));
   db.confirmedProfileField.findMany.mockResolvedValue([]);
+  db.contractor.findUnique.mockResolvedValue({ firstName: "Rowan", lastName: "Looptest" });
 });
 
 describe("proposeCvChanges", () => {
@@ -53,6 +55,14 @@ describe("proposeCvChanges", () => {
         }),
       ],
     });
+  });
+
+  it.each([
+    ["ROWAN  Looptest", 0],
+    ["Rowan Loop-Tester", 1],
+  ])("compares the CV's name %j with the account name", async (value, expected) => {
+    db.extractionRun.findUnique.mockResolvedValue(run([{ id: "f1", key: "fullName", value, sourceExcerpt: value }]));
+    expect(await proposeCvChanges("u1")).toBe(expected);
   });
 
   it("is idempotent for a version that already has changes", async () => {

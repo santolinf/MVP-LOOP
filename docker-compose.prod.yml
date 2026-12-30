@@ -30,6 +30,9 @@ services:
     build:
       context: .
       target: migrate
+      args:
+        VITE_IOS_APP_URL: ${VITE_IOS_APP_URL:-}
+        VITE_ANDROID_APP_URL: ${VITE_ANDROID_APP_URL:-}
     image: loop-migrate:${LOOP_TAG:-latest}
     restart: "no"
     environment:
@@ -42,6 +45,9 @@ services:
     build:
       context: .
       target: runtime
+      args:
+        VITE_IOS_APP_URL: ${VITE_IOS_APP_URL:-}
+        VITE_ANDROID_APP_URL: ${VITE_ANDROID_APP_URL:-}
     image: loop:${LOOP_TAG:-latest}
     restart: unless-stopped
     env_file: .env.prod

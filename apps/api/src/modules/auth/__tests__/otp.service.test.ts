@@ -394,6 +394,13 @@ describe("OtpService", () => {
       expect(referrals.attribute).toHaveBeenCalledWith(res.contractorId, "ABCD2345", expect.anything());
     });
 
+    it("drops the link's code, saved copy included, once the introduction is declined", async () => {
+      await start();
+      const res = await verify({ purpose: "REGISTER", registration: { ...(details as object), declinedLinkIntroduction: true } });
+      expect(res.registered).toBe(true);
+      expect(referrals.attribute).not.toHaveBeenCalled();
+    });
+
     it("cannot be finished from the app, and sends it no code", async () => {
       await start();
       advance(61);

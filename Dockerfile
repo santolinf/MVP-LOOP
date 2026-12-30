@@ -11,6 +11,9 @@ FROM base AS build
 ENV NODE_OPTIONS=--dns-result-order=ipv4first
 COPY . .
 RUN pnpm install --frozen-lockfile
+# App install links are compiled into the web bundle, so they are build arguments, not runtime settings. Empty hides them.
+ARG VITE_IOS_APP_URL
+ARG VITE_ANDROID_APP_URL
 RUN pnpm build
 RUN pnpm --filter @loop/api deploy --prod /out
 # deploy prunes prisma (devDependency), so carry the generated client across.
