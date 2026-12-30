@@ -67,6 +67,33 @@ resource "google_compute_firewall" "direct" {
   }
 }
 
+# Option C only: HTTPS through Traefik. 443 is open to everyone because Let's Encrypt validates from unpublished
+# addresses; Traefik's allow-list restricts every route to the testers.
+resource "google_compute_firewall" "https" {
+  count = var.enable_https ? 1 : 0
+
+  name          = "${var.name}-allow-https"
+  network       = google_compute_network.dev.id
+  direction     = "INGRESS"
+  source_ranges = ["0.0.0.0/0"]
+  target_tags   = [var.name]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["443"]
+  }
+}
+
+# A fixed address for the DNS records. It changes the VM's current address once.
+resource "google_compute_address" "dev" {
+  count = var.enable_https ? 1 : 0
+
+  name   = "${var.name}-ip"
+  region = var.region
+
+  depends_on = [google_project_service.this]
+}
+
 # --- Step 4: the VM ------------------------------------------------------------------------------------------------
 
 # Dedicated service account (better practice than the default Compute account, plan section 6.4). Its only role is
@@ -100,9 +127,11 @@ resource "google_compute_instance" "dev" {
   network_interface {
     subnetwork = google_compute_subnetwork.dev.id
 
-    # Ephemeral public IP for outbound only (image pulls, apt, freshclam). With no inbound rule except IAP SSH it is
-    # not reachable, and it avoids paying for Cloud NAT (plan section 4).
-    access_config {}
+    # Public IP for outbound (image pulls, apt, freshclam). With no inbound rule except IAP SSH it is not reachable,
+    # and it avoids paying for Cloud NAT (plan section 4). Ephemeral unless enable_https reserves a fixed one.
+    access_config {
+      nat_ip = var.enable_https ? google_compute_address.dev[0].address : null
+    }
   }
 
   shielded_instance_config {

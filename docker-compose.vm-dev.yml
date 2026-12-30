@@ -117,6 +117,13 @@ services:
       VERTEX_PROJECT: ${VERTEX_PROJECT:-}
       VERTEX_LOCATION: ${VERTEX_LOCATION:-europe-west2}
       VERTEX_MODEL: ${VERTEX_MODEL:-gemini-3.5-flash}
+      # Push to the iOS app (all four or none; also needs the push.enabled flag). No value here on purpose: an unset
+      # variable must stay unset, because the app rejects an empty one.
+      APNS_KEY_ID:
+      APNS_TEAM_ID:
+      APNS_PRIVATE_KEY:
+      APNS_BUNDLE_ID:
+      APNS_ENVIRONMENT: ${APNS_ENVIRONMENT:-production}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
     depends_on:

@@ -30,6 +30,11 @@ output "direct_access_urls" {
   } : null
 }
 
+output "https_dns_target" {
+  description = "Option C only: point the DNS A records at this address."
+  value       = var.enable_https ? google_compute_address.dev[0].address : null
+}
+
 output "stop_command" {
   description = "Stop the VM when nobody is testing (compute charges stop; the disk still bills)."
   value       = "gcloud compute instances stop ${var.name} --project ${var.project_id} --zone ${var.zone}"
