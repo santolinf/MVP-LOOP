@@ -11,6 +11,7 @@ const FLAGS = [
   "reminders.paused",
   "auth.attestation",
   "founding.require_app_signin",
+  "founding.allocation_open",
   "push.enabled",
 ];
 

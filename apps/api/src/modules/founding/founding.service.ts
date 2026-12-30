@@ -60,10 +60,17 @@ export class FoundingService {
    * update in a single transaction; never count-then-insert. Returns the place, or null.
    * Invoked when a referee completes registration, on an Admin attribution change and after the contractor's
    * availability is confirmed.
+   *
+   * No place is awarded until the `founding.allocation_open` flag is on: Founding Membership opens once agencies are
+   * integrated with LOOP. Progress is still reported meanwhile.
+   * TODO(spec): before turning it on, require the two recruiter introductions and re-check contractors who already
+   * meet the other criteria.
    */
   async allocateIfEligible(id: string, now = new Date()): Promise<number | null> {
     const s = await this.snapshot(id, now);
     if (s.place !== null) return s.place;
+    const open = (await prisma.featureFlag.findUnique({ where: { key: "founding.allocation_open" } }))?.enabled ?? false;
+    if (!open) return null;
     if (!isFoundingEligible(candidate(s))) return null;
     let place: number | null;
     try {
