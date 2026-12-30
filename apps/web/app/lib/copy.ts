@@ -91,7 +91,7 @@ export const COPY = {
         { big: "5%", title: "of proceeds from a qualifying sale" },
       ],
       foundingText:
-        "Shared collectively among eligible Founding Contractors — Not 5% each. Join among the first 50,000 who qualify, introduce five UK IT contractors who successfully register, complete your first verified app sign-in and keep your availability current.",
+        "Shared collectively among eligible Founding Contractors — Not 5% each. Founding Membership will be available as soon as agencies are integrated with LOOP. To qualify among the first 50,000: introduce at least five UK IT contractors who successfully register and at least two individual IT recruiters you know, complete your first verified app sign-in and keep your availability current.",
       disclaimer:
         "Founding status, once awarded, is permanent. Distribution eligibility remains subject to ongoing rules. Proposed programme; final legal, tax and eligibility terms to be confirmed.",
       exampleEyebrow: "Separate one-time contract rewards",

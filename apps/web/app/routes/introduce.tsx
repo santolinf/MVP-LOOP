@@ -22,8 +22,9 @@ export default function Introduce() {
         <p className="mb-4 text-muted">
           <strong className="text-fg">5 introductions</strong>
           <br />
-          Introduce five UK IT contractors who successfully register. This counts towards Founding Membership,
-          alongside the other qualification criteria.
+          Introduce at least five UK IT contractors who successfully register. This counts towards Founding Membership,
+          which also requires introducing at least two individual IT recruiters you know, alongside the other criteria.
+          There is no limit on either. Founding Membership will be available as soon as agencies are integrated with LOOP.
         </p>
         <p className="mb-4 text-muted">
           <strong className="text-fg">£50 per successful introduction</strong>

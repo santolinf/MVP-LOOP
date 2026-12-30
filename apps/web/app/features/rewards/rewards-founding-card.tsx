@@ -15,12 +15,15 @@ export function RewardsFoundingCard() {
           {f.place !== null
             ? `Founding Contractor #${f.place}`
             : f.eligible
-              ? "You qualify for Founding Membership."
+              ? "You have met the contractor introduction criteria."
               : `${Math.min(f.registeredReferrals, f.required)} of ${f.required} introductions registered${f.isCurrentProfile ? "" : " — confirm your availability to stay current"}.`}
         </p>
       ) : (
         <Muted className="mb-3">Founding status unavailable.</Muted>
       )}
+      <Muted className="mb-3">
+        Founding Membership will be available as soon as agencies are integrated with LOOP. You will also need to introduce at least two individual IT recruiters you know.
+      </Muted>
       {items.length === 0 ? (
         <Muted>No rewards yet. Rewards appear once an introduction completes agency-verified service.</Muted>
       ) : (

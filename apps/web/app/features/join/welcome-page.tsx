@@ -46,7 +46,7 @@ export function WelcomePage() {
             <p className="mb-2 font-bold text-fg">Complete your app sign-in to become eligible for Founding Membership.</p>
             <Muted className="mb-6">
               Use the app to keep your availability current in seconds, receive reminders, introduce contractors and follow your progress. Installing the
-              app does not by itself make you a Founding Contractor.
+              app does not by itself make you a Founding Contractor. Founding Membership will be available as soon as agencies are integrated with LOOP.
             </Muted>
             {IOS_URL || ANDROID_URL ? (
               <div className="mb-6 grid gap-4 sm:grid-cols-2">

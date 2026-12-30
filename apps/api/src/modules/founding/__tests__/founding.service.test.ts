@@ -45,10 +45,22 @@ describe("FoundingService", () => {
     vi.resetAllMocks();
     db.reminderConfig.findMany.mockResolvedValue([]);
     db.referralFlag.findMany.mockResolvedValue([]);
-    db.featureFlag.findUnique.mockResolvedValue(null);
+    // Allocation is open unless a test says otherwise; every other flag is off.
+    db.featureFlag.findUnique.mockImplementation(async ({ where }: { where: { key: string } }) =>
+      where.key === "founding.allocation_open" ? { enabled: true } : null,
+    );
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
       fn({ $queryRaw: db.queryRaw, contractor: { updateMany: db.contractor.updateMany } }),
     );
+  });
+
+  it("awards no place until allocation is opened, but still reports eligibility", async () => {
+    eligibleContractor();
+    db.featureFlag.findUnique.mockResolvedValue(null);
+    const svc = new FoundingService(audit as never);
+    expect(await svc.allocateIfEligible("c1", NOW)).toBeNull();
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(await svc.status("c1", NOW)).toMatchObject({ eligible: true, place: null });
   });
 
   it("reports progress and eligibility", async () => {
