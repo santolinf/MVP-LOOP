@@ -342,7 +342,7 @@ describe("OtpService", () => {
       await request("new@example.com", "REGISTER");
       const res = await verifyReg("new@example.com", sentCode(), { ...(reg as object), marketingOptIn });
       expect(h.consents.map((c) => c.purpose)).toEqual(purposes);
-      expect(h.consents[0]).toMatchObject({ contractorId: res.contractorId, wordingVersion: "1.0-draft", source: "WEB" });
+      expect(h.consents[0]).toMatchObject({ contractorId: res.contractorId, wordingVersion: "1.1-draft", source: "WEB" });
       expect(h.consents[0]?.grantedAt).toBeInstanceOf(Date);
     });
 

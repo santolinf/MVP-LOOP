@@ -9,7 +9,7 @@ export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
  * choice or withdrawn. Bump TERMS_VERSION whenever the published Terms change.
  */
 export const TERMS_PURPOSE = "TERMS_ACCEPTANCE";
-export const TERMS_VERSION = "1.0-draft";
+export const TERMS_VERSION = "1.1-draft";
 
 /** Purposes that must be granted before a profile can go LIVE. Marketing never blocks. */
 export const CONSENTS_REQUIRED_FOR_LIVE: readonly ConsentPurpose[] = ["PROFILE_VISIBILITY", "OPERATIONAL_EMAIL"];
@@ -22,9 +22,9 @@ export const CONSENTS_REQUIRED_FOR_LIVE: readonly ConsentPurpose[] = ["PROFILE_V
  */
 export const CONSENT_WORDING: Record<ConsentPurpose, { version: string; text: string; required: boolean }> = {
   PROFILE_VISIBILITY: {
-    version: "v1-draft",
+    version: "v2-draft",
     required: true,
-    text: "I agree that LOOP can show my profile and availability, as previewed on this page, to approved recruitment agencies and IT consultancies once I go LIVE.",
+    text: "I agree that once I go LIVE, LOOP can make my full profile, including my name, contact details, CV and availability, available to approved recruitment agencies, IT consultancies and potential end clients.",
   },
   OPERATIONAL_EMAIL: {
     version: "v1-draft",

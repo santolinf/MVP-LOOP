@@ -193,7 +193,7 @@ export function ReviewStep() {
         <Muted className="mb-6">
           {queued
             ? "Here is the information you've provided."
-            : "Check the information you've provided. Going LIVE makes your profile discoverable to approved agencies once access launches."}
+            : "Check the information you've provided. Going LIVE makes your profile discoverable to approved recruitment agencies, IT consultancies and potential end clients once their access launches."}
         </Muted>
         {queued && (
           <div role="status" className="mb-6 rounded-xl border border-orange p-4 text-fg">
@@ -275,8 +275,9 @@ export function ReviewStep() {
         )}
         <Note>
           {/* TODO(spec): QA-008 — exact visibility and permission wording is pending legal review; make no absolute claim until then. */}
-          <span className="font-semibold">Your privacy:</span> your contact details and CV are not shared with agencies automatically. What agencies can see,
-          and when, is governed by your permissions and our Privacy Policy.
+          <span className="font-semibold">Your privacy:</span> your profile is not public. During the beta, no recruitment agency, IT consultancy or end client
+          has access to it; you and LOOP’s own team can see it. Once their access launches, approved agencies, consultancies and potential end clients will be
+          able to see your full profile, including your contact details and CV. Our Privacy Notice explains more.
         </Note>
         {error && (
           <p role="alert" className="mt-4 text-red">
