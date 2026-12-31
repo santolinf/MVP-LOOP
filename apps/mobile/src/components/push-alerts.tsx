@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import * as Notifications from "expo-notifications";
 import { focusManager, useQueryClient } from "@tanstack/react-query";
 import { getListNotificationsQueryKey } from "@loop/api-client";
-import { askForPush, pushPermission, registerThisDevice, rememberPrompted, wasPrompted } from "../push";
+import { askForPush, pushPermission, registerThisDevice, watchPushToken, rememberPrompted, wasPrompted } from "../push";
 import { pushTarget } from "../push-target";
 import { TARGETS } from "../targets";
 import { styles } from "../theme";
@@ -31,7 +31,7 @@ export function PushAlerts() {
       focusManager.setFocused(state === "active");
       if (state === "active") void registerThisDevice();
     });
-    const token = Notifications.addPushTokenListener(() => void registerThisDevice());
+    const token = watchPushToken();
     const received = Notifications.addNotificationReceivedListener(() => void qc.invalidateQueries({ queryKey: getListNotificationsQueryKey() }));
     return () => {
       app.remove();

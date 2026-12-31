@@ -14,10 +14,13 @@ export async function pushPermission(): Promise<PushPermission> {
   return status === "granted" ? "granted" : status === "undetermined" ? "undetermined" : "denied";
 }
 
-/** Tells LOOP about this phone, with its push token only while alerts are allowed. Best effort: never blocks sign-in. */
-export async function registerThisDevice(): Promise<void> {
+/**
+ * Tells LOOP about this phone, with its push token only while alerts are allowed. Best effort: never blocks sign-in.
+ * Pass `known` when iOS has just handed over the token, so it is not asked for again.
+ */
+export async function registerThisDevice(known?: string): Promise<void> {
   try {
-    const token = (await pushPermission()) === "granted" ? String((await Notifications.getDevicePushTokenAsync()).data) : null;
+    const token = (await pushPermission()) === "granted" ? (known ?? String((await Notifications.getDevicePushTokenAsync()).data)) : null;
     await registerDevice({
       platform: Platform.OS === "android" ? "ANDROID" : "IOS",
       appVersion: Application.nativeApplicationVersion ?? "0.0.0",
@@ -27,6 +30,14 @@ export async function registerThisDevice(): Promise<void> {
   } catch {
     // Registered again the next time the app is opened.
   }
+}
+
+/**
+ * Keeps LOOP up to date if Apple changes the token. iOS also fires this as the answer to every token request, so the
+ * listener must use the token it is given: asking again fires it again, endlessly.
+ */
+export function watchPushToken() {
+  return Notifications.addPushTokenListener((t) => void registerThisDevice(String(t.data)));
 }
 
 export async function askForPush(): Promise<PushPermission> {
