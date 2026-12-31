@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Put, Req } from "@nestjs/common";
-import { ApiBody, ApiHeader, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Req } from "@nestjs/common";
+import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from "@nestjs/swagger";
 import { createZodDto, ZodValidationPipe } from "nestjs-zod";
 import {
   AttributeReferralRequestSchema,
@@ -63,21 +63,18 @@ export class ReferralsController {
     return this.referrals.checkCode(code);
   }
 
+  /**
+   * Kept so an older web page does not fail (v1 stays backward compatible). It credits nobody: an introducer is
+   * recorded at registration or through PUT /referrals/introducer, never because a link was opened while signed in.
+   */
   @Post("attribute")
   @HttpCode(200)
-  @ApiOperation({ operationId: "attributeReferral" })
+  @ApiOperation({ operationId: "attributeReferral", deprecated: true })
   @ApiBody({ type: AttributeReferralRequestDto })
   @ApiOkResponse({ type: AttributeReferralResultDto })
-  @ApiHeader({ name: "Idempotency-Key", required: true })
-  // TODO(spec): IdempotencyInterceptor is still a pass-through; attribution is idempotent by refereeId meanwhile.
-  attribute(
-    @CurrentContractor() id: string,
-    @Body(new ZodValidationPipe(AttributeReferralRequestDto)) body: AttributeReferralRequestDto,
-    @Req() req: HttpReq,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- documented header, enforced by the interceptor
-    @Headers("idempotency-key") _key: string,
-  ): Promise<AttributeReferralResultDto> {
-    return this.referrals.attribute(id, body.code, { source: "LINK", ...evidenceCtx(req) });
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- validated and documented, then ignored
+  attribute(@Body(new ZodValidationPipe(AttributeReferralRequestDto)) _body: AttributeReferralRequestDto): AttributeReferralResultDto {
+    return { attributed: false };
   }
 
   @Get("introducer")

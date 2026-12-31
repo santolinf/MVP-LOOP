@@ -52,21 +52,23 @@ describe("home sections", () => {
 
   it("prerendered rewards CTA is the logged-out variant", () => {
     const out = html(<Rewards />);
-    expect(out).toContain(COPY.home.rewards.ctaOut);
+    expect(out).toContain(COPY.home.rewards.joinToday);
     expect(out).not.toContain(COPY.home.rewards.ctaIn);
     expect(out).toContain('href="/join"');
   });
 
   it("rewards copy keeps the guardrails", () => {
     const out = html(<Rewards />);
-    expect(out).toContain("Not 5% each");
-    expect(out).toContain("agency-verified");
-    expect(out).toContain("Proposed");
+    expect(out).toContain("shared collectively");
+    expect(out).toContain("six verified months");
+    expect(out).toContain("proposed programme");
+    expect(out).toMatch(/<button[^>]*disabled[^>]*>Invite a Recruiter/);
+    expect(out).not.toContain("agencies are integrated");
   });
 
   it("radar is Phase 2 and earns no £50", () => {
     expect(html(<LiveAndRadar />)).toMatch(/phase 2/i);
-    expect(COPY.home.rewards.exampleNotes.join(" ")).toContain("LOOP Radar contracts do not qualify");
+    expect(COPY.home.rewards.details).toContain("LOOP Radar contracts don’t qualify");
   });
 
   it("contains no concept artefacts or mobile-app references", () => {

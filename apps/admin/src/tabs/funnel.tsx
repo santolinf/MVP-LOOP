@@ -59,7 +59,7 @@ export function Funnel() {
       {error ? <p role="alert" className="error">Could not load the funnel. {errMsg(error)}</p> : null}
       {f ? (
         <>
-          <Split caption="By invitation source" columns={f.sources} rows={f.steps.map((s) => ({ label: s.label, total: s.total, counts: s.bySource }))} />
+          <Split caption="By first invitation link opened in the browser" columns={f.sources} rows={f.steps.map((s) => ({ label: s.label, total: s.total, counts: s.bySource }))} />
           <Split caption="By device" names={{ ...NAMES, UNKNOWN: "Unknown" }} columns={f.devices} rows={f.steps.map((s) => ({ label: s.label, total: s.total, counts: s.byDevice }))} />
           <h3>What brought a late CV</h3>
           {f.cvAddedVia.length === 0 ? <p className="muted">No CVs added later yet.</p> : (

@@ -272,17 +272,9 @@
     },
     "/api/v1/referrals/attribute": {
       "post": {
+        "deprecated": true,
         "operationId": "attributeReferral",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -4557,6 +4549,9 @@
           "eligible": {
             "type": "boolean"
           },
+          "appSignedIn": {
+            "type": "boolean"
+          },
           "place": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -4569,6 +4564,7 @@
           "registeredReferrals",
           "isCurrentProfile",
           "eligible",
+          "appSignedIn",
           "place"
         ]
       },
@@ -6178,6 +6174,9 @@
                 },
                 "read": {
                   "type": "boolean"
+                },
+                "open": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -6187,7 +6186,8 @@
                 "body",
                 "target",
                 "createdAt",
-                "read"
+                "read",
+                "open"
               ]
             }
           },
@@ -6233,6 +6233,9 @@
           },
           "read": {
             "type": "boolean"
+          },
+          "open": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6242,7 +6245,8 @@
           "body",
           "target",
           "createdAt",
-          "read"
+          "read",
+          "open"
         ]
       },
       "UnsubscribeDto": {

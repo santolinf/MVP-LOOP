@@ -23,10 +23,10 @@ test.describe("homepage", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Join goes to /join and logged-out invite CTA is Join LOOP to Invite", async ({ page }) => {
+  test("Join goes to /join and logged-out invite CTA is Join LOOP today", async ({ page }) => {
     await page.route("**/api/v1/me", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Join LOOP to Invite" })).toHaveAttribute("href", "/join");
+    await expect(page.getByRole("link", { name: /^Join LOOP today/ }).first()).toHaveAttribute("href", "/join");
     await page.getByRole("main").getByRole("link", { name: /^Join LOOP/ }).first().click();
     await expect(page).toHaveURL(/\/join$/);
   });

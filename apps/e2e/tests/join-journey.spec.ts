@@ -154,7 +154,7 @@ test("@api new contractor follows the V33 journey from eligibility to My LOOP", 
   await expect(page).toHaveURL(/\/welcome$/, { timeout: 150_000 });
   await expect(page.getByRole("heading", { name: "Welcome to LOOP." })).toBeVisible();
   await expect(page.getByText("You're LIVE. Now stay in the LOOP.")).toBeVisible();
-  await expect(page.getByText("Complete your app sign-in to become eligible for Founding Membership.")).toBeVisible();
+  await expect(page.getByText(/Download and sign in to the LOOP app/)).toBeVisible();
   await expect(page.getByText(/coming soon/i)).toHaveCount(0);
   await expect(page.getByText(/Continue without app/i)).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Preview contractor app/ })).toHaveCount(0);
