@@ -1,7 +1,7 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { SiteFooter } from "./components/site-footer";
 import { SiteHeader } from "./components/site-header";
-import { ReferralAttribution } from "./features/referrals/referral-attribution";
+import { InvitationCapture } from "./features/referrals/referral-attribution";
 import { CAPTURE_SCRIPT } from "./features/referrals/referral-capture";
 import { Providers } from "./providers";
 import "./app.css";
@@ -29,7 +29,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <Providers>
-      <ReferralAttribution />
+      <InvitationCapture />
       <a
         href="#app"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-lime focus:px-4 focus:py-2 focus:font-semibold focus:text-bg"

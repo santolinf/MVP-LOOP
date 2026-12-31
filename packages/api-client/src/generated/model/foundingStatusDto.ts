@@ -18,6 +18,7 @@ export interface FoundingStatusDto {
   registeredReferrals: number;
   isCurrentProfile: boolean;
   eligible: boolean;
+  appSignedIn: boolean;
   /**
      * @minimum -9007199254740991
      * @maximum 9007199254740991

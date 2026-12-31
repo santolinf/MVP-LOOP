@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   contractors: [] as Record<string, unknown>[],
   reminders: [] as Reminder[],
   lastSentAt: null as Date | null,
+  pushedAt: null as Date | null,
   suppressed: false,
   pushFlag: false,
   devices: [] as { id: string; pushToken: string }[],
@@ -81,7 +82,12 @@ vi.mock("@loop/db", () => ({
       }),
     },
     emailSuppression: { findUnique: vi.fn(async () => (h.suppressed ? { emailHash: "x" } : null)) },
-    message: { findFirst: vi.fn(async () => (h.lastSentAt ? { sentAt: h.lastSentAt, reminderId: h.lastReminderId } : null)) },
+    message: {
+      findFirst: vi.fn(async ({ where }: { where: { channel?: string } }) => {
+        const sentAt = where.channel === "PUSH" ? h.pushedAt : h.lastSentAt;
+        return sentAt ? { sentAt, reminderId: h.lastReminderId } : null;
+      }),
+    },
     manualCallTask: { create: vi.fn(async ({ data }: { data: unknown }) => void h.callTasks.push(data)) },
     notification: { create: vi.fn(async ({ data }: { data: { title: string; target: string | null } }) => void h.notifications.push(data)) },
   },
@@ -133,6 +139,7 @@ beforeEach(() => {
   h.devices = [];
   h.lastReminderId = null;
   h.join = null;
+  h.pushedAt = null;
   delivery.has.mockReturnValue(true);
   consents.active.mockResolvedValue(new Set(["OPERATIONAL_EMAIL"]));
   delivery.claim.mockResolvedValue("m1");
@@ -311,15 +318,59 @@ describe("push reminders", () => {
     expect(check()?.status).toBe("SENT");
   });
 
-  it("sends one email and one push per device, with fixed wording and no personal data", async () => {
+  it("pushes each device first, with fixed wording and no personal data, and holds the email back", async () => {
     h.devices = [device, { id: "dev2", pushToken: "tok-2" }];
     await svc.runSweep(NOW);
-    expect(channels()).toEqual(["EMAIL", "PUSH", "PUSH"]);
+    expect(channels()).toEqual(["PUSH", "PUSH"]);
     expect(delivery.claim).toHaveBeenCalledWith(expect.objectContaining({ channel: "PUSH", deviceKey: "dev2" }), NOW);
-    const push = delivery.send.mock.calls[1]?.[1] as Record<string, string>;
+    const push = delivery.send.mock.calls[0]?.[1] as Record<string, string>;
     expect(push).toMatchObject({ title: "LOOP", body: "Please confirm your availability.", target: "AVAILABILITY" });
     expect(JSON.stringify([push.title, push.body])).not.toMatch(/Pat|example/);
     expect(h.notifications).toHaveLength(1);
+    expect(check()?.status).toBe("SENT");
+  });
+
+  const afterPush = async (hoursLater: number) => {
+    await svc.runSweep(NOW);
+    h.pushedAt = NOW;
+    h.lastSentAt = NOW;
+    h.lastReminderId = check()?.id ?? null;
+    delivery.send.mockClear();
+    await svc.runSweep(new Date(NOW.getTime() + hoursLater * 3_600_000));
+  };
+
+  it("emails a pushed reminder that is still unanswered after 24 hours", async () => {
+    await afterPush(24);
+    expect(channels()).toEqual(["EMAIL"]);
+    expect(h.notifications).toHaveLength(1);
+  });
+
+  it("does not email before then", async () => {
+    await afterPush(23);
+    expect(channels()).toEqual([]);
+  });
+
+  it("does not email once the contractor has confirmed", async () => {
+    await svc.runSweep(NOW);
+    h.pushedAt = NOW;
+    h.lastReminderId = check()?.id ?? null;
+    h.contractors = [contractor({ lastConfirmedAt: new Date(NOW.getTime() + 3_600_000) })];
+    delivery.send.mockClear();
+    await svc.runSweep(new Date(NOW.getTime() + 24 * 3_600_000));
+    expect(channels()).toEqual([]);
+  });
+
+  it("does not email later without email consent", async () => {
+    consents.active.mockResolvedValue(new Set());
+    await afterPush(24);
+    expect(channels()).toEqual([]);
+  });
+
+  it("emails at once when the push reaches no phone", async () => {
+    delivery.send.mockImplementation(async (_id: string, m: { channel: string }) => (m.channel === "EMAIL" ? "SENT" : "FAILED"));
+    await svc.runSweep(NOW);
+    expect(channels()).toEqual(["PUSH", "EMAIL"]);
+    expect(check()?.status).toBe("SENT");
   });
 
   it("still pushes a contractor who has not consented to email", async () => {
@@ -329,15 +380,15 @@ describe("push reminders", () => {
     expect(check()?.status).toBe("SENT");
   });
 
-  it("keeps the reminder open when the email fails, even though the push arrived", async () => {
-    delivery.send.mockImplementation(async (_id: string, m: { channel: string }) => (m.channel === "EMAIL" ? "FAILED" : "SENT"));
+  it("keeps the reminder open when the email fails", async () => {
+    delivery.send.mockResolvedValue("FAILED");
     expect(await svc.runSweep(NOW)).toMatchObject({ failed: 1, sent: 0 });
     expect(check()?.status).toBe("PENDING");
     expect(h.notifications).toHaveLength(0);
   });
 
-  it("finishes today's half-sent reminder despite the daily cap, without a second push", async () => {
-    delivery.send.mockImplementation(async (_id: string, m: { channel: string }) => (m.channel === "EMAIL" ? "FAILED" : "SENT"));
+  it("finishes today's unsent email despite the daily cap, without a second push", async () => {
+    delivery.send.mockResolvedValue("FAILED");
     await svc.runSweep(NOW);
     h.lastSentAt = NOW;
     h.lastReminderId = check()?.id ?? null;

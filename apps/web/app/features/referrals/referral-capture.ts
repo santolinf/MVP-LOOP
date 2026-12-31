@@ -1,4 +1,4 @@
-// Keeps the ?ref= code between the landing visit and signup. Attribution is sent once a session exists.
+// Keeps the ?ref= code between the landing visit and signup, which sends it with the new account.
 // A short-lived cookie backs up localStorage for browsers that block or clear it (private mode, storage partitioning).
 // Neither survives a switch of browser or device; the "who introduced you?" step covers that case.
 const KEY = "loop.referral.code";

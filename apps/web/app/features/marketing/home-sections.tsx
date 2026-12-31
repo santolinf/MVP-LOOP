@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import { COPY } from "../../lib/copy";
 import { ButtonLink, Eyebrow, Lead, Muted, Section, Standout } from "./primitives";
-import { INVITE_PATH, JOIN_PATH, useSignedIn } from "./use-member-cta";
+import { Programmes } from "./programmes";
+import { JOIN_PATH } from "./use-member-cta";
 
 export { JOIN_PATH };
 
@@ -186,82 +187,10 @@ export function LiveAndRadar() {
   );
 }
 
-function InviteLink({ outline, guestLabel }: { outline?: boolean; guestLabel: string }) {
-  const signedIn = useSignedIn();
-  const to = signedIn ? INVITE_PATH : JOIN_PATH;
-  const label = signedIn ? H.rewards.ctaIn : guestLabel;
-  return (
-    <ButtonLink to={to} outline={outline}>
-      {label} →
-    </ButtonLink>
-  );
-}
-
 export function Rewards() {
-  const r = H.rewards;
   return (
     <Section id="rewards" dark>
-      <Intro eyebrow={r.eyebrow} title={r.title} body={r.body} lime />
-      <div className="mt-[42px] grid gap-5 md:grid-cols-2">
-        <div className="rounded-[23px] border border-[#3c4a58] bg-reward-grad p-[35px]">
-          <Eyebrow compact>{r.foundingEyebrow}</Eyebrow>
-          <h3 className={`${H3} my-[10px] text-fg`}>{r.foundingTitle}</h3>
-          <ul className="mt-4 space-y-2">
-            {r.pools.map((p) => (
-              <li key={p.title} className="flex items-baseline gap-3">
-                <span className="text-[clamp(38px,5vw,56px)] font-black leading-none tracking-[-0.04em] text-fg">
-                  {p.big}
-                </span>
-                <span className="font-[750] text-fg">{p.title}</span>
-              </li>
-            ))}
-          </ul>
-          <Muted className="mt-4">{r.foundingText}</Muted>
-          <p className="my-[13px] text-xs leading-[1.65] text-[#99a8b7]">{r.disclaimer}</p>
-          <div className="mt-[23px] border-t border-[#ffffff25] pt-5">
-            <InviteLink outline guestLabel={r.ctaOutFounding} />
-          </div>
-        </div>
-        <div className="rounded-[23px] border border-[#3c4a58] bg-reward-grad p-[35px]">
-          <Eyebrow compact>{r.exampleEyebrow}</Eyebrow>
-          <h3 className={`${H3} my-[10px] text-fg`}>{r.exampleTitle}</h3>
-          <Muted className="mt-4">{r.example}</Muted>
-          <div className="my-[30px] flex flex-wrap items-center gap-4">
-            {r.persons.map((p, i) => (
-              <Fragment key={p.name}>
-                {i > 0 && (
-                  <span aria-hidden="true" className="text-[30px] font-black text-lime">
-                    +
-                  </span>
-                )}
-                <div className="min-w-[150px] flex-1 rounded-[17px] border border-[#34475b] bg-[#1d2a38] p-[22px] text-center">
-                  <span aria-hidden="true">👤</span>
-                  <p className="text-[23px] font-bold">{p.name}</p>
-                  <p className="text-[30px] font-black text-lime">{p.amount}</p>
-                  <p className="text-xs text-[#99a8b7]">{p.caption}</p>
-                </div>
-              </Fragment>
-            ))}
-          </div>
-          <p className="mt-4 text-muted">
-            <strong className="font-bold text-lime">{r.inviteMany}</strong>
-            {r.inviteManyRest}
-          </p>
-          {r.exampleNotes.map((n) => (
-            <p key={n} className="mt-[14px] border-l-[3px] border-lime pl-4 text-sm text-[#bec8d5]">
-              {n}
-            </p>
-          ))}
-          <div className="mt-[23px] border-t border-[#ffffff25] pt-5">
-            <p className="mb-4 text-muted">
-              <strong className="font-bold text-fg">{r.invitePrompt}</strong>
-              <br />
-              {r.invitePromptRest}
-            </p>
-            <InviteLink guestLabel={r.ctaOut} />
-          </div>
-        </div>
-      </div>
+      <Programmes />
     </Section>
   );
 }
