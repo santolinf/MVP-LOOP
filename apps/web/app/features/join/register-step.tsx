@@ -230,8 +230,8 @@ export function RegisterStep() {
       setBusy(false);
       return;
     }
-    // Before the session is seen, so the page-wide attribution has nothing left to send.
-    if (details.declinedLinkIntroduction) clearReferralCode();
+    // Used up: the server recorded it with a new account, and it never applies to an existing one.
+    clearReferralCode();
     await qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
     // The email already had an account: nothing typed here is applied to it.
     if (!registered) {

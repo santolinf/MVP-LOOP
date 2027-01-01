@@ -11,7 +11,7 @@ test.describe("public marketing site", () => {
 
   for (const [path, heading] of [
     ["/introduce", /./],
-    ["/founding", /Help build LOOP/],
+    ["/founding", /Join early/],
   ] as const) {
     test(`${path} renders`, async ({ page }) => {
       await page.goto(path);

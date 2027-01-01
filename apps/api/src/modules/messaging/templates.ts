@@ -69,7 +69,7 @@ export const REMINDER_TEMPLATES: Record<ReminderType, TemplateDef> = {
   ]),
   INTRODUCTIONS_NUDGE: T("reminder.introductions", "Introduce a contractor you trust", [
     "Hi {{firstName}}, you have not introduced anyone to LOOP yet.",
-    "Introductions help you toward Founding Contractor status.",
+    "Introductions help you towards Founding Membership.",
   ]),
   FUTURE_START_PROMPT: T("reminder.future-start", "Your start date is coming up", [
     "Hi {{firstName}}, a quick check that your availability dates are still right.",

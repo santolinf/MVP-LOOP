@@ -31,6 +31,26 @@ const AVAILABILITY_REMINDERS: ReadonlySet<ReminderType> = new Set([
   "UNCONFIRMED_FOLLOW_UP",
 ]);
 
+/** Asks that cannot wait: email goes at once, with the push. */
+const URGENT_REMINDERS: ReadonlySet<ReminderType> = new Set(["CONTRACT_END_DATE", "CONTRACT_END_FOLLOW_UP", "UNCONFIRMED_FOLLOW_UP", "NOTICE_DATE_PASSED"]);
+
+/** How long a pushed availability reminder may go unanswered before it is also emailed. */
+export const EMAIL_FALLBACK_HOURS = 24;
+
+/** True once a pushed reminder has gone unanswered long enough to be emailed. */
+export function emailFallbackDue(i: { pushSentAt: Date; lastConfirmedAt: Date | null; now: Date }): boolean {
+  if (i.lastConfirmedAt && i.lastConfirmedAt >= i.pushSentAt) return false;
+  return i.now.getTime() - i.pushSentAt.getTime() >= EMAIL_FALLBACK_HOURS * 3_600_000;
+}
+
+/**
+ * Whether the latest availability reminder still needs the contractor to act. Reading or dismissing it changes nothing:
+ * only a confirmation or update made since closes it, and not while their details still need updating.
+ */
+export function isReminderOpen(i: { remindedAt: Date; lastConfirmedAt: Date | null; needsUpdate: boolean }): boolean {
+  return i.needsUpdate || !i.lastConfirmedAt || i.lastConfirmedAt < i.remindedAt;
+}
+
 export function isAvailabilityReminder(type: ReminderType): boolean {
   return AVAILABILITY_REMINDERS.has(type);
 }
@@ -76,6 +96,8 @@ export interface SendInput {
   erased: boolean;
   /** Push is switched on, the contractor wants it and at least one of their devices can receive it. */
   pushReachable?: boolean;
+  /** Availability is unconfirmed (grey). */
+  unconfirmed?: boolean;
   staleAfterDays: ReminderConfig["staleAfterDays"];
 }
 
@@ -85,10 +107,12 @@ export interface SendDecision {
   /** The one reminder to send now. */
   send: DueReminder | null;
   /**
-   * Where to send it outside LOOP. Push adds to email and never replaces it (D15), and is for availability reminders
-   * only. Empty when neither is allowed: the reminder is then recorded in LOOP alone.
+   * Where to send it outside LOOP now. Push is for availability reminders only. Empty when neither is allowed: the
+   * reminder is then recorded in LOOP alone.
    */
   channels: ("EMAIL" | "PUSH")[];
+  /** Email is allowed but waits for the push to go unanswered (`emailFallbackDue`). */
+  emailLater?: boolean;
   /** Left pending to compete again later. */
   deferred: DueReminder[];
   blocked?: BlockReason;
@@ -116,11 +140,13 @@ export function decideSend(i: SendInput): SendDecision {
   const [winner, ...rest] = ordered;
   if (!winner) return base;
   const emailAllowed = i.hasEmail && i.operationalConsent && !i.emailSuppressed;
+  const push = !!i.pushReachable && isAvailabilityReminder(winner.type);
+  const emailLater = emailAllowed && push && !i.unconfirmed && !URGENT_REMINDERS.has(winner.type);
   const channels: SendDecision["channels"] = [
-    ...(emailAllowed ? ["EMAIL" as const] : []),
-    ...(i.pushReachable && isAvailabilityReminder(winner.type) ? ["PUSH" as const] : []),
+    ...(emailAllowed && !emailLater ? ["EMAIL" as const] : []),
+    ...(push ? ["PUSH" as const] : []),
   ];
-  return { stale, send: winner, channels, deferred: rest };
+  return { stale, send: winner, channels, emailLater, deferred: rest };
 }
 
 export function isSameLondonDay(a: Date, b: Date): boolean {

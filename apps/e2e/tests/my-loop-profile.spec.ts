@@ -103,7 +103,7 @@ async function stubApi(page: Page, opts: { colour: Colour; label: string; endDat
       case "/cv/uploads/up1/download":
         return route.fulfill(json({ url: "/__e2e/cv.pdf", expiresInSeconds: 60, inline: new URL(route.request().url()).searchParams.get("disposition") === "inline" }));
       case "/founding/status":
-        return route.fulfill(json({ place: null, eligible: false, registeredReferrals: 1, required: 5, isCurrentProfile: true }));
+        return route.fulfill(json({ place: null, eligible: false, registeredReferrals: 1, required: 5, isCurrentProfile: true, appSignedIn: false }));
       case "/rewards":
         return route.fulfill(json({ items: [] }));
       default:

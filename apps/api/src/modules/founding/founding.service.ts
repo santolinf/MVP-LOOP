@@ -51,6 +51,7 @@ export class FoundingService {
       registeredReferrals: s.registeredReferrals,
       isCurrentProfile: s.isCurrent,
       eligible: isFoundingEligible(candidate(s)),
+      appSignedIn: s.hasAppSignIn,
       place: s.place,
     };
   }
