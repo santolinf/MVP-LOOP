@@ -1,8 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { useListLoopMessages } from "@loop/api-client";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { styles } from "../theme";
+import { useUnreadCount } from "../unread";
 
 export type Tab = "home" | "invite" | "messages" | "profile";
 
@@ -23,7 +23,7 @@ function open(href: (typeof TABS)[number]["href"]) {
 export function NavBar({ selected }: { selected: Tab }) {
   const { bottom } = useSafeAreaInsets();
   // Checked each minute, so a new message shows without opening the inbox.
-  const unread = useListLoopMessages({ query: { refetchInterval: 60_000 } }).data?.data.unreadCount ?? 0;
+  const unread = useUnreadCount();
   return (
     <View accessibilityRole="tablist" style={[styles.nav, { paddingBottom: Math.max(bottom, 10) }]}>
       {TABS.map((t) => {

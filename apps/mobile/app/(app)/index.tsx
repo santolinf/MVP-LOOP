@@ -1,7 +1,7 @@
 import { ActivityIndicator, Alert, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useGetFoundingStatus, useGetJoinProfile, useGetMe, useGetReferralLink, useListLoopMessages, useListReferrals, type MeDto } from "@loop/api-client";
+import { useGetFoundingStatus, useGetJoinProfile, useGetMe, useGetReferralLink, useListReferrals, type MeDto } from "@loop/api-client";
 import { problemMessage } from "../../src/api/problem";
 import { session } from "../../src/app-context";
 import { Button, LinkButton } from "../../src/components/button";
@@ -10,10 +10,12 @@ import { Card, Progress, Row } from "../../src/components/kit";
 import { Page, useToast } from "../../src/components/page";
 import { NoticeSummary } from "../../src/components/notice-summary";
 import { StatusSummary } from "../../src/components/status";
+import { ReminderCard } from "../../src/components/reminder-card";
 import { YourStatus } from "../../src/components/your-status";
 import { stillGreyNotice } from "../../src/availability/situation";
 import { copyInvite, shareInvite } from "../../src/referrals";
 import { colours, styles } from "../../src/theme";
+import { useUnreadCount } from "../../src/unread";
 
 function Availability({ me, onConfirmed }: { me: MeDto; onConfirmed: (colour: MeDto["availability"]["colour"]) => void }) {
   // Only a permanent employee has a notice period. Shown as the server worked it out, so it moves on each day.
@@ -49,11 +51,11 @@ function Network({ onCopied }: { onCopied: () => void }) {
       )}
       {status ? (
         status.registeredReferrals >= status.required ? (
-          <Text style={styles.lime}>✓ Founding contractor introductions achieved — keep growing your network.</Text>
+          <Text style={styles.lime}>✓ 5 contractor introductions reached. Founding Membership also needs 2 IT recruiters.</Text>
         ) : (
           <>
             <Progress filled={status.registeredReferrals} total={status.required} />
-            <Text style={styles.muted}>{status.required - status.registeredReferrals} more towards the Founding contractor introductions.</Text>
+            <Text style={styles.muted}>{status.required - status.registeredReferrals} more contractors towards Founding Membership, which also needs 2 IT recruiters.</Text>
           </>
         )
       ) : null}
@@ -64,7 +66,7 @@ function Network({ onCopied }: { onCopied: () => void }) {
 }
 
 function YourLoop({ me }: { me: MeDto }) {
-  const unread = useListLoopMessages().data?.data.unreadCount ?? 0;
+  const unread = useUnreadCount();
   return (
     <Card label="YOUR LOOP">
       <Row first title="Founding & Rewards" action="View details" onPress={() => router.push("/founding")} />
@@ -112,6 +114,7 @@ export default function Home() {
       {data ? (
         <>
           <YourStatus />
+          <ReminderCard />
           <Availability
             me={data}
             onConfirmed={(colour) => {

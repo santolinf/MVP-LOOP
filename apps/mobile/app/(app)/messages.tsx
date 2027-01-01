@@ -15,22 +15,11 @@ import { problemMessage } from "../../src/api/problem";
 import { Button } from "../../src/components/button";
 import { Card } from "../../src/components/kit";
 import { Page } from "../../src/components/page";
+import { allMessages, fromNotifications, unreadTotal, type InboxItem } from "../../src/inbox";
 import { TARGETS } from "../../src/targets";
 import { colours, styles } from "../../src/theme";
 
 type Tab = "messages" | "notifications";
-
-const CATEGORY = { REMINDER: "REMINDER", CONFIRMATION: "CONFIRMATION", SECURITY: "SECURITY" } as const;
-
-interface Item {
-  id: string;
-  category: string;
-  title: string;
-  body: string;
-  createdAt: string;
-  read: boolean;
-  target: string | null;
-}
 
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
 
@@ -45,17 +34,18 @@ export default function Messages() {
   const readNotification = useMarkNotificationRead({ mutation: { onSuccess: () => qc.invalidateQueries({ queryKey: getListNotificationsQueryKey() }) } });
   const failed = messages.error ?? notifications.error;
 
-  const items: Item[] =
-    tab === "messages"
-      ? (messages.data?.data.items ?? []).map((m) => ({ id: m.id, category: "LOOP TEAM", title: m.subject, body: m.body, createdAt: m.createdAt, read: m.read, target: m.target }))
-      : (notifications.data?.data.items ?? []).map((n) => ({ id: n.id, category: CATEGORY[n.kind], title: n.title, body: n.body, createdAt: n.createdAt, read: n.read, target: n.target }));
+  const items =
+    tab === "messages" ? allMessages(messages.data?.data, notifications.data?.data) : fromNotifications(notifications.data?.data);
   const current = items.find((i) => i.id === openId);
-  const counts: Record<Tab, number> = { messages: messages.data?.data.unreadCount ?? 0, notifications: notifications.data?.data.unreadCount ?? 0 };
+  const counts: Record<Tab, number> = {
+    messages: unreadTotal(messages.data?.data, notifications.data?.data),
+    notifications: notifications.data?.data.unreadCount ?? 0,
+  };
 
-  function open(item: Item) {
+  function open(item: InboxItem) {
     setOpenId(item.id);
     if (item.read) return;
-    if (tab === "messages") readMessage.mutate({ messageId: item.id });
+    if (item.source === "message") readMessage.mutate({ messageId: item.id });
     else readNotification.mutate({ notificationId: item.id });
   }
 

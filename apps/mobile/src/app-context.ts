@@ -28,7 +28,10 @@ const store = createTokenStore(
   () => Crypto.randomUUID(),
 );
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+// One retry, but never for "too many requests": asking again only makes it worse.
+export const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: (failures, error) => failures < 1 && (error as { status?: number }).status !== 429 } },
+});
 
 export const session = createSession({
   store,
