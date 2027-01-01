@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text } from "react-native";
 import * as Crypto from "expo-crypto";
 import { useQueryClient } from "@tanstack/react-query";
-import { getGetMeQueryKey, useConfirmAvailability, type MeDto } from "@loop/api-client";
+import { getGetMeQueryKey, getListNotificationsQueryKey, useConfirmAvailability, type MeDto } from "@loop/api-client";
 import { problemMessage } from "../api/problem";
 import { stillTheSame } from "../availability/situation";
 import { styles } from "../theme";
@@ -22,6 +22,7 @@ export function ConfirmButton({ me, onDone }: { me: MeDto; onDone?: (colour: MeD
       const result = await confirm.mutateAsync({ data: unchanged });
       setIdempotencyKey(Crypto.randomUUID());
       await qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
+      await qc.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
       onDone?.((result.data as MeDto).availability.colour);
     } catch {
       // Shown from `confirm.error`.

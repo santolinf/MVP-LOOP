@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useListNotifications } from "@loop/api-client";
 import { colours, styles } from "../theme";
+import { useUnreadCount } from "../unread";
 import { BrandLogo } from "./brand-logo";
 import { NavBar, type Tab } from "./nav-bar";
 
@@ -11,7 +11,7 @@ import { NavBar, type Tab } from "./nav-bar";
 export type HeaderAction = "bell" | "home" | "back";
 
 function Bell() {
-  const unread = useListNotifications().data?.data.unreadCount ?? 0;
+  const unread = useUnreadCount();
   return (
     <Pressable
       accessibilityRole="button"

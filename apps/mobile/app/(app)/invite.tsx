@@ -7,6 +7,7 @@ import { Button } from "../../src/components/button";
 import { Card, Progress } from "../../src/components/kit";
 import { Page, useToast } from "../../src/components/page";
 import { taggedLink } from "../../src/invite-link";
+import { PROGRAMME } from "../../src/programme-copy";
 import { copyInvite, shareInvite } from "../../src/referrals";
 import { colours, styles } from "../../src/theme";
 
@@ -46,7 +47,7 @@ export default function Invite() {
       tab="invite"
       header="home"
       title="Invite a Contractor"
-      subtitle="Help build LOOP. Share in what we build. Invite as many UK IT contractors as you like — Founding Membership, available once agencies are integrated, needs at least five contractors and two individual IT recruiters."
+      subtitle="You earn £50. They earn £50. Invite as many UK IT contractors as you like."
       toast={toast}
       refreshing={referrals.isRefetching}
       onRefresh={() => Promise.all([link.refetch(), referrals.refetch(), founding.refetch()])}
@@ -60,16 +61,6 @@ export default function Invite() {
             <Text style={styles.body}>successful introductions</Text>
           </View>
         )}
-        {status ? (
-          status.registeredReferrals >= status.required ? (
-            <Text style={styles.lime}>✓ Founding contractor introductions achieved. Your introduction count keeps growing.</Text>
-          ) : (
-            <>
-              <Progress filled={status.registeredReferrals} total={status.required} />
-              <Text style={styles.muted}>{status.required - status.registeredReferrals} more towards your Founding contractor introductions.</Text>
-            </>
-          )
-        ) : null}
       </Card>
 
       <Card label="SHARE YOUR INTRODUCTION LINK">
@@ -102,9 +93,18 @@ export default function Invite() {
         </Card>
       ) : null}
 
-      <Card label="KEEP GROWING">
-        <Text style={styles.body}>Your successful introduction total keeps increasing beyond five. The Founding referral milestone doesn&apos;t stop you inviting more contractors.</Text>
-        <Text style={styles.muted}>Only genuine, completed registrations count. Founding status also requires the other programme conditions.</Text>
+      <Card label="FOUNDING MEMBERSHIP">
+        <Text style={styles.body}>{PROGRAMME.foundingText}</Text>
+        {status ? (
+          <>
+            <Progress filled={status.registeredReferrals} total={status.required} />
+            <Text style={styles.muted}>
+              {status.registeredReferrals} of {status.required} contractor introductions so far. They count once they go LIVE.
+            </Text>
+          </>
+        ) : null}
+        <Button secondary disabled label={PROGRAMME.inviteRecruiter} onPress={() => undefined} />
+        <Text style={styles.muted}>{PROGRAMME.recruiterNote}</Text>
       </Card>
     </Page>
   );

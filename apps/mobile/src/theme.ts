@@ -48,6 +48,8 @@ export const styles = StyleSheet.create({
   card: { backgroundColor: colours.panel, borderColor: colours.line, borderWidth: 1, borderRadius: 20, padding: 19, marginBottom: 14, gap: 10 },
   heroCard: { borderColor: "#617e26", backgroundColor: "#141f10" },
   label: { color: colours.soft, fontSize: 11, letterSpacing: 1.6, fontWeight: "800", marginBottom: 4 },
+  display: { color: colours.fg, fontSize: 32, fontWeight: "900", letterSpacing: -0.8, lineHeight: 37, marginVertical: 6 },
+  section: { marginBottom: 14 },
   headline: { color: colours.fg, fontSize: 22, fontWeight: "800", lineHeight: 26 },
 
   text: { color: colours.fg, fontSize: 14, lineHeight: 20 },

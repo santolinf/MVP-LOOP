@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetJoinProfileQueryKey,
   getGetMeQueryKey,
+  getListNotificationsQueryKey,
   getJoinProfile,
   updateJoinProfile,
   useConfirmAvailability,
@@ -96,7 +97,7 @@ function ChangeForm({ change, me, profile, onSaved, onCancel }: FormProps) {
       const permanent = situation === "permanent";
       // The notice rules are shared with the website. The older free text is left alone: the server writes it from the period.
       await updateJoinProfile({ ...stored.data, ...(noticePatch(permanent, notice) as Pick<JoinProfileDto, "noticeGiven" | "earliestStartDate"> & { noticePeriod: JoinProfileDto["noticePeriod"] }) });
-      await Promise.all([qc.invalidateQueries({ queryKey: getGetMeQueryKey() }), qc.invalidateQueries({ queryKey: getGetJoinProfileQueryKey() })]);
+      await Promise.all([qc.invalidateQueries({ queryKey: getGetMeQueryKey() }), qc.invalidateQueries({ queryKey: getGetJoinProfileQueryKey() }), qc.invalidateQueries({ queryKey: getListNotificationsQueryKey() })]);
       onSaved(message);
     } catch (e) {
       setError(problemMessage(e));
