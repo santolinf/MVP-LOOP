@@ -27,6 +27,8 @@ export const NotificationSchema = z.object({
   target: z.string().nullable().meta({ type: "string", nullable: true } as never), // OpenAPI 3.0 form; keeps Orval from emitting string[]
   createdAt: z.string().datetime(),
   read: z.boolean(),
+  /** The one availability reminder that still needs the contractor to act. Reading it does not close it. */
+  open: z.boolean(),
 });
 export type Notification = z.infer<typeof NotificationSchema>;
 

@@ -3,6 +3,8 @@ import { DEFAULT_REMINDER_CONFIG as cfg, mergeReminderConfig } from "../reminder
 import {
   checkConfirmLink,
   decideSend,
+  emailFallbackDue,
+  isReminderOpen,
   escalationStage,
   factsFingerprint,
   isQuietHours,
@@ -52,7 +54,8 @@ describe("decideSend", () => {
   const one = [due("a", "AVAILABLE_NOW_CHECK", "2026-10-26")];
   it.each([
     ["email only", {}, ["EMAIL"]],
-    ["email and push", { pushReachable: true }, ["EMAIL", "PUSH"]],
+    ["push first, email later", { pushReachable: true }, ["PUSH"]],
+    ["both at once when availability is unconfirmed", { pushReachable: true, unconfirmed: true }, ["EMAIL", "PUSH"]],
     ["push only without email consent", { pushReachable: true, operationalConsent: false }, ["PUSH"]],
     ["push only when the address is suppressed", { pushReachable: true, emailSuppressed: true }, ["PUSH"]],
   ])("chooses channels: %s", (_name, over, channels) => {
@@ -149,4 +152,27 @@ describe("mergeReminderConfig", () => {
     expect("bogus" in m).toBe(false);
   });
   it("returns the defaults for garbage", () => expect(mergeReminderConfig(null)).toEqual(cfg));
+});
+
+describe("email fallback and open reminders", () => {
+  it.each(["CONTRACT_END_DATE", "CONTRACT_END_FOLLOW_UP", "UNCONFIRMED_FOLLOW_UP", "NOTICE_DATE_PASSED"] as const)("emails %s at once", (type) => {
+    const d = decideSend(input({ due: [due("a", type, "2026-10-26")], pushReachable: true }));
+    expect(d).toMatchObject({ channels: ["EMAIL", "PUSH"], emailLater: false });
+  });
+  const sent = at("2026-10-26T10:00:00Z");
+  it.each([
+    ["after 23 hours", null, "2026-10-27T09:00:00Z", false],
+    ["after 24 hours", null, "2026-10-27T10:00:00Z", true],
+    ["once answered", "2026-10-26T12:00:00Z", "2026-10-28T10:00:00Z", false],
+    ["with only an older confirmation", "2026-10-01T12:00:00Z", "2026-10-28T10:00:00Z", true],
+  ])("falls back to email %s: %s", (_name, confirmed, now, expected) => {
+    expect(emailFallbackDue({ pushSentAt: sent, lastConfirmedAt: confirmed ? at(confirmed) : null, now: at(now) })).toBe(expected);
+  });
+  it.each([
+    ["unanswered", null, false, true],
+    ["confirmed since", "2026-10-27T10:00:00Z", false, false],
+    ["confirmed, but still needing an update", "2026-10-27T10:00:00Z", true, true],
+  ])("is open when %s", (_name, confirmed, needsUpdate, expected) => {
+    expect(isReminderOpen({ remindedAt: sent, lastConfirmedAt: confirmed ? at(confirmed) : null, needsUpdate })).toBe(expected);
+  });
 });

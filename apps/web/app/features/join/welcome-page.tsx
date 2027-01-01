@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useGetFoundingStatus } from "@loop/api-client";
 import { QrCode } from "@loop/ui";
 import { BTN_OUTLINE, BTN_SOLID, Card, Eyebrow, Muted, PAGE_H1 } from "../marketing/primitives";
 import { SIGN_IN_PATH } from "../auth/return-target";
@@ -13,6 +14,8 @@ const ANDROID_URL = import.meta.env.VITE_ANDROID_APP_URL || undefined;
  */
 export function WelcomePage() {
   const { me, isPending, unauthenticated } = useMe();
+  const founding = useGetFoundingStatus({ query: { enabled: me?.live === true } });
+  const appSignedIn = founding.data?.status === 200 && founding.data.data.appSignedIn;
 
   return (
     <section className="mx-auto max-w-[720px] px-5 py-12">
@@ -43,12 +46,14 @@ export function WelcomePage() {
           <>
             <h1 className={PAGE_H1}>Welcome to LOOP.</h1>
             <p className="mb-4 text-xl text-muted">You're LIVE. Now stay in the LOOP.</p>
-            <p className="mb-2 font-bold text-fg">Complete your app sign-in to become eligible for Founding Membership.</p>
+            <p className="mb-2 font-bold text-fg">
+              {appSignedIn ? "You've signed in to the LOOP app. ✓" : "Download and sign in to the LOOP app. It's one of the steps to Founding Membership."}
+            </p>
             <Muted className="mb-6">
               Use the app to keep your availability current in seconds, receive reminders, introduce contractors and follow your progress. Installing the
-              app does not by itself make you a Founding Contractor. Founding Membership will be available as soon as agencies are integrated with LOOP.
+              app does not by itself make you a Founding Member.
             </Muted>
-            {IOS_URL || ANDROID_URL ? (
+            {appSignedIn ? null : IOS_URL || ANDROID_URL ? (
               <div className="mb-6 grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-[#294357] p-4">
                   <h2 className="mb-2 font-bold text-fg">On your computer</h2>
@@ -74,7 +79,7 @@ export function WelcomePage() {
             ) : (
               <p role="status" className="mb-6 rounded-xl border border-[#294357] p-4 text-muted">
                 {/* TODO(spec): QA-010 — store links and QR are configured with VITE_IOS_APP_URL / VITE_ANDROID_APP_URL at release. */}
-                The LOOP app is launching shortly. Your profile stays LIVE, and we'll email you a download link as soon as it is available.
+                During the beta the LOOP app comes through Apple's TestFlight. We'll email you an invitation from TestFlight: install TestFlight, accept the invitation, then sign in to LOOP with the same email address.
               </p>
             )}
             <div className="mb-4 flex flex-wrap gap-3">
@@ -82,9 +87,7 @@ export function WelcomePage() {
                 Go to My LOOP →
               </Link>
             </div>
-            <Muted className="text-sm">
-              Your account remains LIVE. Founding eligibility is incomplete until you sign in to the app.
-            </Muted>
+            {!appSignedIn && <Muted className="text-sm">Your account remains LIVE. Founding eligibility is incomplete until you sign in to the app.</Muted>}
           </>
         )}
       </Card>

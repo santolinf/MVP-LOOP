@@ -3,8 +3,10 @@ import { Prisma, prisma } from "@loop/db";
 import {
   decideSend,
   describeAvailability,
+  emailFallbackDue,
   escalationStage,
   isAvailabilityReminder,
+  isQuietHours,
   isSameLondonDay,
   londonDate,
   planReminders,
@@ -112,7 +114,9 @@ export class RemindersService {
   ): Promise<"SENT" | "FAILED" | "NONE"> {
     const c = await this.syncEscalation(start, now, cfg, thresholds);
     await this.reconcile(c, now, cfg, thresholds);
-    return this.dispatch(c, now, cfg);
+    const fallback = await this.emailUnanswered(c, now, cfg);
+    const sent = await this.dispatch(c, now, cfg);
+    return sent === "NONE" ? fallback : sent;
   }
 
   // ---- escalation ----------------------------------------------------------------------------------------------
@@ -271,6 +275,7 @@ export class RemindersService {
       emailSuppressed: !!suppressed,
       erased: !!c.erasedAt,
       pushReachable: devices.length > 0,
+      unconfirmed: c.unconfirmedSince !== null,
       staleAfterDays: cfg.config.staleAfterDays,
     });
 
@@ -283,53 +288,34 @@ export class RemindersService {
     const chosen = decision.send;
     if (!chosen) return "NONE";
 
-    const template = REMINDER_TEMPLATES[chosen.type];
-    // Phase 10: the latest admin-published wording wins; the message records which version it was rendered from.
-    const override = await loadTemplateOverride(template.key);
-    const base = {
-      contractorId: c.id,
-      kind: "REMINDER" as const,
-      templateKey: template.key,
-      templateVersion: override?.version ?? template.version,
-      reminderId: chosen.id,
-    };
-    const facts = factsOf(c);
-    const linkOk = LINK_ELIGIBLE.has(chosen.type) && facts !== null && !(facts.contractEndDate && londonDate(facts.contractEndDate) < londonDate(now));
-    const render = (confirmUrl: string | null) =>
-      renderReminder(chosen.type, {
-        firstName: c.firstName,
-        endDate: c.contractEndDate ? londonDate(c.contractEndDate) : null,
-        confirmUrl,
-        signInUrl: `${this.settings.baseUrl.replace(/\/$/, "")}/my-loop/availability`,
-      }, override);
+    const { base, render } = await this.prepare(c, chosen);
     const target = TARGET_FOR[chosen.type] ?? "AVAILABILITY";
 
     let delivered = false;
     let failed = false;
     // A failed or in-flight email keeps the reminder open, whatever happened to push: email is the proven channel.
     let emailOpen = false;
-    if (decision.channels.includes("EMAIL") && c.email) {
-      const messageId = await this.delivery.claim({ ...base, channel: "EMAIL" }, now);
-      if (!messageId) emailOpen = true;
-      else {
-        const confirmUrl = linkOk && facts ? await this.links.issue(c.id, chosen.id, facts, now) : null;
-        const outcome = await this.delivery.send(messageId, { channel: "EMAIL", email: c.email, content: render(confirmUrl) }, now);
-        if (outcome === "SENT") delivered = true;
-        else {
-          failed = true;
-          emailOpen = true;
-        }
-      }
-    }
+    let pushed = false;
     if (decision.channels.includes("PUSH")) {
       const push = renderPush(chosen.type);
       for (const device of devices) {
         const messageId = await this.delivery.claim({ ...base, channel: "PUSH", deviceKey: device.id }, now);
         if (!messageId) continue;
         const outcome = await this.delivery.send(messageId, { channel: "PUSH", token: device.pushToken, ...push, target, messageId, collapseId: chosen.id }, now);
-        if (outcome === "SENT") delivered = true;
-        else if (outcome === "FAILED") failed = true;
+        if (outcome === "SENT") {
+          delivered = true;
+          pushed = true;
+        } else if (outcome === "FAILED") failed = true;
         else await this.forgetToken(c.id, device);
+      }
+    }
+    // A push that reached no phone leaves nothing to wait for, so the email goes now.
+    if (decision.channels.includes("EMAIL") || (decision.emailLater && !pushed)) {
+      const outcome = await this.email(c, chosen, base, render, now);
+      if (outcome === "SENT") delivered = true;
+      else {
+        emailOpen = true;
+        if (outcome === "FAILED") failed = true;
       }
     }
     // With no channel allowed there is nothing to wait for: the reminder is recorded in LOOP alone.
@@ -343,6 +329,67 @@ export class RemindersService {
     if (isAvailabilityReminder(chosen.type)) await prisma.notification.create({ data: { contractorId: c.id, kind: "REMINDER", title, body, target } });
     else await prisma.loopMessage.create({ data: { contractorId: c.id, subject: title, body, target } });
     return "SENT";
+  }
+
+  /** The wording and message record shared by every channel of one reminder. */
+  private async prepare(c: ContractorRow, chosen: { id: string; type: ReminderType }) {
+    const template = REMINDER_TEMPLATES[chosen.type];
+    // Phase 10: the latest admin-published wording wins; the message records which version it was rendered from.
+    const override = await loadTemplateOverride(template.key);
+    const base = {
+      contractorId: c.id,
+      kind: "REMINDER" as const,
+      templateKey: template.key,
+      templateVersion: override?.version ?? template.version,
+      reminderId: chosen.id,
+    };
+    const render = (confirmUrl: string | null) =>
+      renderReminder(chosen.type, {
+        firstName: c.firstName,
+        endDate: c.contractEndDate ? londonDate(c.contractEndDate) : null,
+        confirmUrl,
+        signInUrl: `${this.settings.baseUrl.replace(/\/$/, "")}/my-loop/availability`,
+      }, override);
+    return { base, render };
+  }
+
+  private async email(
+    c: ContractorRow,
+    chosen: { id: string; type: ReminderType },
+    base: Awaited<ReturnType<RemindersService["prepare"]>>["base"],
+    render: Awaited<ReturnType<RemindersService["prepare"]>>["render"],
+    now: Date,
+  ): Promise<"SENT" | "FAILED" | "IN_FLIGHT"> {
+    if (!c.email) return "IN_FLIGHT";
+    const messageId = await this.delivery.claim({ ...base, channel: "EMAIL" }, now);
+    if (!messageId) return "IN_FLIGHT";
+    const facts = factsOf(c);
+    const linkOk = LINK_ELIGIBLE.has(chosen.type) && facts !== null && !(facts.contractEndDate && londonDate(facts.contractEndDate) < londonDate(now));
+    const confirmUrl = linkOk && facts ? await this.links.issue(c.id, chosen.id, facts, now) : null;
+    const outcome = await this.delivery.send(messageId, { channel: "EMAIL", email: c.email, content: render(confirmUrl) }, now);
+    return outcome === "SENT" ? "SENT" : "FAILED";
+  }
+
+  /** Emails the latest pushed reminder once it has gone unanswered. The message's unique key stops a second copy. */
+  private async emailUnanswered(c: ContractorRow, now: Date, cfg: VersionedReminderConfig): Promise<"SENT" | "FAILED" | "NONE"> {
+    if (!c.email || c.erasedAt || isQuietHours(now)) return "NONE";
+    const push = await prisma.message.findFirst({
+      where: { contractorId: c.id, kind: "REMINDER", channel: "PUSH", sentAt: { gte: new Date(now.getTime() - cfg.config.staleAfterDays * 86_400_000) } },
+      orderBy: { sentAt: "desc" },
+    });
+    if (!push?.sentAt || !push.reminderId) return "NONE";
+    if (!emailFallbackDue({ pushSentAt: push.sentAt, lastConfirmedAt: c.lastConfirmedAt, now })) return "NONE";
+    const [reminder] = await prisma.scheduledReminder.findMany({ where: { id: push.reminderId, status: "SENT" } });
+    if (!reminder) return "NONE";
+    const [active, suppressed] = await Promise.all([
+      this.consents.active(c.id),
+      prisma.emailSuppression.findUnique({ where: { emailHash: hashKey(c.email.toLowerCase()) } }),
+    ]);
+    if (!active.has("OPERATIONAL_EMAIL") || suppressed) return "NONE";
+    const chosen = { id: reminder.id, type: reminder.type as ReminderType };
+    const { base, render } = await this.prepare(c, chosen);
+    const outcome = await this.email(c, chosen, base, render, now);
+    return outcome === "IN_FLIGHT" ? "NONE" : outcome;
   }
 
   /** The devices to push to: none unless push is switched on, configured and wanted. */
