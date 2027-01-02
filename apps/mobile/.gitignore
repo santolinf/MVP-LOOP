@@ -2,3 +2,8 @@
 ios/
 android/
 expo-env.d.ts
+
+# Firebase config and signing keys are never committed (11D D24, D26).
+google-services*.json
+*.keystore
+*.jks

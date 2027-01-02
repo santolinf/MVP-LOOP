@@ -3,7 +3,7 @@
 The LOOP contractor app (Expo / React Native), a thin client over `/api/v1`. See
 [ADR 0015](../../docs/design-and-planning/adr/0015-contractor-app-stack.md).
 
-## Requirements
+## iOS requirements
 
 - A Mac with Xcode and the iOS simulator.
 - A development build (`pnpm ios`), not Expo Go.
@@ -37,7 +37,35 @@ pnpm start          # later runs: just the JavaScript server
 - `ios/` and `android/` are generated from `app.config.ts` and are not committed.
 - There is no `build` script: store builds go through EAS or Xcode, and the production image excludes the app.
 
+## Android
+
+Android is a second build of the same code ([11D plan](../../docs/design-and-planning/phases/phase-11d-android-app-plan.md)).
+It builds on Windows, macOS or Linux.
+
+Requirements:
+
+- Android Studio (for the SDK) and an emulator, or a device with USB debugging.
+- JDK 17, which React Native 0.88 requires. Point `JAVA_HOME` at it.
+- `ANDROID_HOME` set to the Android SDK folder.
+
+Start the API as above, then, in `apps/mobile`:
+
+```bash
+cp .env.example .env
+pnpm android                          # first run: generates android/ and builds the development app
+pnpm start                            # later runs: just the JavaScript server
+adb reverse tcp:3000 tcp:3000         # lets the emulator or a USB device use http://localhost:3000
+```
+
+- Without `adb reverse`, the emulator reaches your machine at `http://10.0.2.2:3000`, so put that in
+  `EXPO_PUBLIC_API_BASE_URL`.
+- Only debug builds allow plain HTTP. Release builds must point at HTTPS.
+- Android push needs `GOOGLE_SERVICES_JSON`, the path to the environment's Firebase config file (11D H2). Never commit
+  that file. Without it the app builds with Android push switched off.
+
 ## Acceptance check (11A)
+
+The five checks apply to iOS and Android.
 
 1. Sign in; see your name and the badge that matches the web.
 2. Kill and relaunch the app: still signed in.
@@ -50,4 +78,4 @@ Refresh-token reuse signing the app out is covered by the server integration tes
 ## Privacy
 
 The refresh token and a random install id are kept in the Keychain (this device only). The access token is held in
-memory. No analytics or crash reporting is included until a DPIA decision. Never log tokens, emails or codes.
+memory. On Android the token store is excluded from backups. No analytics or crash reporting is included until a DPIA decision. Never log tokens, emails or codes.

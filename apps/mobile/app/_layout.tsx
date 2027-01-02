@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { ActivityIndicator, Platform, StatusBar, Text, View } from "react-native";
 import { Slot } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useGetPublicConfig } from "@loop/api-client";
@@ -44,6 +44,8 @@ function SessionGate() {
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
+      {/* The UI is dark, and Android 16 draws it behind the status bar. */}
+      <StatusBar barStyle="light-content" />
       <VersionGate>
         <SessionGate />
       </VersionGate>
