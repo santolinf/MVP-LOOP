@@ -18,5 +18,6 @@ One file per phase, extracted verbatim from [the master plan](../LOOP_V33_Phased
 - [phase-11a-contractor-app-plan](phase-11a-contractor-app-plan.md) — Phase 11A — Contractor App: server auth and mobile skeleton (execution plan)
 - [phase-11b-contractor-app-plan](phase-11b-contractor-app-plan.md) — Phase 11B — Contractor App: stay current from the phone (execution plan, proposed)
 - [phase-12-admin-full-communications](phase-12-admin-full-communications.md) — Phase 12 — Admin full and communications (Gate 4)
+- [phase-11d-android-app-plan](phase-11d-android-app-plan.md) — Phase 11D — Contractor App on Android (execution plan)
 - [phase-13-commercial-flagged-off](phase-13-commercial-flagged-off.md) — Phase 13 — Commercial, flagged off (Gate 5)
 - [phase-h-marketing-homepage](phase-h-marketing-homepage.md) — Phase H — New marketing homepage (Gate 1, parallel track)
