@@ -53,3 +53,19 @@ Build the contractor app as **React Native with Expo** in this monorepo (`apps/m
 - **Deferred to 11B:** push (APNs/FCM adapter behind `ChannelAdapter`), universal links, attestation (D8, D9),
   biometric unlock and certificate pinning (D5), OTA updates.
 - Provider-specific infrastructure stays out of the app and the API image (rule 14).
+
+## Addendum: Android (2 Jan 2027)
+
+Android is a second build of the same `apps/mobile` codebase, not a second app. The decisions are recorded in the
+[Phase 11D plan](../phases/phase-11d-android-app-plan.md):
+
+- **D20, one codebase:** iOS and Android ship from `apps/mobile`; the code is already almost all platform-neutral.
+- **D21, push:** the API sends directly to FCM HTTP v1 with Node's built-in `crypto` and `fetch`. No Firebase Admin SDK
+  and no Expo push service, so there is no relay and no new server dependency.
+- **D22, credentials:** the FCM access token comes from the GCE metadata server when no key is configured, or from a
+  service-account key in env (`FCM_CLIENT_EMAIL` and `FCM_PRIVATE_KEY`). Keyless on GCP, provider-agnostic elsewhere.
+- **D23, environments:** one Firebase project each for dev and production, so test sends cannot reach production phones.
+- **D24, Firebase config:** `google-services.json` is never committed. `app.config.ts` reads its path from
+  `GOOGLE_SERVICES_JSON`; without it the app builds with Android push switched off.
+- **D26, signing and builds:** Play App Signing with an upload key. A manually started GitHub Actions workflow builds the
+  release bundle; development builds run locally with `expo run:android`. This replaces EAS or Xcode for Android only.

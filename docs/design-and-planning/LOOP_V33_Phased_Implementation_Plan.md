@@ -218,6 +218,8 @@ The seams kept so far, which make the app additive:
 
 The full app will need: JWT + rotating refresh tokens with reuse detection, device registry, push (APNs/FCM, payloads free of personal data), universal links on an allow-list, the `firstAppSignIn` evidence for Founding (Open Question 11), push preferences, and a pen-test round covering the app.
 
+**Android (11D):** the same app on Google Play, planned in the [11D execution plan](phases/phase-11d-android-app-plan.md).
+
 ### Phase 12 — Admin full and communications (Gate 4)
 - Compose and send broadcast or targeted messages: audience preview, consent filter applied server-side, two-person approval for sends above a threshold, send-rate limits, full delivery log.
 - Founding tracker, review queues for flagged referrals and profile changes.
@@ -321,9 +323,9 @@ Each phase's PR must answer: what personal data is new, who can read it, how is 
 1. **Cadence config:** confirm the 7/30/60 and 28/14/7 values are defaults editable in Admin, not fixed.
 2. **CV file limits and retention:** max size, allowed types, how long unregistered uploads and superseded versions are kept.
 3. **Mobile number:** required at registration? verified? unique? (Changes the `phone` constraint and the fraud model.)
-4. **Providers:** LLM extraction provider, email (Postmark or another SMTP provider), push; UK/EU processing and no-training terms. *LLM part settled by [ADR 0014](adr/0014-ai-providers-for-cv-extraction.md): Gemini on Vertex AI `europe-west2` for extraction, approved 28 Nov 2026.*
+4. **Providers:** LLM extraction provider, email (Postmark or another SMTP provider), push; UK/EU processing and no-training terms. *LLM part settled by [ADR 0014](adr/0014-ai-providers-for-cv-extraction.md): Gemini on Vertex AI `europe-west2` for extraction, approved 28 Nov 2026.* *Android push (2 Jan 2027, [11D](phases/phase-11d-android-app-plan.md) D21): sent directly from the API to FCM HTTP v1, with no Firebase Admin SDK and no relay service.*
 5. **Go-live condition for QR/store links and app-download prompts** — *reopened* by Phase 11A; still decided before store release (11B).
-6. **Legal:** privacy notice, consent wording, retention periods, Founding terms, DPIA sign-off.
+6. **Legal:** privacy notice, consent wording, retention periods, Founding terms, DPIA sign-off. *[11D](phases/phase-11d-android-app-plan.md) D32: the privacy notice and DPIA record must name Google (FCM) as a push processor before external Android testers.*
 7. **App team: token lifetimes, certificate pinning, biometric unlock, deep-link scheme** — *reopened* by Phase 11A. Proposed in the [11A plan](phases/phase-11a-contractor-app-plan.md) (D3, D5): keep 15 min access / 90 day refresh, defer biometrics and pinning to 11B. Deep-link scheme `loop` is a `TODO(spec)` placeholder.
 8. **Admin identity:** staff SSO vs local accounts, second-factor method, IP restrictions.
 9. **Anonymous upload abuse:** accept quota-only protection initially, or add CAPTCHA from day one?

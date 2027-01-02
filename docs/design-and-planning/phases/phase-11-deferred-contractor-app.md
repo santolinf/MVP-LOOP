@@ -10,3 +10,5 @@ The seams kept so far, which make the app additive:
 - The messaging adapter (Phase 8) is channel-agnostic.
 
 The full app will need: JWT + rotating refresh tokens with reuse detection, device registry, push (APNs/FCM, payloads free of personal data), universal links on an allow-list, the `firstAppSignIn` evidence for Founding (Open Question 11), push preferences, and a pen-test round covering the app.
+
+**Android (11D):** the same app on Google Play, planned in the [11D execution plan](phase-11d-android-app-plan.md).
